@@ -19,7 +19,7 @@ The control compiler has none of them. It is not plain OxCaml: `fixes.patch` als
 
 ## Setup
 
-You need Python 3, autoconf, and OCaml 5.4 with dune and menhir 20231231 in `PATH`. We have only checked this on macOS with arm64. The setup takes 13 GB of disk space while it builds and 10 GB afterwards. The compilers take another 5 GB.
+You need Python 3 with SciPy, autoconf, and OCaml 5.4 with dune and menhir 20231231 in `PATH`. We have only checked this on macOS with arm64. The setup takes 13 GB of disk space while it builds and 10 GB afterwards. The compilers take another 5 GB.
 
 ```
 python3 compilers.py setup   # downloads OxCaml, builds and installs it in work/
@@ -42,8 +42,9 @@ python3 bench.py compare --old results/old.json --new results/new.json
 
 ## Tools
 
-- `tools/run_share.py` measures how much of the generated programs runs, and how many parameters are used.
-- `tools/reduce.py` makes a failing program smaller by editing its text. Try FuzzyCaml's own `--shrink` first.
+`tools/run_share.py` measures how much of the generated programs runs, and how many parameters are used.
+
+To make a failing program smaller, try FuzzyCaml's own `--shrink` first, then [Chamelon](https://github.com/oxcaml/oxcaml/tree/main/chamelon) for compiler crashes, or [Shrink Ray](https://github.com/DRMacIver/shrinkray) for any failure that a script can check.
 
 ## License
 

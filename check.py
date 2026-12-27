@@ -1,5 +1,8 @@
 """check.py [BUG...]: checks that each bug shows. Its test must behave differently with the bug than with the control
-compiler, for the flags of the test or for one of FLAG_SETS."""
+compiler, for the flags of the test or for one of FLAG_SETS.
+
+We did not use ocamltest because it compares a program with its expected output, and here the control compiler shows
+what is right."""
 import re
 import sys
 import tempfile

@@ -14,7 +14,8 @@ import statistics
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import stats
+from scipy.stats import PermutationMethod, mannwhitneyu
+
 from blame import blame
 from fuzzing import fuzz, make_switch
 from settings import COMPILERS, CONTROL, GROUPS, bugs_in, require_compilers
@@ -70,6 +71,13 @@ def load(paths):
     return settings, runs
 
 
+def mann_whitney(before, after):
+    """(p-value, chance that a run of [after] has the larger value)."""
+    # The default method is wrong here: runs find a small number of bugs, so many of them tie.
+    result = mannwhitneyu(after, before, method=PermutationMethod(n_resamples=100_000, rng=0))
+    return result.pvalue, result.statistic / (len(before) * len(after))
+
+
 def share(runs, bug):
     return f"{sum(bug in run['first'] for run in runs)}/{len(runs)}"
 
@@ -98,7 +106,7 @@ def compare(arguments):
     }
     for name, measure in measures.items():
         before, after = ([value for value in map(measure, runs) if value is not None] for runs in (old, new))
-        chance, larger = stats.mann_whitney(before, after)
+        chance, larger = mann_whitney(before, after)
         print(f"{name:32}{statistics.mean(before):9.1f} -> {statistics.mean(after):8.1f}   p = {chance:.3f}, larger in {larger:.0%}")
     print("runs that found each bug:")
     for bug in found:
