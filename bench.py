@@ -88,7 +88,7 @@ def report(arguments):
           f"{statistics.mean(len(run['first']) for run in runs):.1f} different bugs per run")
     for bug in bugs_in(settings["group"]):
         times = [run["first"][bug] for run in runs if bug in run["first"]]
-        print(f"{bug:>16}  " + (f"found in {share(runs, bug)} runs, first after {statistics.median(times):.0f} s" if times else "not found"))
+        print(f"{bug:>20}  " + (f"found in {share(runs, bug)} runs, first after {statistics.median(times):.0f} s" if times else "not found"))
 
 
 def compare(arguments):
@@ -110,7 +110,7 @@ def compare(arguments):
         print(f"{name:32}{statistics.mean(before):9.1f} -> {statistics.mean(after):8.1f}   p = {chance:.3f}, larger in {larger:.0%}")
     print("runs that found each bug:")
     for bug in found:
-        print(f"{bug:>16}  {share(old, bug)} -> {share(new, bug)}")
+        print(f"{bug:>20}  {share(old, bug)} -> {share(new, bug)}")
     if min(len(old), len(new)) < 5:
         print("Fewer than five runs for a version: this comparison shows nothing yet.")
 

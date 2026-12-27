@@ -15,7 +15,7 @@ This benchmark consists of 104 real bugs in OxCaml and OCaml.
 | `frequent` | 5 | FuzzyCaml finds them within seconds |
 | `match-in-match` | 5 | bugs of `-flambda2-match-in-match` |
 
-The control compiler has none of them. `fixes.patch` also fixes bugs that were still open as of commit `a0f4c610`.
+The control compiler has none of them. `patches/fixes.patch` also fixes bugs that were still open as of commit `a0f4c610`.
 
 ## Setup
 

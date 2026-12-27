@@ -1,6 +1,6 @@
 """Builds the compilers of the benchmark.
 
-  compilers.py setup              get OxCaml, apply fixes.patch, build and install it in work/install
+  compilers.py setup              get OxCaml, apply patches/fixes.patch, build and install it in work/install
   compilers.py build              build the control compiler, one compiler for each bug, and one for each group
   compilers.py build NAME...      build only these bugs or groups
 """
@@ -37,7 +37,7 @@ def setup():
     run("git", "fetch", "-q", "--depth", "1", OXCAML, OXCAML_COMMIT, check=True)
     run("git", "checkout", "-q", "FETCH_HEAD", check=True)
     # The index holds the control sources, so that `git checkout -- .` removes a bug again.
-    run("git", "apply", "--index", ROOT / "fixes.patch", check=True)
+    run("git", "apply", "--index", ROOT / "patches/fixes.patch", check=True)
     dune = shutil.which("dune") or exit("dune is not in PATH")
     run("autoconf", check=True)
     run("./configure", *CONFIGURE, f"--prefix={INSTALL}", f"--with-dune={dune}", check=True)
@@ -64,7 +64,7 @@ def build(name, bugs):
         built = run("dune", "build", "--root", ".", "./boot_ocamlopt.exe", env=dict(ARCH=architecture()), capture_output=True, text=True)
         if built.returncode:
             return built.stderr[-2000:]
-        COMPILERS.mkdir(parents=True, exist_ok=True)
+        (COMPILERS / name).parent.mkdir(parents=True, exist_ok=True)
         (COMPILERS / name).unlink(missing_ok=True)
         shutil.copy(SOURCE / "_build/default/boot_ocamlopt.exe", COMPILERS / name)
     finally:
@@ -79,7 +79,7 @@ def build_all(names):
     if unknown:
         raise SystemExit(f"unknown: {', '.join(sorted(unknown))}")
     if run("git", "diff", "--quiet").returncode:
-        raise SystemExit(f"{SOURCE} has changes that are not from fixes.patch")
+        raise SystemExit(f"{SOURCE} has changes that are not from patches/fixes.patch")
     failed = []
     for name in names or [CONTROL, *bugs, *GROUPS]:
         problem = build(name, [] if name == CONTROL else bugs_in(name) if name in GROUPS else [name])
