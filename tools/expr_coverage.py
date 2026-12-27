@@ -1,4 +1,4 @@
-"""run_share.py FUZZER COUNT: how much of the generated programs runs, and how many of their parameters are used.
+"""expr_coverage.py FUZZER COUNT: how much of the generated programs runs, and how many of their parameters are used.
 
 Needs an OCaml 5.2 with ocamlfind in PATH. FUZZYCAML_SWITCHES must name plain OCaml switches only, because the programs
 run with that OCaml. Each program comes from its own seed, since programs of one seed resemble each other."""
@@ -49,9 +49,9 @@ if __name__ == "__main__":
         sys.exit(__doc__)
     fuzzer, count = Path(sys.argv[1]).resolve(), int(sys.argv[2])
     with tempfile.TemporaryDirectory() as folder:
-        counter = Path(folder, "count_runs.exe")
-        (Path(folder) / "count_runs.ml").write_text((HERE / "count_runs.ml").read_text())
-        run(folder, "ocamlfind", "ocamlopt", "-package", "compiler-libs.common", "-linkpkg", "count_runs.ml", "-o", counter, check=True)
+        counter = Path(folder, "count_exprs.exe")
+        (Path(folder) / "count_exprs.ml").write_text((HERE / "count_exprs.ml").read_text())
+        run(folder, "ocamlfind", "ocamlopt", "-package", "compiler-libs.common", "-linkpkg", "count_exprs.ml", "-o", counter, check=True)
         with ThreadPoolExecutor(4) as pool:
             results = [result for result in pool.map(lambda seed: measure(fuzzer, counter, seed), range(1, count + 1)) if result]
     # Shares of tiny programs say little.

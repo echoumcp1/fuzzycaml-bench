@@ -1,5 +1,5 @@
-"""check.py [BUG...]: checks that each bug shows. Its test must behave differently with the bug than with the control
-compiler, for the flags of the test or for one of FLAG_SETS.
+"""check.py [BUG...]: checks that each bug shows. Its reproducer must behave differently with the bug than with
+the control compiler, for its own flags or for one of FLAG_SETS.
 
 We did not use ocamltest because it compares a program with its expected output, and here the control compiler shows
 what is right."""
@@ -26,7 +26,7 @@ OBJECT = {".ml": ".cmx", ".c": ".o"}
 
 
 def split_files(source):
-    """[(name, own flags, text)]. A test with several files starts each one with `(* FILE name flags *)`."""
+    """[(name, own flags, text)]. A reproducer with several files starts each one with `(* FILE name flags *)`."""
     parts = re.split(r"^\(\* FILE (\S+) ?(.*?) ?\*\)\n", source, flags=re.M)
     return list(zip(parts[1::3], parts[2::3], parts[3::3])) or [("prog.ml", "", source)]
 
@@ -55,17 +55,17 @@ def behaviour(compiler, source, flags, folder):
 
 
 def shows(bug):
-    """The first test and flags for which the bug shows, or None."""
-    tests = [ROOT / f"tests/{bug}.ml", ROOT / f"tests/{bug}b.ml"]
+    """The first reproducer and flags for which the bug shows, or None."""
+    reproducers = [ROOT / f"reproducers/{bug}.ml", ROOT / f"reproducers/{bug}b.ml"]
     with tempfile.TemporaryDirectory() as folder:
-        for test in filter(Path.exists, tests):
-            source = test.read_text()
+        for reproducer in filter(Path.exists, reproducers):
+            source = reproducer.read_text()
             for number, flags in enumerate(dict.fromkeys([*re.findall(r"^\(\* FLAGS (.*?) \*\)", source, re.M), *FLAG_SETS])):
-                place = Path(folder, test.stem, str(number))
+                place = Path(folder, reproducer.stem, str(number))
                 buggy = behaviour(bug, source, flags, place / "buggy")
                 control = behaviour(CONTROL, source, flags, place / "control")
                 if buggy != control and "timeout" not in (buggy[0], control[0]):
-                    return test.name, flags, buggy, control
+                    return reproducer.name, flags, buggy, control
     return None
 
 
@@ -88,8 +88,8 @@ if __name__ == "__main__":
     with ThreadPoolExecutor(3) as pool:
         for bug, found in zip(bugs, pool.map(shows, bugs)):
             if found:
-                test, flags, buggy, control = found
-                print(f"{bug}: {test} [{flags}] gives '{short(buggy)}' in place of '{short(control)}'", flush=True)
+                reproducer, flags, buggy, control = found
+                print(f"{bug}: {reproducer} [{flags}] gives '{short(buggy)}' in place of '{short(control)}'", flush=True)
             else:
                 hidden.append(bug)
                 print(f"{bug}: DOES NOT SHOW", flush=True)

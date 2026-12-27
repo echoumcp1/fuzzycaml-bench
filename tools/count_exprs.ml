@@ -1,4 +1,4 @@
-(* count_runs.exe IN.ml OUT.ml: copies a program and adds counters. When OUT ends, it writes four
+(* count_exprs.exe IN.ml OUT.ml: copies a program and adds counters. When OUT ends, it writes four
    numbers to the file "counts": all expressions, the ones that ran, all named parameters, and the
    ones whose value was used.
 

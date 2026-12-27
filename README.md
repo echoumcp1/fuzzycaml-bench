@@ -24,7 +24,7 @@ Python 3 with SciPy, autoconf, and OCaml 5.4 with dune and menhir 20231231 in `P
 ```
 python3 compilers.py setup   # downloads OxCaml, builds and installs it in work/
 python3 compilers.py build   # one compiler for each bug and each group
-python3 check.py             # each bug must show in its test
+python3 check.py             # each bug must show in its reproducer
 ```
 
 Set `FUZZYCAML_BENCH_WORK` to use another folder than `work/`.
