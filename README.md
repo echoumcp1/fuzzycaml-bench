@@ -1,12 +1,12 @@
 # FuzzyCaml benchmark
 
-This benchmark measures how many real compiler bugs [FuzzyCaml](https://github.com/echoumcp1/fuzzycaml) finds, and how fast. It has 104 bugs that OxCaml or OCaml fixed in the past, and a patch for each one that puts it back into OxCaml `a0f4c610`.
-
-If you write generators for FuzzyCaml, please don't read the list of bugs first. The benchmark can only predict how well a generator finds new bugs if nobody wrote it for these ones.
+This benchmark measures how many real compiler bugs [FuzzyCaml](https://github.com/echoumcp1/fuzzycaml) finds and how quickly. 
 
 ## The bugs
 
-`bugs.json` has the title, the original change, the symptom and the flags of each bug. `patches/ID.diff` puts the bug back, and `tests/ID.ml` shows it. There are four groups. FuzzyCaml runs against one compiler per group, which has all the bugs of that group:
+This benchmark consists of 104 real bugs in OxCaml and OCaml.
+
+`bugs.json` has a short summary of the fix, the fix PR, the bug, and the flags of each bug. `patches/<ID>.diff` backports the bug, and `reproducers/<ID>.ml` reproduces it. There are four groups. FuzzyCaml runs against one compiler per group, which has all the bugs of that group:
 
 | group | bugs | |
 |---|---|---|
@@ -15,11 +15,11 @@ If you write generators for FuzzyCaml, please don't read the list of bugs first.
 | `frequent` | 5 | FuzzyCaml finds them within seconds |
 | `match-in-match` | 5 | bugs of `-flambda2-match-in-match` |
 
-The control compiler has none of them. It is not plain OxCaml: `fixes.patch` also fixes bugs that were still open in `a0f4c610`. One of those alone caused a quarter of all failures before we fixed it.
+The control compiler has none of them. `fixes.patch` also fixes bugs that were still open as of commit `a0f4c610`.
 
 ## Setup
 
-You need Python 3 with SciPy, autoconf, and OCaml 5.4 with dune and menhir 20231231 in `PATH`. We have only checked this on macOS with arm64. The setup takes 13 GB of disk space while it builds and 10 GB afterwards. The compilers take another 5 GB.
+Python 3 with SciPy, autoconf, and OCaml 5.4 with dune and menhir 20231231 in `PATH` is required. We have only checked this benchmark on macOS with arm64.
 
 ```
 python3 compilers.py setup   # downloads OxCaml, builds and installs it in work/
@@ -36,16 +36,12 @@ python3 bench.py run fuzzycaml.exe results/new.json --group newer
 python3 bench.py compare --old results/old.json --new results/new.json
 ```
 
-`run` does five runs with different seeds. Each one fuzzes the compiler of the group for 15 minutes with three workers, then compiles every failing program again with the compilers of the single bugs to see which one was behind it. Leave the machine alone in the meantime, because other work changes the results.
+`run` does five runs with different seeds. Each one fuzzes the compiler of the group for 15 minutes with three workers, then compiles every failing program again with the compilers of the single bugs to see which one was behind it.
 
-`compare` uses the Mann-Whitney U test with one value per run, since a single lucky run can change an average a lot.
+`compare` uses the Mann-Whitney U test to check whether changes in metrics, such as number of different bugs found per run, are statistically significant. For new fuzzer features, we use p < 0.05 to determine if the feature(s) caused an increase in fuzzer performance. Each run counts as one sample.
 
 ## Tools
 
-`tools/run_share.py` measures how much of the generated programs runs, and how many parameters are used.
+`tools/expr_coverage.py` measures what portion of expressions are run and how many parameters are used in a generated program.
 
-To make a failing program smaller, try FuzzyCaml's own `--shrink` first, then [Chamelon](https://github.com/oxcaml/oxcaml/tree/main/chamelon) for compiler crashes, or [Shrink Ray](https://github.com/DRMacIver/shrinkray) for any failure that a script can check.
-
-## License
-
-The scripts have the license in `LICENSE`. The patches and most tests come from OxCaml and OCaml and keep the license of those projects.
+To make a failing program smaller, try FuzzyCaml's `--shrink` first, then [Chamelon](https://github.com/oxcaml/oxcaml/tree/main/chamelon) for compiler crashes, or [Shrink Ray](https://github.com/DRMacIver/shrinkray) for any failure that a script can check.
