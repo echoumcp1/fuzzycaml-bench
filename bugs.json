@@ -50,10 +50,10 @@
   "group": "newer"
  },
  {
-  "id": "ocaml/5364",
+  "id": "ocaml/b2846ae5a",
   "title": "missing thinning on (val m : S) projection",
-  "change": "https://github.com/ocaml/ocaml/issues/5364",
-  "issue": null,
+  "change": "https://github.com/ocaml/ocaml/commit/b2846ae5a",
+  "issue": "https://github.com/ocaml/ocaml/issues/5364",
   "area": "translmod",
   "symptom": "crash or wrong output: unpacked module keeps the field order of the wider signature",
   "flags": "",
@@ -150,20 +150,20 @@
   "group": "newer"
  },
  {
-  "id": "ocaml/4828",
+  "id": "ocaml/f8107f906",
   "title": "match on several values with side effects",
-  "change": "https://github.com/ocaml/ocaml/issues/4828",
-  "issue": null,
+  "change": "https://github.com/ocaml/ocaml/commit/f8107f906",
+  "issue": "https://github.com/ocaml/ocaml/issues/4828",
   "area": "pattern matching",
   "symptom": "wrong output: side effect of a value in match e1, e2 is dropped",
   "flags": "",
   "group": "newer"
  },
  {
-  "id": "ocaml/5758",
+  "id": "ocaml/e086aa9a8",
   "title": "Compiler bug when matching on floats",
-  "change": "https://github.com/ocaml/ocaml/issues/5758",
-  "issue": null,
+  "change": "https://github.com/ocaml/ocaml/commit/e086aa9a8",
+  "issue": "https://github.com/ocaml/ocaml/issues/5758",
   "area": "pattern matching",
   "symptom": "wrong output: float constants with equal value and different text, such as 1. and 1.0",
   "flags": "",
@@ -900,10 +900,10 @@
   "group": "older"
  },
  {
-  "id": "ocaml/7182",
+  "id": "ocaml/9009cc4c0",
   "title": "External in recursive module",
-  "change": "https://github.com/ocaml/ocaml/issues/7182",
-  "issue": null,
+  "change": "https://github.com/ocaml/ocaml/commit/9009cc4c0",
+  "issue": "https://github.com/ocaml/ocaml/issues/7182",
   "area": "recursive modules",
   "symptom": "exception at start: an external in the signature shifts the fields of the module placeholder",
   "flags": "",
