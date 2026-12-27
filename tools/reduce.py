@@ -1,19 +1,22 @@
 """reduce.py PROGRAM.ml TEST: makes a failing program smaller. Writes the result to PROGRAM.small.ml.
 
 TEST is a script that gets the path of a program and exits with 0 if the program still fails in the same way. Let it
-check that the compiler accepts the program, and that the failure is the same one. If the failure depends on when the
+check that the compiler accepts the program, and that the failure is the same one. It counts as not failing after a
+minute; a shorter limit in the script saves time, because a smaller program can loop forever. If the failure depends on when the
 GC runs, call Gc.minor in the program, or most steps will hide it.
 
 It only removes text or puts `(assert false)`, a constant or an inner expression in place of an expression. All results
 that compile are as safe as the original."""
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+SECONDS_PER_TEST = 60
 WORKERS = max(1, (os.cpu_count() or 2) // 2)
 STRING = r'"(?:\\.|[^"\\])*"'
 CHARACTER = r"'(?:\\[^'\d]|\\\d{3}|\\x[0-9a-fA-F]{2}|\\'|[^'\\])'"
@@ -29,7 +32,18 @@ def still_fails(test, program):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder, "program.ml")
         path.write_text(program)
-        return subprocess.run([test, str(path)], cwd=folder, capture_output=True).returncode == 0
+        run = subprocess.Popen([test, str(path)], cwd=folder, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        try:
+            return run.wait(SECONDS_PER_TEST) == 0
+        except subprocess.TimeoutExpired:
+            return False
+        finally:
+            # Also ends a program that the script started and that loops forever.
+            try:
+                os.killpg(run.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+            run.wait()
 
 
 def first_failing(candidates, fails, pool):
@@ -81,22 +95,23 @@ def simplify_expressions(program, fails, pool):
         program = smaller
 
 
-def reduce(program, fails, pool):
+def reduce(program, fails, save, pool):
+    """Calls [save] after each step, so that it can be stopped at any time."""
     program = re.sub(r"\(\*[^\"]*?\*\)", "", program)
     lengths = [2**power for power in range(len(program.splitlines()).bit_length(), -1, -1)]
     while True:
         before = program
         program = "\n".join(remove_runs(program.splitlines(), "\n".join, lengths, fails, pool))
-        print(f"{len(program)} bytes after removing lines", flush=True)
+        save(program, "removing lines")
         program = simplify_expressions(program, fails, pool)
-        print(f"{len(program)} bytes after simplifying expressions", flush=True)
+        save(program, "simplifying expressions")
         if len(program) < 5000:
             words = remove_runs(WORD.findall(program), " ".join, (24, 16, 11, 8, 6, 5, 4, 3, 2, 1), fails, pool)
             if fails(" ".join(words)):
                 program = " ".join(words)
-            print(f"{len(program)} bytes after removing words", flush=True)
+            save(program, "removing words")
         if len(program) >= len(before):
-            return min(program, before, key=len)
+            return
 
 
 if __name__ == "__main__":
@@ -106,6 +121,10 @@ if __name__ == "__main__":
     original = source.read_text(encoding="latin-1")
     if not still_fails(test, original):
         sys.exit("the program does not fail with this test")
+
+    def save(program, step):
+        source.with_suffix(".small.ml").write_text(program + "\n")
+        print(f"{len(program)} bytes after {step}", flush=True)
+
     with ThreadPoolExecutor(WORKERS) as pool:
-        small = reduce(original, lambda program: still_fails(test, program), pool)
-    source.with_suffix(".small.ml").write_text(small + "\n")
+        reduce(original, lambda program: still_fails(test, program), save, pool)
