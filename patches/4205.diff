@@ -1,0 +1,17 @@
+diff --git a/middle_end/flambda2/from_lambda/lambda_to_flambda.ml b/middle_end/flambda2/from_lambda/lambda_to_flambda.ml
+index b79c5ca271..ad0ca30567 100644
+--- a/middle_end/flambda2/from_lambda/lambda_to_flambda.ml
++++ b/middle_end/flambda2/from_lambda/lambda_to_flambda.ml
+@@ -833,10 +833,11 @@ let rec cps acc env ccenv (lam : L.lambda) (k : cps_continuation)
+             List.fold_left_map
+               (fun handler_env ((arg, duid, layout), kinds) ->
+                 match kinds with
++                | [] -> handler_env, []
+                 | [kind] ->
+                   ( handler_env,
+                     [arg, Flambda_debug_uid.of_lambda_debug_uid duid, kind] )
+-                | [] | _ :: _ ->
++                | _ :: _ ->
+                   let fields =
+                     List.mapi
+                       (fun n kind ->

@@ -1,0 +1,13 @@
+diff --git a/backend/cmm_helpers.ml b/backend/cmm_helpers.ml
+index 3a1156d5c5..a576197d5f 100644
+--- a/backend/cmm_helpers.ml
++++ b/backend/cmm_helpers.ml
+@@ -6469,7 +6469,7 @@ let atomic_address block offset dbg =
+ 
+ let atomic_load ~dbg (imm_or_ptr : Lambda.immediate_or_pointer) block offset =
+   let memory_chunk =
+-    match imm_or_ptr with Immediate -> Word_int | Pointer -> Word_val
++    match imm_or_ptr with Immediate | Pointer -> Word_int
+   in
+   Cop (mk_load_atomic memory_chunk, [atomic_address block offset dbg], dbg)
+ 

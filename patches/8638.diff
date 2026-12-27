@@ -1,0 +1,110 @@
+diff --git a/middle_end/flambda2/to_cmm/to_cmm_primitive.ml b/middle_end/flambda2/to_cmm/to_cmm_primitive.ml
+index dbde59fe22..abe150985b 100644
+--- a/middle_end/flambda2/to_cmm/to_cmm_primitive.ml
++++ b/middle_end/flambda2/to_cmm/to_cmm_primitive.ml
+@@ -279,44 +279,20 @@ let array_length ~dbg arr (kind : P.Array_kind.t) =
+   | Unboxed_product
+       ( [Naked_vec128s; Naked_vec128s]
+       | [Naked_vec128s; Naked_vec128s; Naked_vec128s; Naked_vec128s] ) ->
+-    (* As described below, [Array_length] in [Flambda_primitive] is a
+-       unarized-array-length operation for unboxed products. *)
+     C.unboxed_vec128_array_length arr dbg
+   | Naked_vec256s -> C.unboxed_vec256_array_length arr dbg
+   | Naked_vec512s -> C.unboxed_vec512_array_length arr dbg
+   | Naked_masks -> C.unboxed_mask_array_length arr dbg
+-  | Immediates | Gc_ignorable_values | Values | Naked_floats ->
++  | Immediates | Gc_ignorable_values | Values | Naked_floats | Unboxed_product _
++    ->
+     (* [Paddrarray] may be a lie sometimes, but we know for certain that the bit
+-       width of floats is equal to the machine word width (see flambda2.ml). *)
+-    assert (C.wordsize_shift = C.numfloat_shift);
+-    C.addr_array_length arr dbg
+-  | Unboxed_product _ ->
+-    (* For unboxed products, note that [Array_length] in [Flambda_primitive] is
++       width of floats is equal to the machine word width (see flambda2.ml).
++
++       For unboxed products, note that [Array_length] in [Flambda_primitive] is
+        a unarized-array-length operation, that arrays of unboxed products are
+        represented by mixed blocks with tag zero (not custom blocks), and that
+        arrays of unboxed products are not packed in any way (e.g. int32_u
+-       elements occupy 64 bits). Each unarized component must occupy a single
+-       machine word (multi-word vector products other than the special-cased
+-       vec128 ones above are not supported). *)
+-    let element_takes_one_word element_kind =
+-      match Flambda_kind.With_subkind.kind element_kind with
+-      | Value
+-      | Naked_number
+-          ( Naked_immediate | Naked_float32 | Naked_float | Naked_int8
+-          | Naked_int16 | Naked_int32 | Naked_int64 | Naked_nativeint
+-          | Naked_mask ) ->
+-        true
+-      | Region | Rec_info
+-      | Naked_number (Naked_vec128 | Naked_vec256 | Naked_vec512) ->
+-        false
+-    in
+-    if
+-      not
+-        (List.for_all element_takes_one_word (P.Array_kind.element_kinds kind))
+-    then
+-      Misc.fatal_errorf
+-        "Unsupported unboxed product array kind in [array_length]:@ %a"
+-        P.Array_kind.print kind;
++       elements occupy 64 bits). *)
+     assert (C.wordsize_shift = C.numfloat_shift);
+     C.addr_array_length arr dbg
+ 
+diff --git a/typing/typeopt.ml b/typing/typeopt.ml
+index d2aaac24e6..435b971144 100644
+--- a/typing/typeopt.ml
++++ b/typing/typeopt.ml
+@@ -324,8 +324,19 @@ and sort_to_scannable_product_element_kind elt_ty_for_error loc
+   | Genvar _ ->
+     Misc.fatal_error "sort_to_scannable_product_element_kind: Genvar"
+ 
+-let rec sort_to_ignorable_product_element_kind loc
+-    (layout : Jkind.Layout.Const.t) =
++let rec ignorable_product_array_kind loc (sorts : Jkind.Layout.Const.t list) =
++  match sorts with
++  | [Base (Vec128, _); Base (Vec128, _)] ->
++    [ Punboxedvector_ignorable Unboxed_vec128;
++      Punboxedvector_ignorable Unboxed_vec128 ]
++  | [Base (Vec128, _); Base (Vec128, _); Base (Vec128, _); Base (Vec128, _)] ->
++    [ Punboxedvector_ignorable Unboxed_vec128;
++      Punboxedvector_ignorable Unboxed_vec128;
++      Punboxedvector_ignorable Unboxed_vec128;
++      Punboxedvector_ignorable Unboxed_vec128 ]
++  | _ -> List.map (sort_to_ignorable_product_element_kind loc) sorts
++
++and sort_to_ignorable_product_element_kind loc (layout : Jkind.Layout.Const.t) =
+   match layout with
+   | Any _ -> Misc.fatal_error "sort_to_ignorable_product_element_kind called \
+                                with non-representable layout"
+@@ -343,27 +354,13 @@ let rec sort_to_ignorable_product_element_kind loc
+     raise (Error (loc, Unsupported_vector_in_product_array))
+   | Base (Mask, _) -> raise (Error (loc, Unsupported_vector_in_product_array))
+   | Base (Void, _) -> raise (Error (loc, Unsupported_void_in_array))
+-  | Product sorts ->
+-    Pproduct_ignorable
+-      (List.map (sort_to_ignorable_product_element_kind loc) sorts)
++  | Product sorts -> Pproduct_ignorable (ignorable_product_array_kind loc sorts)
+   | Addressable layout -> sort_to_ignorable_product_element_kind loc layout
+   | Univar _ ->
+     Misc.fatal_error "sort_to_ignorable_product_element_kind: Univar"
+   | Genvar _ ->
+     Misc.fatal_error "sort_to_ignorable_product_element_kind: Genvar"
+ 
+-let ignorable_product_array_kind loc (sorts : Jkind.Layout.Const.t list) =
+-  match sorts with
+-  | [Base (Vec128, _); Base (Vec128, _)] ->
+-    [ Punboxedvector_ignorable Unboxed_vec128;
+-      Punboxedvector_ignorable Unboxed_vec128 ]
+-  | [Base (Vec128, _); Base (Vec128, _); Base (Vec128, _); Base (Vec128, _)] ->
+-    [ Punboxedvector_ignorable Unboxed_vec128;
+-      Punboxedvector_ignorable Unboxed_vec128;
+-      Punboxedvector_ignorable Unboxed_vec128;
+-      Punboxedvector_ignorable Unboxed_vec128 ]
+-  | _ -> List.map (sort_to_ignorable_product_element_kind loc) sorts
+-
+ let array_kind_of_representable_elt env loc elt_ty elt_layout =
+   let elt_ty_for_error = elt_ty in (* report the un-scraped ty in errors *)
+   let ty = match scrape_ty env elt_ty with Some ty -> ty | None -> elt_ty in

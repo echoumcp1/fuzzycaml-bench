@@ -1,0 +1,79 @@
+diff --git a/backend/regalloc/regalloc_split_utils.ml b/backend/regalloc/regalloc_split_utils.ml
+index 37cee08381..dac5d05c43 100644
+--- a/backend/regalloc/regalloc_split_utils.ml
++++ b/backend/regalloc/regalloc_split_utils.ml
+@@ -124,21 +124,13 @@ type definition_kind =
+   | Reload
+   | Rematerialize of Instruction.t
+ 
+-let is_rematerializable_shape : Cfg.basic Cfg.instruction -> bool =
+- fun instr ->
+-  let is_not_heap_pointer (reg : Reg.t) =
+-    match reg.typ with
+-    | Val | Addr | Valx2 -> false
+-    | Int | Static_block | Code_pointer | Out_of_heap_data_pointer | Float
+-    | Vec128 | Vec256 | Vec512 | Mask | Float32 ->
+-      true
+-  in
+-  match[@ocaml.warning "-fragile-match"] instr.desc with
++let is_rematerializable_shape : Cfg.basic -> bool =
++ fun desc ->
++  match[@ocaml.warning "-fragile-match"] desc with
+   | Op (Load { mutability = Immutable; is_atomic = false; _ })
+   | Op
+       ( Const_int _ | Const_float _ | Const_float32 _ | Const_symbol _
+-      | Const_vec128 _ | Const_vec256 _ | Const_vec512 _ ) ->
+-    true
++      | Const_vec128 _ | Const_vec256 _ | Const_vec512 _ )
+   (* CR-soon xclerc for xclerc: also handle [Stackoffset]. *)
+   | Op
+       (Intop_imm
+@@ -150,12 +142,7 @@ let is_rematerializable_shape : Cfg.basic Cfg.instruction -> bool =
+        non-immediate amd64 forms use fixed registers: [%rax]/[%rdx] for
+        division/modulo, and [%rax] with the result in [%rdx] for
+        multiply-high. *)
+-    (* The registers must not hold heap pointers: the result would only be
+-       related to the argument until the next GC. In particular,
+-       [Cfg_comballoc] computes the address of each block of a combined
+-       allocation from the previous one. *)
+-    Array.for_all instr.arg ~f:is_not_heap_pointer
+-    && Array.for_all instr.res ~f:is_not_heap_pointer
++    true
+   | _ -> false
+ 
+ module Uses = struct
+@@ -198,7 +185,7 @@ module Uses = struct
+   let classify_source (instr : Cfg.basic Cfg.instruction) : source =
+     if Array.length instr.res <> 1
+     then Other
+-    else if is_rematerializable_shape instr
++    else if is_rematerializable_shape instr.desc
+     then Rematerializable instr
+     else
+       match[@ocaml.warning "-fragile-match"] instr.desc with
+diff --git a/backend/regalloc/regalloc_split_utils.mli b/backend/regalloc/regalloc_split_utils.mli
+index 8b76ffb81f..f8a98b5667 100644
+--- a/backend/regalloc/regalloc_split_utils.mli
++++ b/backend/regalloc/regalloc_split_utils.mli
+@@ -49,7 +49,7 @@ type definition_kind =
+     non-atomic loads, and selected immediate integer operations. Callers must
+     separately check that the instruction has exactly one result, that its
+     operand values are available and unchanged, and placement is safe. *)
+-val is_rematerializable_shape : Cfg.basic Cfg.instruction -> bool
++val is_rematerializable_shape : Cfg.basic -> bool
+ 
+ module Uses : sig
+   type source =
+diff --git a/backend/regalloc/regalloc_validate.ml b/backend/regalloc/regalloc_validate.ml
+index fd386f090b..abf33ccf68 100644
+--- a/backend/regalloc/regalloc_validate.ml
++++ b/backend/regalloc/regalloc_validate.ml
+@@ -328,7 +328,7 @@ end
+    shared with the classification side ([Regalloc_split_utils.Uses.compute]) so
+    the two ends stay in lock-step. *)
+ let is_rematerialized_shape (instr : basic Cfg.instruction) =
+-  Regalloc_split_utils.is_rematerializable_shape instr
++  Regalloc_split_utils.is_rematerializable_shape instr.desc
+ 
+ module Description : sig
+   (** A pre-allocation snapshot of instruction [desc], [arg] and [res] fields

@@ -1,0 +1,13 @@
+diff --git a/backend/cfg/cfg_cse.ml b/backend/cfg/cfg_cse.ml
+index 9b645d7c31..eeff43b69d 100644
+--- a/backend/cfg/cfg_cse.ml
++++ b/backend/cfg/cfg_cse.ml
+@@ -323,7 +323,7 @@ module Cse_generic (Target : Cfg_cse_target_intf.S) = struct
+          over a load that precedes it, so atomic loads are also load
+          barriers. *)
+       if is_atomic
+-      then Op_store true
++      then Op_other
+       else
+         Op_load
+           (match mutability with Mutable -> Mutable | Immutable -> Immutable)

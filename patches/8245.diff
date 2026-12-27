@@ -1,0 +1,83 @@
+diff --git a/middle_end/flambda2/types/env/join_env.ml b/middle_end/flambda2/types/env/join_env.ml
+index 88ac64fd0a..488dae49e2 100644
+--- a/middle_end/flambda2/types/env/join_env.ml
++++ b/middle_end/flambda2/types/env/join_env.ml
+@@ -2028,13 +2028,7 @@ module Analysis = struct
+         Index.Map.print Simple_in_one_joined_env.print ppf simples)
+       ppf definitions_in_joined_envs
+ 
+-  let create ~external_ids ~joined_envs ~params definitions_in_joined_envs =
+-    let param_simples =
+-      List.fold_left
+-        (fun params bound_param ->
+-          Simple.Set.add (Bound_parameter.simple bound_param) params)
+-        Simple.Set.empty params
+-    in
++  let create ~external_ids ~joined_envs definitions_in_joined_envs =
+     let canonical_definitions_at_normal_mode =
+       Variable_in_target_env.Map.filter_map
+         (fun _name (simples, kind) ->
+@@ -2048,15 +2042,9 @@ module Analysis = struct
+                     Misc.fatal_errorf "Join does not include environment %a"
+                       Index.print env_id
+                 in
+-                let canonical_simple =
+-                  TE.get_canonical_simple_exn typing_env simple
+-                    ~min_name_mode:Name_mode.normal
+-                in
+-                (* The parameters are bound at normal mode but don't actually
+-                   exist at the use! *)
+-                if Simple.Set.mem canonical_simple param_simples
+-                then raise Not_found;
+-                Simple_in_one_joined_env.create canonical_simple)
++                TE.get_canonical_simple_exn typing_env simple
++                  ~min_name_mode:Name_mode.normal
++                |> Simple_in_one_joined_env.create)
+               (simples : Simples_in_joined_envs.t :> Simple.t Index.Map.t)
+           with
+           | exception Not_found -> None
+@@ -2181,7 +2169,7 @@ let cut_and_n_way_join ~n_way_join_type ~meet_expanded_head ~cut_after
+   target_env
+ 
+ let cut_and_n_way_join_with_analysis ~n_way_join_type ~meet_expanded_head
+-    ~cut_after ~params source_tenv joined_envs =
++    ~cut_after source_tenv joined_envs =
+   let external_ids, joined_envs, equations_to_join, symbol_projections_to_join =
+     Index.fold_list
+       (fun index (external_id, typing_env)
+@@ -2212,9 +2200,7 @@ let cut_and_n_way_join_with_analysis ~n_way_join_type ~meet_expanded_head
+       symbol_projections_to_join
+   in
+   let target_env = ME.final_typing_env ~meet_expanded_head target_env in
+-  let join_analysis =
+-    Analysis.create ~external_ids ~joined_envs ~params bindings
+-  in
++  let join_analysis = Analysis.create ~external_ids ~joined_envs bindings in
+   target_env, join_analysis
+ 
+ (* Exposed to the outside world with a different type *)
+diff --git a/middle_end/flambda2/types/env/join_env.mli b/middle_end/flambda2/types/env/join_env.mli
+index 4c1cdd7e4b..da0e3d2ec0 100644
+--- a/middle_end/flambda2/types/env/join_env.mli
++++ b/middle_end/flambda2/types/env/join_env.mli
+@@ -87,7 +87,6 @@ val cut_and_n_way_join_with_analysis :
+   n_way_join_type:n_way_join_type ->
+   meet_expanded_head:Meet_env.meet_expanded_head ->
+   cut_after:Scope.t ->
+-  params:Bound_parameter.t list ->
+   Typing_env.t ->
+   ('a * Typing_env.t) list ->
+   Typing_env.t * 'a Analysis.t
+diff --git a/middle_end/flambda2/types/join_levels.ml b/middle_end/flambda2/types/join_levels.ml
+index 97de67159a..a88506c896 100644
+--- a/middle_end/flambda2/types/join_levels.ml
++++ b/middle_end/flambda2/types/join_levels.ml
+@@ -50,7 +50,7 @@ let cut_and_n_way_join definition_typing_env ts_and_use_ids ~params ~cut_after
+     ~extra_lifted_consts_in_use_envs;
+   let ts = List.rev_map (fun (t, use_id, _) -> use_id, t) ts_and_use_ids in
+   let env, analysis =
+-    Join_env.cut_and_n_way_join_with_analysis ~params
++    Join_env.cut_and_n_way_join_with_analysis
+       ~meet_expanded_head:Meet_and_n_way_join.meet_expanded_head
+       ~n_way_join_type:Meet_and_n_way_join.n_way_join definition_typing_env
+       ~cut_after ts

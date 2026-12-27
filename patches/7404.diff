@@ -1,0 +1,69 @@
+diff --git a/middle_end/flambda2/simplify/comparison_result.ml b/middle_end/flambda2/simplify/comparison_result.ml
+index f430725de4..a109dd3402 100644
+--- a/middle_end/flambda2/simplify/comparison_result.ml
++++ b/middle_end/flambda2/simplify/comparison_result.ml
+@@ -62,25 +62,20 @@ let [@ocamlformat "disable"] print ppf
+     prefix Flambda_kind.Standard_int.print_lowercase kind result
+ 
+ let convert_result_compared_to_tagged_zero
+-    ({ lhs; rhs; kind; signed; tagged_or_untagged } as t)
+-    (op : P.signed_or_unsigned P.comparison) : P.t option =
++    ({ lhs; rhs; kind; signed; tagged_or_untagged } as t) (op : _ P.comparison)
++    : P.t =
+   (match tagged_or_untagged with
+   | Tagged -> ()
+   | Untagged ->
+     Misc.fatal_errorf "Comparing untagged result with tagged zero: %a" print t);
+-  let[@local] make_result new_op : P.t option =
+-    let prim : P.binary_primitive = Int_comp (kind, Yielding_bool new_op) in
+-    Some (Binary (prim, lhs, rhs))
++  let new_op : _ P.comparison =
++    match op with
++    | Eq -> Eq
++    | Neq -> Neq
++    | Lt _ -> Lt signed
++    | Gt _ -> Gt signed
++    | Le _ -> Le signed
++    | Ge _ -> Ge signed
+   in
+-  (* Only signed comparisons should be transformed. *)
+-  match op with
+-  | Eq -> make_result Eq
+-  | Neq -> make_result Neq
+-  | Lt Signed -> make_result (Lt signed)
+-  | Gt Signed -> make_result (Gt signed)
+-  | Le Signed -> make_result (Le signed)
+-  | Ge Signed -> make_result (Ge signed)
+-  | Lt Unsigned -> None
+-  | Gt Unsigned -> make_result Neq (* compare x y >u 0 <=> x <> y *)
+-  | Le Unsigned -> make_result Eq (* compare x y <=u 0 <=> x = y *)
+-  | Ge Unsigned -> None
++  let prim : P.binary_primitive = Int_comp (kind, Yielding_bool new_op) in
++  Binary (prim, lhs, rhs)
+diff --git a/middle_end/flambda2/simplify/comparison_result.mli b/middle_end/flambda2/simplify/comparison_result.mli
+index 1c4cd957c3..496c3c0cd0 100644
+--- a/middle_end/flambda2/simplify/comparison_result.mli
++++ b/middle_end/flambda2/simplify/comparison_result.mli
+@@ -20,6 +20,4 @@ val create :
+ val print : Format.formatter -> t -> unit
+ 
+ val convert_result_compared_to_tagged_zero :
+-  t ->
+-  Flambda_primitive.signed_or_unsigned Flambda_primitive.comparison ->
+-  Flambda_primitive.t option
++  t -> _ Flambda_primitive.comparison -> Flambda_primitive.t
+diff --git a/middle_end/flambda2/simplify/simplify_binary_primitive.ml b/middle_end/flambda2/simplify/simplify_binary_primitive.ml
+index 315c5d4087..825a7d6703 100644
+--- a/middle_end/flambda2/simplify/simplify_binary_primitive.ml
++++ b/middle_end/flambda2/simplify/simplify_binary_primitive.ml
+@@ -1242,7 +1242,9 @@ let recover_comparison_primitive dacc (prim : P.binary_primitive) ~arg1 ~arg2 =
+               match DE.find_comparison_result (DA.denv dacc) var with
+               | None -> None
+               | Some comp ->
+-                Comparison_result.convert_result_compared_to_tagged_zero comp op)
++                Some
++                  (Comparison_result.convert_result_compared_to_tagged_zero comp
++                     op))
+         | _ -> None)
+   in
+   let try_both_directions op ~swapped_op =

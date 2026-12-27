@@ -1,0 +1,19 @@
+diff --git a/lambda/value_rec_compiler.ml b/lambda/value_rec_compiler.ml
+index 2384e8748e..f80e32eae2 100644
+--- a/lambda/value_rec_compiler.ml
++++ b/lambda/value_rec_compiler.ml
+@@ -879,10 +879,11 @@ let rec split_static_function lfun block_var local_idents lam :
+        stack, so this region is only here to collect temporary allocations.
+        In particular the function itself does not capture any stack-allocated
+        variables, so we can lift it out of the region. *)
+-    let+ lam = split_static_function lfun block_var local_idents lam in
+-    (* The new expression returns the closure block instead of the function *)
+     ignore layout_fun;
+-    Lregion (lam, layout_block)
++    Misc.fatal_errorf
++      "letrec binding is not a static function:@ lfun=%a@ lam=%a"
++      Printlambda.lfunction lfun
++      Printlambda.lambda lam
+   | Lmutvar _
+   | Lconst _
+   | Lapply _

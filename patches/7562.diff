@@ -1,0 +1,19 @@
+diff --git a/backend/cmm_helpers.ml b/backend/cmm_helpers.ml
+index 3a1156d5c5..792e9b0672 100644
+--- a/backend/cmm_helpers.ml
++++ b/backend/cmm_helpers.ml
+@@ -2802,11 +2802,9 @@ let make_alloc_generic ~strict_init ~block_kind ~mode ~alloc_block_kind dbg tag
+         | [], [] -> acc
+         | e1 :: el, m1 :: ml ->
+           let ofs = memory_chunk_size_in_words_for_mixed_block m1 in
+-          let acc =
+-            Csequence
+-              (alloc_generic_set_fn (Cvar id) (int_const dbg idx) e1 m1 dbg, acc)
+-          in
+-          fill_fields acc (idx + ofs) el ml
++          Csequence
++            ( alloc_generic_set_fn (Cvar id) (int_const dbg idx) e1 m1 dbg,
++              fill_fields acc (idx + ofs) el ml )
+         | _ ->
+           Misc.fatal_errorf
+             "To_cmm_helpers.make_alloc_generic: mismatched list sizes between \

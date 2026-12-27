@@ -1,0 +1,16 @@
+diff --git a/middle_end/flambda2/types/env/cached_level.ml b/middle_end/flambda2/types/env/cached_level.ml
+index 45f43eafc2..c9e74a1815 100644
+--- a/middle_end/flambda2/types/env/cached_level.ml
++++ b/middle_end/flambda2/types/env/cached_level.ml
+@@ -94,6 +94,11 @@ let clean_for_export t ~reachable_names =
+              (Name.compilation_unit name)
+              current_compilation_unit
+       then (
++        let binding_time_and_mode =
++          if Name.is_var name
++          then Binding_time.With_name_mode.imported_variables
++          else binding_time_and_mode
++        in
+         (match Type_grammar.get_alias_opt ty with
+         | None -> ()
+         | Some alias ->

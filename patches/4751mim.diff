@@ -1,0 +1,76 @@
+diff --git a/middle_end/flambda2/simplify/simplify_let_cont_expr.ml b/middle_end/flambda2/simplify/simplify_let_cont_expr.ml
+index 72e506ce49..aa0cdbfad5 100644
+--- a/middle_end/flambda2/simplify/simplify_let_cont_expr.ml
++++ b/middle_end/flambda2/simplify/simplify_let_cont_expr.ml
+@@ -1257,7 +1257,8 @@ and compute_specialized_continuation_handlers ~simplify_expr ~original_cont
+         compute_specialized_continuation_handlers ~simplify_expr ~original_cont
+           ~generic dacc data other_uses k)
+ 
+-and specialize_continuation_if_needed ~simplify_expr ~denv_for_join ~down_to_up
++and specialize_continuation_if_needed ~consts_after_body ~simplify_expr
++    ~denv_for_join ~down_to_up
+     dacc (data : after_downwards_traversal_of_body_and_handlers_data) =
+   match Continuation.Map.get_singleton data.handlers with
+   | Some (cont, handler)
+@@ -1286,10 +1287,22 @@ and specialize_continuation_if_needed ~simplify_expr ~denv_for_join ~down_to_up
+         data.cont_uses_env_after_body lifted_conts
+     in
+     let cont_uses_env_after_body = CUE.remove cont_uses_env_after_body cont in
++    let lifted_constants = DA.get_lifted_constants dacc in
++    let handler_lifts_code =
++      LCS.fold
++        (LCS.diff ~ancestor:consts_after_body lifted_constants)
++        ~init:false
++        ~f:(fun lifts_code const ->
++          lifts_code
++          || Bound_static.binds_code (Lifted_constant.bound_static const))
++    in
+     let down_to_up =
+       down_to_up_for_lifted_continuations ~simplify_expr ~denv_for_join
+         ~lifted_constants_before_body:
+-          data.after_downwards_traversal_of_body.lifted_constants_before_body
++          (if handler_lifts_code
++           then lifted_constants
++           else
++             data.after_downwards_traversal_of_body.lifted_constants_before_body)
+         ~outer_lifted_conts:[] lifted_conts ~down_to_up
+     in
+     match CUE.get_continuation_uses data.cont_uses_env cont with
+@@ -1645,6 +1658,10 @@ and simplify_handlers ~simplify_expr ~down_to_up ~denv_for_join ~simplified_body
+      later decide whether to lift the continuations defined inside the
+      continuation being currently let-bound. *)
+   let body_continuation_uses_env = DA.continuation_uses_env dacc in
++  let consts_after_body = DA.get_lifted_constants dacc in
++  let consts_lifted_during_body =
++    LCS.diff ~ancestor:data.lifted_constants_before_body consts_after_body
++  in
+   let denv = data.denv_for_join in
+   let previous_are_lifting_conts = DA.are_lifting_conts dacc in
+   match data.handlers with
+@@ -1737,7 +1754,11 @@ and simplify_handlers ~simplify_expr ~down_to_up ~denv_for_join ~simplified_body
+               handlers = Continuation.Map.singleton cont rebuild
+             }
+           in
+-          specialize_continuation_if_needed ~simplify_expr ~denv_for_join
++          let denv_for_join =
++            DE.add_lifted_constant_state denv_for_join consts_lifted_during_body
++          in
++          specialize_continuation_if_needed ~consts_after_body ~simplify_expr
++            ~denv_for_join
+             ~down_to_up dacc data))
+   | Recursive
+       { continuation_handlers;
+diff --git a/middle_end/flambda2/simplify/specialization_cost.ml b/middle_end/flambda2/simplify/specialization_cost.ml
+index d68143e18a..fb54feab67 100644
+--- a/middle_end/flambda2/simplify/specialization_cost.ml
++++ b/middle_end/flambda2/simplify/specialization_cost.ml
+@@ -71,8 +71,7 @@ let update_cost ~f = function
+ let add_set_of_closures _soc _t =
+   Cannot_specialize { reason = Contains_set_of_closures }
+ 
+-let add_lifted_set_of_closures _soc _t =
+-  Cannot_specialize { reason = Contains_set_of_closures }
++let add_lifted_set_of_closures _soc t = t
+ 
+ let add_prim bound_var prim t =
+   update_cost t ~f:(fun { primitives } ->

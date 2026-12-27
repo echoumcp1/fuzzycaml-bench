@@ -1,0 +1,13 @@
+diff --git a/lambda/translprim.ml b/lambda/translprim.ml
+index 149082b085..25f905d7d7 100644
+--- a/lambda/translprim.ml
++++ b/lambda/translprim.ml
+@@ -2052,7 +2052,7 @@ let specialize_primitive env loc ty ~has_constant_constructor ~poly_sort
+     end else if (is_base_type env p1 Predef.path_int
+         || is_base_type env p1 Predef.path_char
+         || ((* Non-null external types are always represented by tagged integers. *)
+-            maybe_pointer_type env p1 = (Immediate, Non_nullable))) then begin
++            fst (maybe_pointer_type env p1) = Immediate)) then begin
+       Some (Comparison(comp, Compare_ints))
+     end else if is_base_type env p1 Predef.path_float then begin
+       Some (Comparison(comp, Compare_floats))

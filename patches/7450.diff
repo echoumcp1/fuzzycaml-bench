@@ -1,0 +1,15 @@
+diff --git a/typing/parmatch.ml b/typing/parmatch.ml
+index f5823691e0..dbc80be0d8 100644
+--- a/typing/parmatch.ml
++++ b/typing/parmatch.ml
+@@ -417,10 +417,6 @@ module Compat
+   | Tpat_record (l1,_,_),Tpat_record (l2,_,_) ->
+       let ps,qs = records_args l1 l2 in
+       compats ps qs
+-  | ( Tpat_record_unboxed_product (l1, _, _),
+-      Tpat_record_unboxed_product (l2, _, _) ) ->
+-      let ps, qs = records_args l1 l2 in
+-      compats ps qs
+   | Tpat_array (am1, _, ps), Tpat_array (am2, _, qs) ->
+       am1 = am2 &&
+       List.length ps = List.length qs &&

@@ -1,0 +1,228 @@
+diff --git a/middle_end/flambda2/from_lambda/closure_conversion.ml b/middle_end/flambda2/from_lambda/closure_conversion.ml
+index 2f7e25624a..eb32bf19b2 100644
+--- a/middle_end/flambda2/from_lambda/closure_conversion.ml
++++ b/middle_end/flambda2/from_lambda/closure_conversion.ml
+@@ -135,7 +135,7 @@ let rec declare_const acc dbg (const : Lambda.structured_constant) =
+     let c = Numeric_types.Float_by_bit_pattern.create (float_of_string c) in
+     register_const acc dbg (SC.boxed_float (Const c)) "float"
+   | Const_base (Const_float32 c) ->
+-    let c = Numeric_types.Float32_by_bit_pattern.of_string c in
++    let c = Numeric_types.Float32_by_bit_pattern.create (float_of_string c) in
+     register_const acc dbg (SC.boxed_float32 (Const c)) "float32"
+   | Const_base (Const_int32 c) ->
+     register_const acc dbg (SC.boxed_int32 (Const c)) "int32"
+diff --git a/middle_end/flambda2/identifiers/reg_width_const.ml b/middle_end/flambda2/identifiers/reg_width_const.ml
+index c692030456..1b715dcbc1 100644
+--- a/middle_end/flambda2/identifiers/reg_width_const.ml
++++ b/middle_end/flambda2/identifiers/reg_width_const.ml
+@@ -185,8 +185,7 @@ let of_int_of_kind machine_width (kind : Flambda_kind.t) i =
+   | Naked_number Naked_float ->
+     naked_float (Numeric_types.Float_by_bit_pattern.create (float_of_int i))
+   | Naked_number Naked_float32 ->
+-    naked_float32
+-      (Numeric_types.Float32_by_bit_pattern.of_int64 (Int64.of_int i))
++    naked_float32 (Numeric_types.Float32_by_bit_pattern.create (float_of_int i))
+   | Naked_number Naked_immediate ->
+     naked_immediate (Target_ocaml_int.of_int machine_width i)
+   | Naked_number Naked_int8 -> naked_int8 (Numeric_types.Int8.of_int i)
+diff --git a/middle_end/flambda2/numbers/floats/float32.ml b/middle_end/flambda2/numbers/floats/float32.ml
+index 5ae9ee2d6b..bddb938af4 100644
+--- a/middle_end/flambda2/numbers/floats/float32.ml
++++ b/middle_end/flambda2/numbers/floats/float32.ml
+@@ -57,10 +57,6 @@ external to_float : t -> float
+   = "compiler_float32_to_float_boxed" "compiler_float32_to_float"
+ [@@unboxed]
+ 
+-external of_int64 : int64 -> t
+-  = "compiler_float32_of_int64_boxed" "compiler_float32_of_int64"
+-[@@unboxed]
+-
+ external of_string : string -> t = "compiler_float32_of_string"
+ 
+ external format : string -> t -> string = "compiler_float32_format"
+diff --git a/middle_end/flambda2/numbers/floats/float32.mli b/middle_end/flambda2/numbers/floats/float32.mli
+index c2fe93c839..153cd5b976 100644
+--- a/middle_end/flambda2/numbers/floats/float32.mli
++++ b/middle_end/flambda2/numbers/floats/float32.mli
+@@ -50,11 +50,6 @@ val of_float : float -> t
+ (** Convert to a 64-bit float; exact. *)
+ val to_float : t -> float
+ 
+-(** Convert from a 64-bit integer; rounds once to the nearest 32-bit float
+-    (matching the backend's [cvtsi2ss], unlike going via a 64-bit float which
+-    would double-round). *)
+-val of_int64 : int64 -> t
+-
+ (** Bit-cast to 32-bit integer. *)
+ val to_bits : t -> int32
+ 
+diff --git a/middle_end/flambda2/numbers/floats/float32_stubs.c b/middle_end/flambda2/numbers/floats/float32_stubs.c
+index d304a0cd12..13b556a1b1 100644
+--- a/middle_end/flambda2/numbers/floats/float32_stubs.c
++++ b/middle_end/flambda2/numbers/floats/float32_stubs.c
+@@ -131,13 +131,6 @@ double compiler_float32_to_float(int32_t i)
+     return (double)float32_of_int32(i);
+ }
+ 
+-int32_t compiler_float32_of_int64(int64_t i)
+-{
+-    /* Round directly to single precision (one rounding), matching the
+-       backend's [cvtsi2ss]. Going via a 64-bit float would double-round. */
+-    return int32_of_float32((float)i);
+-}
+-
+ value compiler_float32_neg_boxed(value i)
+ {
+     return caml_copy_int32(compiler_float32_neg(Int32_val(i)));
+@@ -193,11 +186,6 @@ value compiler_float32_to_float_boxed(value i)
+     return caml_copy_double(compiler_float32_to_float(Int32_val(i)));
+ }
+ 
+-value compiler_float32_of_int64_boxed(value i)
+-{
+-    return caml_copy_int32(compiler_float32_of_int64(Int64_val(i)));
+-}
+-
+ /* The following functions are nearly identical to those in runtime/float32.c,
+    but we cannot reuse them because the OxCaml compiler must be
+    compiled using the upstream runtime. Additionally, we cannot reuse the
+diff --git a/middle_end/flambda2/numbers/numeric_types.ml b/middle_end/flambda2/numbers/numeric_types.ml
+index d821a5e615..5b6aaa9157 100644
+--- a/middle_end/flambda2/numbers/numeric_types.ml
++++ b/middle_end/flambda2/numbers/numeric_types.ml
+@@ -218,8 +218,6 @@ module type Float_by_bit_pattern = sig
+ 
+   val to_bits : t -> bits
+ 
+-  val of_int64 : int64 -> t
+-
+   val of_string : string -> t
+ 
+   val to_float : t -> float
+@@ -248,8 +246,6 @@ module Float_by_bit_pattern_gen (Bits : sig
+ 
+   val float_of_bits : t -> float
+ 
+-  val of_int64 : int64 -> t
+-
+   val of_string : string -> t
+ 
+   val compare : t -> t -> int
+@@ -267,8 +263,6 @@ struct
+ 
+   let to_bits bits = bits
+ 
+-  let of_int64 i = Bits.of_int64 i
+-
+   let of_string str = Bits.of_string str
+ 
+   let to_float t = Bits.float_of_bits t
+@@ -330,8 +324,6 @@ end
+ module Float_by_bit_pattern = Float_by_bit_pattern_gen (struct
+   include Int64
+ 
+-  let of_int64 i = bits_of_float (Int64.to_float i)
+-
+   let of_string str = bits_of_float (float_of_string str)
+ 
+   module IEEE_semantics = struct
+@@ -367,9 +359,6 @@ module Float32_by_bit_pattern = Float_by_bit_pattern_gen (struct
+   include Int32
+   module F32 = Flambda2_floats.Float32
+ 
+-  (* Carefully avoid double rounding. *)
+-  let of_int64 i = F32.to_bits (F32.of_int64 i)
+-
+   let of_string str = F32.to_bits (F32.of_string str)
+ 
+   module IEEE_semantics = struct
+diff --git a/middle_end/flambda2/numbers/numeric_types.mli b/middle_end/flambda2/numbers/numeric_types.mli
+index ca9677bd0e..f23cd4fd55 100644
+--- a/middle_end/flambda2/numbers/numeric_types.mli
++++ b/middle_end/flambda2/numbers/numeric_types.mli
+@@ -140,16 +140,12 @@ module type Float_by_bit_pattern = sig
+ 
+   include Container_types.S
+ 
+-  (* Be careful when writing things like [create (Int64.to_float i)], as this is
+-     a double-rounding bug in the float32 case. *)
+   val create : float -> t
+ 
+   val of_bits : bits -> t
+ 
+   val to_bits : t -> bits
+ 
+-  val of_int64 : int64 -> t
+-
+   val of_string : string -> t
+ 
+   val to_float : t -> float
+diff --git a/middle_end/flambda2/simplify/number_adjuncts.ml b/middle_end/flambda2/simplify/number_adjuncts.ml
+index 0fbf721396..4214fa826e 100644
+--- a/middle_end/flambda2/simplify/number_adjuncts.ml
++++ b/middle_end/flambda2/simplify/number_adjuncts.ml
+@@ -261,7 +261,7 @@ module For_tagged_immediates : Int_number_kind = struct
+     let to_immediate t _machine_width = t
+ 
+     let to_naked_float32 t =
+-      Float32_by_bit_pattern.of_int64 (Target_ocaml_int.to_int64 t)
++      Float32_by_bit_pattern.create (Target_ocaml_int.to_float t)
+ 
+     let to_naked_float t =
+       Float_by_bit_pattern.create (Target_ocaml_int.to_float t)
+@@ -359,7 +359,7 @@ module For_naked_immediates : Int_number_kind = struct
+     let to_immediate t _machine_width = t
+ 
+     let to_naked_float32 t =
+-      Float32_by_bit_pattern.of_int64 (Target_ocaml_int.to_int64 t)
++      Float32_by_bit_pattern.create (Target_ocaml_int.to_float t)
+ 
+     let to_naked_float t =
+       Float_by_bit_pattern.create (Target_ocaml_int.to_float t)
+@@ -597,8 +597,7 @@ module For_int8s : Int_number_kind = struct
+     let to_immediate t machine_width =
+       Target_ocaml_int.of_int machine_width (to_int t)
+ 
+-    let to_naked_float32 t =
+-      Float32_by_bit_pattern.of_int64 (Int64.of_int (to_int t))
++    let to_naked_float32 t = Float32_by_bit_pattern.create (to_float t)
+ 
+     let to_naked_float t = Float_by_bit_pattern.create (to_float t)
+ 
+@@ -723,8 +722,7 @@ module For_int16s : Int_number_kind = struct
+     let to_immediate t machine_width =
+       Target_ocaml_int.of_int machine_width (to_int t)
+ 
+-    let to_naked_float32 t =
+-      Float32_by_bit_pattern.of_int64 (Int64.of_int (to_int t))
++    let to_naked_float32 t = Float32_by_bit_pattern.create (to_float t)
+ 
+     let to_naked_float t = Float_by_bit_pattern.create (to_float t)
+ 
+@@ -821,7 +819,7 @@ module For_int32s : Boxable_int_number_kind = struct
+ 
+     let to_immediate t machine_width = Target_ocaml_int.of_int32 machine_width t
+ 
+-    let to_naked_float32 t = Float32_by_bit_pattern.of_int64 (Int64.of_int32 t)
++    let to_naked_float32 t = Float32_by_bit_pattern.create (Int32.to_float t)
+ 
+     let to_naked_float t = Float_by_bit_pattern.create (Int32.to_float t)
+ 
+@@ -912,7 +910,7 @@ module For_int64s : Boxable_int_number_kind = struct
+ 
+     let to_immediate t machine_width = Target_ocaml_int.of_int64 machine_width t
+ 
+-    let to_naked_float32 t = Float32_by_bit_pattern.of_int64 t
++    let to_naked_float32 t = Float32_by_bit_pattern.create (Int64.to_float t)
+ 
+     let to_naked_float t = Float_by_bit_pattern.create (Int64.to_float t)
+ 
+@@ -1003,7 +1001,7 @@ module For_nativeints : Boxable_int_number_kind = struct
+       Target_ocaml_int.of_targetint machine_width t
+ 
+     let to_naked_float32 t =
+-      Float32_by_bit_pattern.of_int64 (Targetint_32_64.to_int64 t)
++      Float32_by_bit_pattern.create (Targetint_32_64.to_float t)
+ 
+     let to_naked_float t =
+       Float_by_bit_pattern.create (Targetint_32_64.to_float t)

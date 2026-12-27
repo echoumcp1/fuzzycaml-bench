@@ -1,0 +1,26 @@
+diff --git a/backend/cmm_helpers.ml b/backend/cmm_helpers.ml
+index 3a1156d5c5..52d3f0adc0 100644
+--- a/backend/cmm_helpers.ml
++++ b/backend/cmm_helpers.ml
+@@ -5886,7 +5886,7 @@ let make_unboxed_int32_array_payload dbg unboxed_int32_list =
+           ( Cor,
+             [ (* [a] is sign-extended by default. We need to change it to be
+                  zero-extended for the `or` operation to be correct. *)
+-              zero_extend ~bits:32 a ~dbg;
++              a;
+               Cop (Clsl, [b; Cconst_int (32, dbg)], dbg) ],
+             dbg )
+       in
+diff --git a/middle_end/flambda2/to_cmm/to_cmm_static.ml b/middle_end/flambda2/to_cmm/to_cmm_static.ml
+index 561b27ea5d..f886b69527 100644
+--- a/middle_end/flambda2/to_cmm/to_cmm_static.ml
++++ b/middle_end/flambda2/to_cmm/to_cmm_static.ml
+@@ -202,7 +202,7 @@ let immutable_unboxed_int_array_payload int_type num_fields ~elts ~to_int64 =
+         | [] -> List.rev acc
+         | a :: [] -> List.rev (a :: acc)
+         | a :: b :: r ->
+-          let i = Int64.(add (logand a 0xffffffffL) (shift_left b 32)) in
++          let i = Int64.(logor a (shift_left b 32)) in
+           aux (i :: acc) r
+       in
+       aux [] int64_of_elts

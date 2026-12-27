@@ -1,0 +1,19 @@
+diff --git a/middle_end/flambda2/types/grammar/type_grammar.ml b/middle_end/flambda2/types/grammar/type_grammar.ml
+index 9ddbd265b9..6df2999477 100644
+--- a/middle_end/flambda2/types/grammar/type_grammar.ml
++++ b/middle_end/flambda2/types/grammar/type_grammar.ml
+@@ -3314,13 +3314,7 @@ and project_head_of_kind_naked_mask ~to_project:_ ~expand:_ head = head
+ 
+ and project_head_of_kind_rec_info ~to_project ~expand head =
+   match (head : head_of_kind_rec_info) with
+-  | Const _ -> head
+-  | Succ rec_info ->
+-    Rec_info_expr.succ
+-      (project_head_of_kind_rec_info ~to_project ~expand rec_info)
+-  | Unroll_to (n, rec_info) ->
+-    Rec_info_expr.unroll_to n
+-      (project_head_of_kind_rec_info ~to_project ~expand rec_info)
++  | Const _ | Succ _ | Unroll_to _ -> head
+   | Var var -> (
+     if not (Variable.Set.mem var to_project)
+     then head

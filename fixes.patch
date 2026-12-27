@@ -1,0 +1,1796 @@
+diff --git a/backend/branch_relaxation.ml b/backend/branch_relaxation.ml
+index cdd99e62e6..9d73407b4e 100644
+--- a/backend/branch_relaxation.ml
++++ b/backend/branch_relaxation.ml
+@@ -111,11 +111,13 @@ module Make (T : Branch_relaxation_intf.S) = struct
+         Misc.fatal_error "Unsupported instruction for branch relaxation")
+ 
+   let fixup_branches ~code_size ~max_out_of_line_code_offset map code sizes =
+-    let expand_optbranch lbl n arg next =
++    (* [Lcondbranch3] compares its argument with 1, so the tests are less
++       than, equal to and greater than 1, not equality with 0, 1 and 2. *)
++    let expand_optbranch lbl cmp arg next =
+       match lbl with
+       | None -> next
+       | Some l ->
+-        let ri = T.relax_condbranch (Iinttest_imm (Ceq, n)) l ~arg in
++        let ri = T.relax_condbranch (Iinttest_imm (cmp, 1)) l ~arg in
+         instr_cons
+           (T.relaxed_instruction_desc ri)
+           arg [||] next ~available_before:Reg_availability_set.Unreachable
+@@ -195,9 +197,9 @@ module Make (T : Branch_relaxation_intf.S) = struct
+           | Lcondbranch3 (lbl0, lbl1, lbl2) ->
+             let original_next = instr.next in
+             let cont =
+-              expand_optbranch lbl0 0 instr.arg
+-                (expand_optbranch lbl1 1 instr.arg
+-                   (expand_optbranch lbl2 2 instr.arg original_next))
++              expand_optbranch lbl0 Clt instr.arg
++                (expand_optbranch lbl1 Ceq instr.arg
++                   (expand_optbranch lbl2 Cgt instr.arg original_next))
+             in
+             instr.desc <- cont.desc;
+             instr.next <- cont.next;
+diff --git a/backend/cfg/cfg_available_regs.ml b/backend/cfg/cfg_available_regs.ml
+index 8a029407dc..8ffbe6d96e 100644
+--- a/backend/cfg/cfg_available_regs.ml
++++ b/backend/cfg/cfg_available_regs.ml
+@@ -434,8 +434,13 @@ module Transfer = struct
+         | Reloadretaddr | Pushtrap _ | Poptrap _ | Prologue | Epilogue
+         | Stack_check _ ->
+           let is_op_end_region = Cfg.is_end_region in
++          let may_run_gc (basic : Cfg.basic) =
++            match basic with
++            | Op (Alloc _ | Poll) -> true
++            | _ -> is_op_end_region basic
++          in
+           common ~avail_before ~destroyed_at:Proc.destroyed_at_basic
+-            ~is_interesting_constructor:is_op_end_region
++            ~is_interesting_constructor:may_run_gc
+             ~is_end_region:is_op_end_region instr)
+     in
+     instr.available_across <- avail_across;
+@@ -470,10 +475,10 @@ module Transfer = struct
+                 | Call _ | Call_no_return _
+                 | Prim { op = Probe _; label_after = _ } ->
+                   true
++                | Prim { op = External { alloc; _ }; label_after = _ } -> alloc
+                 | Always _ | Parity_test _ | Truth_test _ | Float_test _
+                 | Int_test _ | Switch _ | Return | Raise _ | Tailcall_self _
+-                | Tailcall_func _ | External_call_no_return _ | Invalid _
+-                | Prim { op = External _; label_after = _ } ->
++                | Tailcall_func _ | External_call_no_return _ | Invalid _ ->
+                   false)
+             ~is_end_region:(fun _ -> false)
+             term)
+diff --git a/backend/cfg/cfg_compare.ml b/backend/cfg/cfg_compare.ml
+index 452e4aede6..62cdaf656c 100644
+--- a/backend/cfg/cfg_compare.ml
++++ b/backend/cfg/cfg_compare.ml
+@@ -250,7 +250,13 @@ let compare_instruction_fields ~ppf_m ~kind ~old_label ~new_label
+       field Label.format old_label InstructionId.print old_id Label.format
+       new_label InstructionId.print new_id
+   in
+-  if Debuginfo.compare old_dbg new_dbg <> 0
++  (* One pipeline can lose the location of an instruction that the other
++     keeps, as for a switch in an exception handler; only different locations
++     are reported. *)
++  if
++    Debuginfo.compare old_dbg new_dbg <> 0
++    && (not (Debuginfo.is_none old_dbg))
++    && not (Debuginfo.is_none new_dbg)
+   then report_with "dbg" Debuginfo.print_compact old_dbg new_dbg;
+   if not (Int.equal old_stack_offset new_stack_offset)
+   then
+@@ -312,6 +318,20 @@ let compare_body ~ppf_m ~map_label ~old_label ~new_label old_body new_body =
+   in
+   loop (DLL.hd_cell old_body) (DLL.hd_cell new_body)
+ 
++(* An [Int_test] against [n] with two targets, as [x < m] for some [m]: when
++   [lt = eq], [m = n + 1], and when [eq = gt], [m = n]. Simplifying a switch
++   picks [n] from the arms, so the two pipelines can differ on it when one of
++   them has already merged two arms' blocks (oxcaml/oxcaml#7701). *)
++let two_way_int_test ~lt ~eq ~gt imm =
++  match imm with
++  | None -> None
++  | Some n ->
++    if Label.equal lt eq && not (Label.equal eq gt)
++    then Some (n + 1, lt, gt)
++    else if Label.equal eq gt && not (Label.equal lt eq)
++    then Some (n, lt, gt)
++    else None
++
+ let terminator_structure_match ~map_label (old_term : Cfg.terminator)
+     (new_term : Cfg.terminator) =
+   match old_term, new_term with
+@@ -355,12 +375,22 @@ let terminator_structure_match ~map_label (old_term : Cfg.terminator)
+           gt = new_gt;
+           is_signed = new_is_signed;
+           imm = new_imm
+-        } ) ->
+-    map_label old_lt new_lt;
+-    map_label old_eq new_eq;
+-    map_label old_gt new_gt;
+-    Scalar.Signedness.equal old_is_signed new_is_signed
+-    && Option.equal Int.equal old_imm new_imm
++        } ) -> (
++    match
++      ( two_way_int_test ~lt:old_lt ~eq:old_eq ~gt:old_gt old_imm,
++        two_way_int_test ~lt:new_lt ~eq:new_eq ~gt:new_gt new_imm )
++    with
++    | Some (old_m, old_below, old_above), Some (new_m, new_below, new_above)
++      when Int.equal old_m new_m ->
++      map_label old_below new_below;
++      map_label old_above new_above;
++      Scalar.Signedness.equal old_is_signed new_is_signed
++    | _ ->
++      map_label old_lt new_lt;
++      map_label old_eq new_eq;
++      map_label old_gt new_gt;
++      Scalar.Signedness.equal old_is_signed new_is_signed
++      && Option.equal Int.equal old_imm new_imm)
+   | ( Float_test
+         { width = old_width;
+           lt = old_lt;
+@@ -439,11 +469,13 @@ let terminator_structure_match ~map_label (old_term : Cfg.terminator)
+ 
+ let compare_block_flags ~ppf_m ~(old_block : Cfg.basic_block)
+     ~(new_block : Cfg.basic_block) =
++  (* [cold] only guides block layout, and the pipelines infer it from
++     different shapes, as in a [@zero_alloc] function. *)
+   let flags_equal
+       ({ is_trap_handler;
+          can_raise;
+          stack_offset;
+-         cold;
++         cold = _;
+          start = _;
+          body = _;
+          terminator = _;
+@@ -453,7 +485,6 @@ let compare_block_flags ~ppf_m ~(old_block : Cfg.basic_block)
+         Cfg.basic_block) (other : Cfg.basic_block) =
+     Bool.equal is_trap_handler other.is_trap_handler
+     && Bool.equal can_raise other.can_raise
+-    && Bool.equal cold other.cold
+     && Int.equal stack_offset other.stack_offset
+   in
+   let format_block_flags ppf (block : Cfg.basic_block) =
+@@ -503,6 +534,37 @@ let compare_matched_blocks ~ppf_m ~map_label ~(old_block : Cfg.basic_block)
+     ~new_label:new_block.start old_block.body new_block.body;
+   compare_terminator ~ppf_m ~map_label ~old_block ~new_block
+ 
++(* A block that only moves registers and jumps to another. One pipeline can
++   leave one in where the other jumps directly, for example at the join of an
++   [if] whose result is unused, such as [caml_apply]'s inlined fast path; the
++   comparison looks through them. A skipped move whose result is used leaves an
++   equation that phase 2 reports. *)
++let forwards_to (block : Cfg.basic_block) =
++  match block.terminator.desc with
++  | Always next
++    when (not block.is_trap_handler) && DLL.for_all block.body ~f:is_move ->
++    Some next
++  | _ -> None
++
++let rec forward cfg seen label =
++  match Option.bind (Cfg.get_block cfg label) forwards_to with
++  | Some next when not (Label.Set.mem label seen) ->
++    forward cfg (Label.Set.add label seen) next
++  | _ -> label
++
++(* The predecessors of a block, through forwarding blocks. *)
++let rec effective_predecessors cfg seen (block : Cfg.basic_block) =
++  Label.Set.fold
++    (fun pred acc ->
++      match Cfg.get_block cfg pred with
++      | Some pred_block
++        when Option.is_some (forwards_to pred_block)
++             && not (Label.Set.mem pred seen) ->
++        Label.Set.union acc
++          (effective_predecessors cfg (Label.Set.add pred seen) pred_block)
++      | _ -> Label.Set.add pred acc)
++    block.predecessors Label.Set.empty
++
+ let collect_matching_blocks ~ppf_m ~old_cfg ~new_cfg =
+   (* new_to_old: the primary label mapping (new_label -> old_label) *)
+   let new_to_old = Label.Tbl.create 64 in
+@@ -510,6 +572,8 @@ let collect_matching_blocks ~ppf_m ~old_cfg ~new_cfg =
+   let old_to_new = Label.Tbl.create 64 in
+   let queue = Queue.create () in
+   let map_label old_label new_label =
++    let old_label = forward old_cfg Label.Set.empty old_label in
++    let new_label = forward new_cfg Label.Set.empty new_label in
+     (match Label.Tbl.find_opt new_to_old new_label with
+     | Some mapped ->
+       if not (Label.equal mapped old_label)
+@@ -564,10 +628,11 @@ let collect_matching_blocks ~ppf_m ~old_cfg ~new_cfg =
+         let mapped_old_preds =
+           Label.Set.filter_map
+             (fun old_pred -> Label.Tbl.find_opt old_to_new old_pred)
+-            old_block.predecessors
++            (effective_predecessors old_cfg Label.Set.empty old_block)
+         in
+         let visited_new_preds =
+-          Label.Set.filter (Label.Tbl.mem new_to_old) new_block.predecessors
++          Label.Set.filter (Label.Tbl.mem new_to_old)
++            (effective_predecessors new_cfg Label.Set.empty new_block)
+         in
+         if not (Label.Set.equal mapped_old_preds visited_new_preds)
+         then
+@@ -744,6 +809,48 @@ let process_block_backward ~ppf_m eqs ~(old_block : Cfg.basic_block)
+   in
+   loop eqs (DLL.last_cell old_block.body) (DLL.last_cell new_block.body)
+ 
++(* The forwarding blocks on the edge from [from] to [to_], nearest [to_]
++   first. *)
++let forwarding_chain cfg ~from ~to_ =
++  let rec follow label chain seen =
++    if Label.equal label to_
++    then Some chain
++    else
++      match Cfg.get_block cfg label with
++      | Some block when not (Label.Set.mem label seen) -> (
++        match forwards_to block with
++        | Some next -> follow next (block :: chain) (Label.Set.add label seen)
++        | None -> None)
++      | _ -> None
++  in
++  match Cfg.get_block cfg from with
++  | None -> []
++  | Some block ->
++    Label.Set.fold
++      (fun succ found ->
++        match found with
++        | Some _ -> found
++        | None -> follow succ [] Label.Set.empty)
++      (Cfg.successor_labels ~normal:true ~exn:false block)
++      None
++    |> Option.value ~default:[]
++
++(* Equations at the start of [to_], carried back over the moves of the
++   forwarding blocks that the matching looked through. *)
++let across_forwarding_blocks eqs cfg ~from ~to_ ~subst =
++  List.fold_left
++    (fun eqs (block : Cfg.basic_block) ->
++      let rec loop eqs cell =
++        match cell with
++        | None -> eqs
++        | Some cell ->
++          let (instr : Cfg.basic Cfg.instruction) = DLL.value cell in
++          loop (subst eqs ~src:instr.arg.(0) ~dst:instr.res.(0)) (DLL.prev cell)
++      in
++      loop eqs (DLL.last_cell block.body))
++    eqs
++    (forwarding_chain cfg ~from ~to_)
++
+ let verify_register_equivalence ~ppf_m ~old_cfg ~new_cfg ~new_to_old =
+   (* block_eqs and worklist are keyed by new labels. new_to_old is used to find
+      the corresponding old block. Predecessors come from the new CFG's
+@@ -766,12 +873,23 @@ let verify_register_equivalence ~ppf_m ~old_cfg ~new_cfg ~new_to_old =
+     | Some old_block, Some new_block ->
+       let eqs = Label.Tbl.find block_eqs new_label in
+       let start_eqs = process_block_backward ~ppf_m eqs ~old_block ~new_block in
+-      new_block.predecessors
++      effective_predecessors new_cfg Label.Set.empty new_block
+       |> Label.Set.iter (fun new_pred_label ->
+           match Label.Tbl.find_opt block_eqs new_pred_label with
+           | None -> ()
+           | Some prev ->
+-            let merged = Equations.union prev start_eqs in
++            let edge_eqs =
++              across_forwarding_blocks start_eqs new_cfg ~from:new_pred_label
++                ~to_:new_label ~subst:Equations.subst_new_move
++            in
++            let edge_eqs =
++              match Label.Tbl.find_opt new_to_old new_pred_label with
++              | None -> edge_eqs
++              | Some old_pred_label ->
++                across_forwarding_blocks edge_eqs old_cfg ~from:old_pred_label
++                  ~to_:old_label ~subst:Equations.subst_old_move
++            in
++            let merged = Equations.union prev edge_eqs in
+             if not (Equations.equal prev merged)
+             then (
+               Label.Tbl.replace block_eqs new_pred_label merged;
+diff --git a/backend/cfg_selectgen.ml b/backend/cfg_selectgen.ml
+index 609a695803..5bf37c1ddc 100644
+--- a/backend/cfg_selectgen.ml
++++ b/backend/cfg_selectgen.ml
+@@ -995,9 +995,17 @@ module Make (Target : Cfg_selectgen_target_intf.S) = struct
+     | Ccatch (_, [], e1) -> emit_tail env sub_cfg e1
+     | Ccatch (rec_flag, handlers, e1) ->
+       emit_tail_catch env sub_cfg rec_flag handlers e1
+-    | Cinvalid { message; symbol } ->
+-      let ok = emit_invalid env sub_cfg message symbol in
+-      insert_return env sub_cfg ok (SU.pop_all_traps env)
++    | Cinvalid { message; symbol } -> (
++      match
++        (emit_invalid env sub_cfg message symbol : _ Or_never_returns.t)
++      with
++      | Never_returns -> ()
++      | Ok _ ->
++        (* For the zero-alloc checker, [Invalid] returns an [int], but the
++           function may return something else (oxcaml/oxcaml#7891); this
++           return is never reached. *)
++        emit_tail env sub_cfg
++          (Cmm_helpers.unreachable_value !SU.current_function_ret_type))
+     | Cop
+         ( ( Capply
+               { result_type = _;
+@@ -1768,6 +1776,7 @@ module Make (Target : Cfg_selectgen_target_intf.S) = struct
+     SU.current_function_is_check_enabled
+       := Zero_alloc_checker.is_check_enabled f.Cmm.fun_codegen_options
+            f.Cmm.fun_name.sym_name f.Cmm.fun_dbg;
++    SU.current_function_ret_type := f.Cmm.fun_ret_type;
+     Sub_cfg.reset_instr_id ();
+     let num_regs_per_arg = Array.make (List.length f.Cmm.fun_args) 0 in
+     let rargs =
+diff --git a/backend/cmm_helpers.ml b/backend/cmm_helpers.ml
+index 7250404338..3a1156d5c5 100644
+--- a/backend/cmm_helpers.ml
++++ b/backend/cmm_helpers.ml
+@@ -2745,10 +2745,16 @@ let alloc_generic_set_fn block ofs newval memory_chunk dbg =
+   | Word_int | Word_static_block | Word_code_pointer
+   | Word_out_of_heap_data_pointer | Word_mask ->
+     generic_case ()
++  (* Small integers take a whole word, which a small allocation writes from the
++     register, so the upper bytes are not left as the major heap had them. *)
++  | Byte_unsigned | Byte_signed | Sixteen_unsigned | Sixteen_signed
++  | Thirtytwo_unsigned | Thirtytwo_signed ->
++    let addr = array_indexing log2_size_addr block ofs dbg in
++    store ~dbg Word_int Initialization ~addr ~new_value:newval
+   (* Generic cases that may differ under big endian archs *)
+-  | Single _ | Double | Thirtytwo_unsigned | Thirtytwo_signed
+-  | Onetwentyeight_unaligned | Onetwentyeight_aligned | Twofiftysix_unaligned
+-  | Twofiftysix_aligned | Fivetwelve_unaligned | Fivetwelve_aligned ->
++  | Single _ | Double | Onetwentyeight_unaligned | Onetwentyeight_aligned
++  | Twofiftysix_unaligned | Twofiftysix_aligned | Fivetwelve_unaligned
++  | Fivetwelve_aligned ->
+     if Arch.big_endian
+     then
+       Misc.fatal_errorf
+@@ -2756,11 +2762,6 @@ let alloc_generic_set_fn block ofs newval memory_chunk dbg =
+          architectures"
+         (Printcmm.chunk memory_chunk);
+     generic_case ()
+-  (* Forbidden cases *)
+-  | Byte_unsigned | Byte_signed | Sixteen_unsigned | Sixteen_signed ->
+-    Misc.fatal_errorf
+-      "Fields with memory_chunk %s are not supported in generic allocations"
+-      (Printcmm.chunk memory_chunk)
+ 
+ let make_alloc_generic ~strict_init ~block_kind ~mode ~alloc_block_kind dbg tag
+     wordsize args args_memory_chunks =
+@@ -2829,7 +2830,11 @@ let make_alloc_generic ~strict_init ~block_kind ~mode ~alloc_block_kind dbg tag
+                   alloc = true;
+                   builtin = false;
+                   returns = true;
+-                  effects = Arbitrary_effects;
++                  (* As for [caml_obj_dup], the call cannot raise except when
++                     memory runs out. It is added after Flambda has wrapped the
++                     calls that raise to handlers with extra arguments, so it
++                     must not raise to one. *)
++                  effects = No_effects;
+                   coeffects = Has_coeffects;
+                   ty_args = []
+                 },
+@@ -5631,9 +5636,9 @@ let bigarray_load ~dbg ~elt_kind ~elt_size ~elt_chunk ~bigarray ~index =
+                 (int ~dbg (elt_size / 2))
+                 dbg
+             in
+-            box_complex dbg
+-              (load ~dbg elt_chunk Mutable ~addr)
+-              (load ~dbg elt_chunk Mutable ~addr:addr')))
++            bind "re" (load ~dbg elt_chunk Mutable ~addr) (fun re ->
++                bind "im" (load ~dbg elt_chunk Mutable ~addr:addr') (fun im ->
++                    box_complex dbg re im))))
+   | Pbigarray_float16 ->
+     assert (match elt_chunk with Sixteen_unsigned -> true | _ -> false);
+     let addr = addr ~ba_data_p ~index in
+@@ -5999,23 +6004,28 @@ let domain_index ~dbg = Cop (Cdomain_index, [], dbg)
+ let thread_self_id ~dbg = Cop (Cthread_self_id, [], dbg)
+ 
+ let perform ~dbg ~returns eff =
+-  let cont =
+-    make_alloc dbg ~tag:Runtimetags.cont_tag
+-      [int_const dbg 0; int_const dbg 0]
+-      ~mode:Cmm.Alloc_mode.Heap ~strict_init:false
+-  in
+-  (* Rc_normal means "allow tailcalls". Preventing them here by using Rc_nontail
+-     improves backtraces of paused fibers. *)
+-  let sym = Cmm.global_symbol ~ty:typ_code_pointer "caml_perform" in
+-  Cop
+-    ( Capply
+-        { result_type = typ_val;
+-          region = Rc_nontail;
+-          callees = Some [sym];
+-          returns
+-        },
+-      [Cconst_symbol (sym, dbg); eff; cont],
+-      dbg )
++  (* caml_perform initialises the continuation without a write barrier, so it
++     must still be on the minor heap: the effect is evaluated first, so that
++     nothing that can allocate comes between [cont] and the call (port of
++     ocaml/ocaml#15203). *)
++  bind "eff" eff (fun eff ->
++      let cont =
++        make_alloc dbg ~tag:Runtimetags.cont_tag
++          [int_const dbg 0; int_const dbg 0]
++          ~mode:Cmm.Alloc_mode.Heap ~strict_init:false
++      in
++      (* Rc_normal means "allow tailcalls". Preventing them here by using
++         Rc_nontail improves backtraces of paused fibers. *)
++      let sym = Cmm.global_symbol ~ty:typ_code_pointer "caml_perform" in
++      Cop
++        ( Capply
++            { result_type = typ_val;
++              region = Rc_nontail;
++              callees = Some [sym];
++              returns
++            },
++          [Cconst_symbol (sym, dbg); eff; cont],
++          dbg ))
+ 
+ let with_stack ~dbg ~valuec ~exnc ~effc ~f ~arg ~returns =
+   let sym = Cmm.global_symbol ~ty:typ_code_pointer "caml_runstack" in
+@@ -6612,3 +6622,33 @@ let atomic_compare_exchange ~dbg ~(atomic_kind : Lambda.immediate_or_pointer)
+   | Pointer ->
+     atomic_compare_exchange_extcall ~dbg ~mode block offset ~old_value
+       ~new_value
++
++let unreachable_value (ty : machtype) =
++  let dbg = Debuginfo.none in
++  let component : machtype_component -> expression = function
++    | Val -> Cconst_int (1, dbg)
++    | Addr | Int | Static_block | Code_pointer | Out_of_heap_data_pointer ->
++      Cconst_int (0, dbg)
++    | Float -> Cconst_float (0., dbg)
++    | Float32 -> Cconst_float32 (0l, dbg)
++    | Vec128 -> Cconst_vec128 ({ word0 = 0L; word1 = 0L }, dbg)
++    | Vec256 ->
++      Cconst_vec256 ({ word0 = 0L; word1 = 0L; word2 = 0L; word3 = 0L }, dbg)
++    | Vec512 ->
++      Cconst_vec512
++        ( { word0 = 0L;
++            word1 = 0L;
++            word2 = 0L;
++            word3 = 0L;
++            word4 = 0L;
++            word5 = 0L;
++            word6 = 0L;
++            word7 = 0L
++          },
++          dbg )
++    | Mask -> Cconst_mask (0L, dbg)
++    | Valx2 -> Misc.fatal_error "Unexpected machtype_component Valx2"
++  in
++  match ty with
++  | [| c |] -> component c
++  | _ -> Ctuple (Array.to_list (Array.map component ty))
+diff --git a/backend/cmm_helpers.mli b/backend/cmm_helpers.mli
+index 6582806e35..ca25664520 100644
+--- a/backend/cmm_helpers.mli
++++ b/backend/cmm_helpers.mli
+@@ -1845,3 +1845,7 @@ val atomic_compare_exchange :
+   old_value:expression ->
+   new_value:expression ->
+   expression
++
++(** A constant of the given type, for code that is never run but must produce
++    a result of that type. *)
++val unreachable_value : machtype -> expression
+diff --git a/backend/cmm_invariants.ml b/backend/cmm_invariants.ml
+index 0c399cd48d..7ac714a6a9 100644
+--- a/backend/cmm_invariants.ml
++++ b/backend/cmm_invariants.ml
+@@ -25,21 +25,30 @@ module Env : sig
+ 
+   val init : unit -> t
+ 
+-  val handler : t -> cont:Static_label.t -> arg_num:int -> t
++  val register_width_of_variable :
++    t ->
++    Backend_var.With_provenance.t ->
++    width:int ->
++    t
+ 
+-  val jump : t -> exit_label:Cmm.exit_label -> arg_num:int -> unit
++  val width_of_variable_if_known : t -> Backend_var.t -> int option
++
++  val handler : t -> cont:Static_label.t -> width:int -> t
++
++  val jump : t -> exit_label:Cmm.exit_label -> width_opt:int option -> unit
+ 
+   val report : Format.formatter -> bool
+ end = struct
+   type t = {
+     bound_handlers : int Static_label.Map.t;
++    known_widths_of_variables : int Backend_var.Map.t;
+   }
+ 
+   type error =
+     | Unbound_handler of { cont: Static_label.t }
+     | Multiple_handlers of { cont: Static_label.t; }
+-    | Wrong_arguments_number of
+-        { cont: Static_label.t; handler_args: int; jump_args: int; }
++    | Wrong_width of
++        { cont: Static_label.t; handler_width: int; jump_width: int; }
+ 
+   module Error = struct
+     type t = error
+@@ -68,30 +77,41 @@ end = struct
+   let multiple_handler cont =
+     record_error (Multiple_handlers { cont; })
+ 
+-  let wrong_arguments cont handler_args jump_args =
+-    record_error (Wrong_arguments_number { cont; handler_args; jump_args; })
++  let wrong_width cont ~handler_width ~jump_width =
++    record_error (Wrong_width { cont; handler_width; jump_width; })
+ 
+   let init () =
+     state.all_handlers <- Static_label.Set.empty;
+     state.errors <- ErrorSet.empty;
+-    {
+-      bound_handlers = Static_label.Map.empty;
++    { bound_handlers = Static_label.Map.empty;
++      known_widths_of_variables = Backend_var.Map.empty;
++    }
++
++  let register_width_of_variable t var ~width =
++    { t with
++      known_widths_of_variables =
++        let var = Backend_var.With_provenance.var var in
++        Backend_var.Map.add var width t.known_widths_of_variables;
+     }
+ 
+-  let handler t ~cont ~arg_num =
++  let width_of_variable_if_known t var =
++    Backend_var.Map.find_opt var t.known_widths_of_variables
++
++  let handler t ~cont ~width =
+     if Static_label.Set.mem cont state.all_handlers then multiple_handler cont;
+     state.all_handlers <- Static_label.Set.add cont state.all_handlers;
+-    let bound_handlers = Static_label.Map.add cont arg_num t.bound_handlers in
+-    { bound_handlers; }
++    let bound_handlers = Static_label.Map.add cont width t.bound_handlers in
++    { t with bound_handlers }
+ 
+-  let jump t ~exit_label ~arg_num =
++  let jump t ~exit_label ~width_opt =
+     match (exit_label : Cmm.exit_label) with
+     | Return_lbl -> ()
+     | Lbl cont ->
+-      match Static_label.Map.find cont t.bound_handlers with
+-      | handler_args ->
+-        if arg_num <> handler_args then
+-          wrong_arguments cont handler_args arg_num
++      match Static_label.Map.find cont t.bound_handlers, width_opt with
++      | handler_width, Some jump_width ->
++        if handler_width <> jump_width then
++          wrong_width cont ~handler_width ~jump_width
++      | _, None -> ()
+       | exception Not_found -> unbound_handler cont
+ 
+   let print_error ppf error =
+@@ -109,12 +129,12 @@ end = struct
+       Format.fprintf ppf
+         "Continuation %a was declared in more than one handler"
+         Static_label.format cont
+-    | Wrong_arguments_number { cont; handler_args; jump_args } ->
++    | Wrong_width { cont; handler_width; jump_width } ->
+       Format.fprintf ppf
+-        "Continuation %a was declared with %d arguments but called with %d"
++        "Continuation %a was declared with %d components but called with %d"
+         Static_label.format cont
+-        handler_args
+-        jump_args
++        handler_width
++        jump_width
+ 
+   let print_error_newline ppf error =
+     Format.fprintf ppf "%a@." print_error error
+@@ -127,15 +147,73 @@ end = struct
+     end
+ end
+ 
++let rec syntactic_width env (expr : Cmm.expression) : int option =
++  match[@warning "-4"] expr with
++  | Cconst_float _
++  | Cconst_float32 _
++  | Cconst_int _
++  | Cconst_mask _
++  | Cconst_natint _
++  | Cconst_symbol _
++  | Cconst_vec128 _
++  | Cconst_vec256 _
++  | Cconst_vec512 _
++    -> Some 1
++  | Ccatch _
++  | Cexit _
++  | Cifthenelse _
++  | Cinvalid _
++  | Cop (Craise _, _, _)
++  | Cswitch _
++    -> None
++  | Cname_for_debugger (_, body)
++  | Cphantom_let (_, _, body)
++  | Csequence (_, body)
++    -> syntactic_width env body
++  | Clet (var, defining_expr, body)
++    -> syntactic_width
++         (register_syntactic_width_of_assignment env var defining_expr)
++         body
++  | Cop (Copaque _, exprs, _)
++  | Ctuple exprs (* This is an *unboxed* tuple. *)
++    -> syntactic_width_of_unboxed_product env exprs
++  | Cvar var
++    -> Env.width_of_variable_if_known env var
++  | Cop (op, _, _)
++    -> Some (Array.length (Select_utils.oper_result_type op))
++
++and syntactic_width_of_unboxed_product env =
++  List.fold_left
++    (fun acc expr ->
++      match acc, syntactic_width env expr with
++      | Some acc, Some width -> Some (acc + width)
++      | None, _ | _, None -> None)
++    (Some 0)
++
++and register_syntactic_width_of_assignment env var expr =
++  match syntactic_width env expr with
++  | Some width -> Env.register_width_of_variable env var ~width
++  | None -> env
++
++let register_syntactic_width_of_params env :
++    (_ * Cmx_format.machtype_component array) list -> Env.t =
++  List.fold_left
++    (fun acc (var, machtypes) ->
++      Env.register_width_of_variable acc var ~width:(Array.length machtypes))
++    env
++
++let width_of_params : (_ * Cmx_format.machtype_component array) list -> int =
++  List.fold_left (fun acc (_, machtypes) -> acc + Array.length machtypes) 0
++
+ let rec check env (expr : Cmm.expression) =
+   match expr with
+   | Cconst_int _ | Cconst_natint _ | Cconst_float32 _ | Cconst_float _
+   | Cconst_symbol _ | Cconst_vec128 _ | Cconst_vec256 _ | Cconst_vec512 _
+   | Cconst_mask _ | Cvar _ | Cinvalid _ ->
+     ()
+-  | Clet (_, expr, body) ->
++  | Clet (var, expr, body) ->
+     check env expr;
+-    check env body
++    check (register_syntactic_width_of_assignment env var expr) body
+   | Cphantom_let (_, _, expr) ->
+     check env expr
+   | Cname_for_debugger (_, expr) ->
+@@ -157,8 +235,8 @@ let rec check env (expr : Cmm.expression) =
+   | Ccatch (flag, handlers, body) ->
+     let env_extended =
+       List.fold_left
+-        (fun env Cmm.{label = cont; params = args; _} ->
+-           Env.handler env ~cont:cont ~arg_num:(List.length args))
++        (fun env Cmm.{label = cont; params; _} ->
++           Env.handler env ~cont ~width:(width_of_params params))
+         env
+         handlers
+     in
+@@ -168,12 +246,16 @@ let rec check env (expr : Cmm.expression) =
+       | Recursive -> env_extended
+       | Normal | Exn_handler -> env
+     in
+-    List.iter (fun Cmm.{body = handler; _} -> check env_handler handler) handlers
++    List.iter
++      (fun Cmm.{body = handler; params; _} ->
++        check (register_syntactic_width_of_params env_handler params) handler)
++      handlers
+   | Cexit (exit_label, args, _trap_actions) ->
+-    Env.jump env ~exit_label ~arg_num:(List.length args)
++    Env.jump env ~exit_label
++      ~width_opt:(syntactic_width_of_unboxed_product env args)
+ 
+ let run ppf (fundecl : Cmm.fundecl) =
+-  let env = Env.init () in
++  let env = register_syntactic_width_of_params (Env.init ()) fundecl.fun_args in
+   check env fundecl.fun_body;
+   Env.report ppf
+ 
+diff --git a/backend/debug/reg_availability_set.ml b/backend/debug/reg_availability_set.ml
+index 6823a6f4c6..5b6c421c2e 100644
+--- a/backend/debug/reg_availability_set.ml
++++ b/backend/debug/reg_availability_set.ml
+@@ -60,6 +60,11 @@ let inter_removing_conflicting_debug_info t1 t2 =
+           | exception Not_found ->
+             (* Not in the intersection, even ignoring debug info *)
+             result
++          | reg2 when not (Reg.same (RD.reg reg1) (RD.reg reg2)) ->
++            (* Another register at the same location, such as a stack slot that
++               a later variable reuses on one path, does not hold [reg1]'s
++               value. *)
++            result
+           | reg2 ->
+             let reg =
+               (* Clear out any conflicting debug info, but remember that the
+diff --git a/backend/select_utils.ml b/backend/select_utils.ml
+index b78c196df2..ce51054131 100644
+--- a/backend/select_utils.ml
++++ b/backend/select_utils.ml
+@@ -387,6 +387,8 @@ let current_function_name = ref ""
+ 
+ let current_function_is_check_enabled = ref false
+ 
++let current_function_ret_type = ref Cmm.typ_void
++
+ module Effect = struct
+   type t =
+     | None
+diff --git a/backend/select_utils.mli b/backend/select_utils.mli
+index 0b22422260..82d857dfae 100644
+--- a/backend/select_utils.mli
++++ b/backend/select_utils.mli
+@@ -131,6 +131,8 @@ val current_function_name : string ref
+ 
+ val current_function_is_check_enabled : bool ref
+ 
++val current_function_ret_type : Cmm.machtype ref
++
+ module Effect : sig
+   type t =
+     | None
+diff --git a/backend/ssa/ssa_of_cmm.ml b/backend/ssa/ssa_of_cmm.ml
+index 0a6fa54d83..1665b27a01 100644
+--- a/backend/ssa/ssa_of_cmm.ml
++++ b/backend/ssa/ssa_of_cmm.ml
+@@ -328,7 +328,14 @@ and emit env c (exp : Cmm.expression) ~tail : result =
+           dbg ) ->
+       emit_expr_op env c ~tail op args dbg
+     | Cexit (lbl, args, traps) -> emit_expr_exit env c lbl args traps
+-    | Cinvalid { message; symbol } -> emit_invalid env c message symbol
++    | Cinvalid { message; symbol } -> (
++      match (emit_invalid env c message symbol : result) with
++      | Ok _ when tail ->
++        (* As in [Cfg_selectgen]: [Invalid] returns an [int] for the zero-alloc
++           checker, and this return is never reached (oxcaml/oxcaml#7891). *)
++        emit env c ~tail:false
++          (Cmm_helpers.unreachable_value (Ssa.function_info env.graph).ret_type)
++      | (Ok _ | Never_returns) as r -> r)
+   in
+   if tail
+   then (
+diff --git a/backend/ssa/ssa_tail_call.ml b/backend/ssa/ssa_tail_call.ml
+index 4bf8a80af9..9e7c4f1649 100644
+--- a/backend/ssa/ssa_tail_call.ml
++++ b/backend/ssa/ssa_tail_call.ml
+@@ -54,12 +54,16 @@ module Tail_call_reducer : Reducer = struct
+   let returns_args_unchanged (block : finished Block.t) : bool =
+     match Block.terminator block with
+     | Continue { continuation = Return; args } ->
+-      (* Skipping the block must not lose any observable effect; effect-free
+-         instructions (including debug-info markers) are fine since their
+-         results are not returned. *)
++      (* Only debug-info markers may precede the return: [Cfg_selectgen]
++         compiles a call followed by any other unused operation as a normal
++         call, so a tail call here would fail [-ssa-validate]
++         (oxcaml/oxcaml#7702). *)
+       let params = Block.params block in
+       Array.for_all
+-        (fun instr -> not (Instruction.has_side_effect instr))
++        (fun (instr : finished Instruction.t) ->
++          match[@warning "-fragile-match"] instr with
++          | Op { op = Name_for_debugger _; _ } -> true
++          | Op _ | Push_trap _ | Pop_trap _ -> false)
+         (Block.body block)
+       && Array.length args = Array.length params
+       && Array.for_all2
+diff --git a/bytecomp/bytegen.ml b/bytecomp/bytegen.ml
+index f0f8a1be5c..7c39ffbac6 100644
+--- a/bytecomp/bytegen.ml
++++ b/bytecomp/bytegen.ml
+@@ -165,25 +165,25 @@ let copy_event ev kind info repr =
+ 
+ let merge_infos ev ev' =
+   match ev.ev_info, ev'.ev_info with
+-  | Event_other, info -> info
+-  | info, Event_other -> info
++  | Event_other, info -> Some info
++  | info, Event_other -> Some info
+   (* Two call infos can collide at the same position, e.g. for [(f ()) x] in
+      tail position the [Event_after] of the inner call sits right at the
+      [Kappterm] where an [Event_unyielding_call] marker may be placed. Drop
+      the unyielding marker: its absence is the conservative "may yield". *)
+-  | Event_unyielding_call _, info -> info
+-  | info, Event_unyielding_call _ -> info
+-  | _ -> fatal_error "Bytegen.merge_infos"
++  | Event_unyielding_call _, info -> Some info
++  | info, Event_unyielding_call _ -> Some info
++  | _ -> None
+ 
+ let merge_repr ev ev' =
+   match ev.ev_repr, ev'.ev_repr with
+-  | Event_none, x -> x
+-  | x, Event_none -> x
+-  | Event_parent r, Event_child r' when r == r' && !r = 1 -> Event_none
+-  | Event_child r, Event_parent r' when r == r' -> Event_parent r
+-  | _, _ -> fatal_error "Bytegen.merge_repr"
++  | Event_none, x -> Some x
++  | x, Event_none -> Some x
++  | Event_parent r, Event_child r' when r == r' && !r = 1 -> Some Event_none
++  | Event_child r, Event_parent r' when r == r' -> Some (Event_parent r)
++  | _, _ -> None
+ 
+-let merge_events ev ev' =
++let merge_events_opt ev ev' =
+   let maj, min =
+     match ev.ev_kind, ev'.ev_kind with
+     (* Discard pseudo-events *)
+@@ -197,7 +197,14 @@ let merge_events ev ev' =
+         (Event_after _ | Event_after_untyped | Event_before) ) ->
+       ev, ev'
+   in
+-  copy_event maj maj.ev_kind (merge_infos maj min) (merge_repr maj min)
++  match merge_infos maj min, merge_repr maj min with
++  | Some info, Some repr -> Some (copy_event maj maj.ev_kind info repr)
++  | None, _ | _, None -> None
++
++let merge_events ev ev' =
++  match merge_events_opt ev ev' with
++  | Some merged -> merged
++  | None -> fatal_error "Bytegen.merge_events"
+ 
+ let weaken_event ev cont =
+   match ev.ev_kind with
+@@ -217,8 +224,13 @@ let weaken_event ev cont =
+     | _ -> Kevent ev :: cont)
+   | _ -> Kevent ev :: cont
+ 
++(* Two events at the same position whose kinds of sharing or call infos do
++   not combine are both kept. *)
+ let add_event ev = function
+-  | Kevent ev' :: cont -> weaken_event (merge_events ev ev') cont
++  | Kevent ev' :: cont as kept -> (
++    match merge_events_opt ev ev' with
++    | Some merged -> weaken_event merged cont
++    | None -> weaken_event ev kept)
+   | cont -> weaken_event ev cont
+ 
+ let strip_event_kind = function
+diff --git a/bytecomp/bytegen.mli b/bytecomp/bytegen.mli
+index b2481d69dd..1535845c19 100644
+--- a/bytecomp/bytegen.mli
++++ b/bytecomp/bytegen.mli
+@@ -24,3 +24,7 @@ val compile_phrase : Blambda.blambda -> instruction list * bool
+ 
+ val merge_events :
+   Instruct.debug_event -> Instruct.debug_event -> Instruct.debug_event
++
++(** [None] when the two events cannot be merged. *)
++val merge_events_opt :
++  Instruct.debug_event -> Instruct.debug_event -> Instruct.debug_event option
+diff --git a/bytecomp/emitcode.ml b/bytecomp/emitcode.ml
+index f9f9e760d8..5c29e2ea09 100644
+--- a/bytecomp/emitcode.ml
++++ b/bytecomp/emitcode.ml
+@@ -353,8 +353,10 @@ let emit_instr = function
+ (* Emission of a list of instructions. Include some peephole optimization. *)
+ 
+ let remerge_events ev1 = function
+-  | Kevent ev2 :: c ->
+-    Kevent (Bytegen.merge_events ev1 ev2) :: c
++  | Kevent ev2 :: c as kept -> (
++    match Bytegen.merge_events_opt ev1 ev2 with
++    | Some merged -> Kevent merged :: c
++    | None -> Kevent ev1 :: kept)
+   | c -> Kevent ev1 :: c
+ 
+ let rec emit = function
+diff --git a/lambda/lambda.ml b/lambda/lambda.ml
+index 251215cece..644e698341 100644
+--- a/lambda/lambda.ml
++++ b/lambda/lambda.ml
+@@ -1809,7 +1809,10 @@ let make_key e =
+         Linstantiate { inst with ap_func = tr_rec env inst.ap_func;
+                                  ap_args = tr_recs env inst.ap_args;
+                                  ap_loc = Loc_unknown}
+-    | Llet (Alias,_k,x,_x_duid,ex,e) -> (* Ignore aliases -> substitute *)
++    | Llet (Alias,_k,x,_x_duid,ex,e)
++      when not (!Clflags.debug && not !Clflags.restrict_to_upstream_dwarf) ->
++      (* Ignore aliases -> substitute. [Simplif] can keep them with these flags,
++         and then two aliases with different layouts must not be shared. *)
+         let ex = tr_rec env ex in
+         tr_rec (Ident.add x ex env) e
+     | Llet ((Strict | StrictOpt),_k,x,_x_duid,ex,Lvar v) when Ident.same v x ->
+diff --git a/lambda/matching.ml b/lambda/matching.ml
+index 763130925d..78e4d994ce 100644
+--- a/lambda/matching.ml
++++ b/lambda/matching.ml
+@@ -4399,6 +4399,7 @@ let arg_to_var arg cls =
+ let rec compile_match ~scopes value_kind repr partial ctx
+     (m : (args, initial_clause) pattern_matching) : lambda * Jumps.t =
+   match m.cases with
++  | [] -> compile_match_empty_matrix partial ctx m.default
+   | ([], action) :: rem ->
+       let res =
+         if is_guarded action then
+@@ -4417,14 +4418,17 @@ let rec compile_match ~scopes value_kind repr partial ctx
+       compile_match_nonempty ~scopes value_kind repr partial ctx
+         { m with cases = map_on_rows Non_empty_row.of_initial nonempty_cases }
+ 
++(* From ocaml/ocaml#15184: a Total match with a dead guarded clause after a
++   catch-all leaves an empty matrix whose default has no exit. *)
++and compile_match_empty_matrix partial ctx def =
++  match comp_exit partial ctx def with
++  | None -> comp_final_exit def
++  | Some exit -> exit
++
+ and compile_match_nonempty ~scopes value_kind repr partial ctx
+     (m : (args, Typedtree.pattern Non_empty_row.t clause) pattern_matching) =
+   match m with
+-  | { cases = []; args = [] } ->
+-      begin match comp_exit partial ctx m.default with
+-      | None -> fatal_error "Matching: impossible empty matrix in a Total match"
+-      | Some exit -> exit
+-      end
++  | { cases = []; args = [] } -> compile_match_empty_matrix partial ctx m.default
+   | { args = { arg; binding_kind; layout; _ } as first :: rest } ->
+       let v, v_duid = arg_to_var arg m.cases in
+       bind_match_arg binding_kind v v_duid arg layout (
+diff --git a/lambda/simplif.ml b/lambda/simplif.ml
+index ee03bff046..7310498cfb 100644
+--- a/lambda/simplif.ml
++++ b/lambda/simplif.ml
+@@ -411,7 +411,12 @@ let exact_application {kind; params; _} args =
+   let arity = List.length params in
+   Lambda.find_exact_application kind ~arity args
+ 
+-let beta_reduce params body args =
++let beta_reduce rc params body args =
++  let body =
++    match rc with
++    | Rc_normal | Rc_nontail -> body
++    | Rc_close_at_apply -> Lexclave body
++  in
+   List.fold_left2
+     (fun l (param: lparam) arg ->
+       Llet(Strict, param.layout, param.name, param.debug_uid, arg, l))
+@@ -483,14 +488,14 @@ let simplify_lets lam ~restrict_to_upstream_dwarf ~gdwarf_may_alter_codegen =
+   | Lvar v ->
+      use_var bv v 1
+   | Lmutvar _ -> ()
+-  | Lapply{ap_func = ll; ap_args = args} ->
++  | Lapply{ap_func = ll; ap_args = args; ap_region_close = rc} ->
+       let no_opt () = count bv ll; List.iter (count bv) args in
+       begin match ll with
+       | Lfunction lf when optimize ->
+           begin match exact_application lf args with
+           | None -> no_opt ()
+           | Some exact_args ->
+-              count bv (beta_reduce lf.params lf.body exact_args)
++              count bv (beta_reduce rc lf.params lf.body exact_args)
+           end
+       | _ -> no_opt ()
+       end
+@@ -618,7 +623,7 @@ let simplify_lets lam ~restrict_to_upstream_dwarf ~gdwarf_may_alter_codegen =
+         l
+       end
+   | Lmutvar _ | Lconst _ as l -> l
+-  | Lapply ({ap_func = ll; ap_args = args} as ap) ->
++  | Lapply ({ap_func = ll; ap_args = args; ap_region_close = rc} as ap) ->
+       let no_opt () =
+         Lapply {ap with ap_func = simplif ap.ap_func;
+                         ap_args = List.map simplif ap.ap_args} in
+@@ -627,7 +632,7 @@ let simplify_lets lam ~restrict_to_upstream_dwarf ~gdwarf_may_alter_codegen =
+           begin match exact_application lf args with
+           | None -> no_opt ()
+           | Some exact_args ->
+-              simplif (beta_reduce lf.params lf.body exact_args)
++              simplif (beta_reduce rc lf.params lf.body exact_args)
+           end
+       | _ -> no_opt ()
+       end
+diff --git a/lambda/switch.ml b/lambda/switch.ml
+index 159ede38b5..e6c2e6f394 100644
+--- a/lambda/switch.ml
++++ b/lambda/switch.ml
+@@ -970,7 +970,10 @@ let rec pkey chan  = function
+ 
+   let do_zyva loc kind (low,high) arg cases actions =
+     let old_ok = !ok_inter in
+-    ok_inter := (abs low <= inter_limit && abs high <= inter_limit) ;
++    ok_inter :=
++      (* both [inter_limit] and [high] are strictly greater than [min_int] *)
++      (low >= -inter_limit && low <= inter_limit
++      && abs high <= inter_limit) ;
+     if !ok_inter <> old_ok then Hashtbl.clear t ;
+ 
+     let s = {cases=cases ; actions=actions} in
+diff --git a/lambda/tmc.ml b/lambda/tmc.ml
+index a55cc1b686..7e297cd0df 100644
+--- a/lambda/tmc.ml
++++ b/lambda/tmc.ml
+@@ -694,13 +694,29 @@ let declare_binding ctx (var, def) =
+   let cand = { arity; dps_id; direct_kind; params = lfun.params } in
+   { ctx with specialized = Ident.Map.add var cand ctx.specialized }
+ 
++let non_tail_region_close = function
++  | Rc_close_at_apply -> Rc_normal
++  | (Rc_normal | Rc_nontail) as region_close -> region_close
++
+ let rec choice ctx t =
+   let rec choice ctx ~tail ~region_depth t =
+     match t with
+-    | (Lvar _ | Lmutvar _ | Lconst _ | Lfunction _ | Lsend _
++    | (Lvar _ | Lmutvar _ | Lconst _ | Lfunction _
+       | Lassign _ | Lfor _ | Lwhile _) ->
+         let t = traverse ctx t in
+         Choice.lambda t
++    | Lsend (kind, met, obj, args, region_close, mode, loc, layout, yk) ->
++        let met = traverse ctx met in
++        let obj = traverse ctx obj in
++        let args = traverse_list ctx args in
++        let send region_close =
++          Lsend (kind, met, obj, args, region_close, mode, loc, layout, yk)
++        in
++        (* In the dps version, the result is written to the destination
++           after the call returns, so the call is not in tail position. *)
++        { (Choice.lambda (send (non_tail_region_close region_close))) with
++          direct = (fun () -> send region_close);
++        }
+ 
+     (* [choice_prim] handles most primitives, but the important case
+        of construction [Lprim(Pmakeblock(...), ...)] is handled by
+@@ -1044,6 +1060,23 @@ let rec choice ctx t =
+         let+ l1 = Choice.non_tail (choice ctx ~tail:false ~region_depth l1) in
+         Lprim (Popaque layout, [l1], loc)
+ 
++    (* The second argument of [&&] and [||] is in tail position. We
++       desugar them into conditionals so that, in the dps version, the
++       destination is also written when the second argument is not
++       evaluated. *)
++    | Psequand ->
++        let l1, l2 = match primargs with
++          | [l1; l2] -> l1, l2
++          | _ -> invalid_arg "choice_prim" in
++        choice ctx ~tail ~region_depth
++          (Lifthenelse (l1, l2, tagged_immediate 0, layout_int))
++    | Psequor ->
++        let l1, l2 = match primargs with
++          | [l1; l2] -> l1, l2
++          | _ -> invalid_arg "choice_prim" in
++        choice ctx ~tail ~region_depth
++          (Lifthenelse (l1, tagged_immediate 1, l2, layout_int))
++
+     (* in common cases we just return *)
+     | Pphys_equal _
+     | Pscalar _
+@@ -1170,7 +1203,6 @@ let rec choice ctx t =
+     | Pget_header _
+     | Pctconst _
+     | Pint_as_pointer _
+-    | Psequand | Psequor
+     | Ppoll
+     | Ppeek _ | Ppoke _
+     | Pmake_idx_field _ | Pmake_idx_mixed_field _ | Pidx_deepen _
+diff --git a/lambda/translclass.ml b/lambda/translclass.ml
+index 3f2cd58abd..d6344a8d4f 100644
+--- a/lambda/translclass.ml
++++ b/lambda/translclass.ml
+@@ -966,6 +966,13 @@ let transl_class_rebind ~scopes cl vf =
+ 
+ let const_path local = function
+     Lvar id -> not (List.mem id local)
++  (* The builtins keep their arguments in a block of values, which cannot hold
++     an unboxed constant. *)
++  | Lconst (Const_base (Const_untagged_char _ | Const_unboxed_float _
++                       | Const_unboxed_float32 _ | Const_untagged_int _
++                       | Const_untagged_int8 _ | Const_untagged_int16 _
++                       | Const_unboxed_int32 _ | Const_unboxed_int64 _
++                       | Const_unboxed_nativeint _)) -> false
+   | Lconst _ -> true
+   | Lfunction {kind = Curried _; body} ->
+       let fv = free_variables body in
+diff --git a/middle_end/flambda2/from_lambda/closure_conversion.ml b/middle_end/flambda2/from_lambda/closure_conversion.ml
+index 59e4519a2c..2f7e25624a 100644
+--- a/middle_end/flambda2/from_lambda/closure_conversion.ml
++++ b/middle_end/flambda2/from_lambda/closure_conversion.ml
+@@ -1853,19 +1853,11 @@ let close_let acc env let_bound_ids_with_kinds user_visible defining_expr
+           with
+           | Unknown -> bind acc body_env
+           | Not_a_block ->
+-            if Flambda_features.kind_checks ()
+-            then
+-              (* CR keryan: This is hidden behind kind checks because it can
+-                 appear on correct code using Lazy or GADT. It might warrant a
+-                 proper warning at some point. *)
+-              Misc.fatal_errorf
+-                "Unexpected approximation found when block approximation was \
+-                 expected in [Closure_conversion]: %a"
+-                Named.print defining_expr
+-            else
+-              ( acc,
+-                Expr.create_invalid
+-                  (Defining_expr_of_let (bound_pattern, defining_expr)) )
++            (* Correct code using Lazy or GADT reads a field of a constant
++               that is not a block in a branch that never runs. *)
++            ( acc,
++              Expr.create_invalid
++                (Defining_expr_of_let (bound_pattern, defining_expr)) )
+           | Field_contents sim ->
+             let body_env = Env.add_simple_to_substitute env id sim kind in
+             body acc body_env
+@@ -4068,14 +4060,9 @@ let close_apply_function acc env (apply : IR.apply) : Expr_with_acc.t =
+           Code_metadata.first_complex_local_param metadata,
+           Code_metadata.result_mode metadata )
+     | Unknown _ -> None
+-    | Value_symbol _ | Value_const _ | Block_approximation _ ->
+-      if Flambda_features.kind_checks ()
+-      then
+-        Misc.fatal_errorf
+-          "Unexpected approximation for callee %a in [Closure_conversion], \
+-           expected a closure approximation."
+-          Simple.print callee
+-      else None
++    (* As for field reads, correct code using GADT can apply a value that is
++       not a closure in a branch that never runs. *)
++    | Value_symbol _ | Value_const _ | Block_approximation _ -> None
+   in
+   match code_info with
+   | None -> close_exact_or_unknown_apply acc env apply None ~replace_region:None
+diff --git a/middle_end/flambda2/from_lambda/lambda_to_flambda.ml b/middle_end/flambda2/from_lambda/lambda_to_flambda.ml
+index 5e6b23b891..b79c5ca271 100644
+--- a/middle_end/flambda2/from_lambda/lambda_to_flambda.ml
++++ b/middle_end/flambda2/from_lambda/lambda_to_flambda.ml
+@@ -609,17 +609,17 @@ let rec cps acc env ccenv (lam : L.lambda) (k : cps_continuation)
+     match result with
+     | Primitive (prim, args, loc) ->
+       (* This case avoids extraneous continuations. *)
+-      let exn_continuation : IR.exn_continuation option =
+-        if L.primitive_can_raise prim
+-        then
+-          Some
+-            { exn_handler = k_exn;
+-              extra_args = extra_args_for_exn_continuation env k_exn
+-            }
+-        else None
+-      in
+       cps_non_tail_list acc env ccenv args
+         (fun acc env ccenv args _arity ->
++          let exn_continuation : IR.exn_continuation option =
++            if L.primitive_can_raise prim
++            then
++              Some
++                { exn_handler = k_exn;
++                  extra_args = extra_args_for_exn_continuation env k_exn
++                }
++            else None
++          in
+           let env, ids_with_kinds =
+             match layout with
+             | Ptop | Pbottom ->
+@@ -744,7 +744,7 @@ let rec cps acc env ccenv (lam : L.lambda) (k : cps_continuation)
+       match args with
+       | [_] ->
+         cps_non_tail_list acc env ccenv args
+-          (fun acc _env ccenv args _arity ->
++          (fun acc env ccenv args _arity ->
+             if List.compare_length_with (List.hd args) 1 <> 0
+             then Misc.fatal_error "Lraise takes only one unarized argument";
+             let exn_continuation : IR.exn_continuation =
+diff --git a/middle_end/flambda2/nominal/name_occurrences.ml b/middle_end/flambda2/nominal/name_occurrences.ml
+index f3bc9ca01f..6d28f78a3c 100644
+--- a/middle_end/flambda2/nominal/name_occurrences.ml
++++ b/middle_end/flambda2/nominal/name_occurrences.ml
+@@ -1044,6 +1044,18 @@ let with_only_names { names; _ } = { empty with names }
+ let with_only_names_and_code_ids_promoting_newer_version_of
+     { names; code_ids; newer_version_of_code_ids; _ } =
+   let code_ids = For_code_ids.union code_ids newer_version_of_code_ids in
++  let not_phantom : Name_mode.Or_absent.t -> bool = function
++    | Absent -> false
++    | Present mode -> not (Name_mode.is_phantom mode)
++  in
++  let names =
++    For_names.filter names ~f:(fun name ->
++        not_phantom (For_names.greatest_name_mode names name))
++  in
++  let code_ids =
++    For_code_ids.filter code_ids ~f:(fun code_id ->
++        not_phantom (For_code_ids.greatest_name_mode code_ids code_id))
++  in
+   { empty with names; code_ids }
+ 
+ let without_names_or_continuations
+diff --git a/middle_end/flambda2/reaper/unboxing_analysis.ml b/middle_end/flambda2/reaper/unboxing_analysis.ml
+index e6d6447633..cde00d9a16 100644
+--- a/middle_end/flambda2/reaper/unboxing_analysis.ml
++++ b/middle_end/flambda2/reaper/unboxing_analysis.ml
+@@ -655,8 +655,16 @@ let add_usages_through_function_slots ~follow_known_arity_calls allocation db
+   | Set_of_closures () ->
+     PTA.add_usages_through_function_slots ~follow_known_arity_calls db usages
+ 
+-let rec mk_unboxed_fields ~has_to_be_unboxed ~mk db unboxed_block fields
+-    name_prefix =
++(* A block that would be unboxed into one of its own fields, as for a list
++   built by a function that never returns normally, has no finite unboxed
++   form. *)
++exception Unboxed_into_itself
++
++let rec mk_unboxed_fields ?(ancestors = Code_id_or_name.Set.empty)
++    ~has_to_be_unboxed ~mk db unboxed_block fields name_prefix =
++  if Code_id_or_name.Set.mem unboxed_block ancestors
++  then raise Unboxed_into_itself;
++  let ancestors = Code_id_or_name.Set.add unboxed_block ancestors in
+   Field.Map.ordered_fold
+     (fun field field_use acc ->
+       match Field.view field with
+@@ -702,7 +710,8 @@ let rec mk_unboxed_fields ~has_to_be_unboxed ~mk db unboxed_block fields
+               in
+               let usages = PTA.get_direct_usages db flow_to in
+               let unboxed_fields =
+-                mk_unboxed_fields ~has_to_be_unboxed ~mk db new_unboxed_block
++                mk_unboxed_fields ~ancestors ~has_to_be_unboxed ~mk db
++                  new_unboxed_block
+                   (PTA.get_fields db
+                      (add_usages_through_function_slots
+                         ~follow_known_arity_calls:true new_unboxed_block db
+@@ -958,7 +967,13 @@ let perform_analysis ?stats db ~analysis_scope =
+   if
+     Flambda_features.reaper_unbox ()
+     && Flambda_features.reaper_change_calling_conventions ()
+-  then perform_analysis0 db ?stats ~analysis_scope
++  then
++    try perform_analysis0 db ?stats ~analysis_scope
++    with Unboxed_into_itself ->
++      { db;
++        unboxed_fields = Code_id_or_name.Map.empty;
++        changed_representation = Code_id_or_name.Map.empty
++      }
+   else
+     { db;
+       unboxed_fields = Code_id_or_name.Map.empty;
+diff --git a/middle_end/flambda2/simplify/env/upwards_acc.ml b/middle_end/flambda2/simplify/env/upwards_acc.ml
+index 5b89ba104f..2c4a2104af 100644
+--- a/middle_end/flambda2/simplify/env/upwards_acc.ml
++++ b/middle_end/flambda2/simplify/env/upwards_acc.ml
+@@ -70,8 +70,8 @@ let find_code_metadata dacc code_id =
+      Misc.fatal_errorf "Could not find code for %a" Code_id.print code_id)
+   |> Code_or_metadata.code_metadata
+ 
+-let create ~initial_lifted_constants ~flow_result ~compute_slot_offsets uenv
+-    dacc =
++let create ~initial_lifted_constants ~(flow_result : Flow_types.Flow_result.t)
++    ~compute_slot_offsets uenv dacc =
+   (* CR bclement: Passing the [initial_lifted_constants] is unfortunate; we do
+      it to make sure we only sort the constants that appear in the body of the
+      function when speculatively inlining at toplevel. *)
+@@ -86,8 +86,19 @@ let create ~initial_lifted_constants ~flow_result ~compute_slot_offsets uenv
+     | Not_in_a_closure ->
+       let used_value_slots = DA.used_value_slots dacc in
+       let find_code_metadata = find_code_metadata dacc in
++      let prepare_definition =
++        (* Delete dead code before computing strongly connected components.
++           Otherwise its free names can put a dead set of closures in a live
++           component, so we place the closures but delete their code. Keep the
++           code IDs bound for [newer_version_of]. *)
++        match flow_result.data_flow_result.reachable_code_ids with
++        | Unknown -> (* Speculative inlining at toplevel *) Fun.id
++        | Known { live_code_ids; ancestors_of_live_code_ids = _ } ->
++          Lifted_constant.Definition.make_code_deleted_unless_live
++            ~live_code_ids
++      in
+       let lifted_constants =
+-        LCS.sort ~find_code_metadata ~used_value_slots lcs
++        LCS.sort ~find_code_metadata ~used_value_slots ~prepare_definition lcs
+       in
+       At_toplevel lifted_constants
+     | Closure _ -> In_a_closure lcs
+diff --git a/middle_end/flambda2/simplify/expr_builder.ml b/middle_end/flambda2/simplify/expr_builder.ml
+index 13984455da..be31f54e7e 100644
+--- a/middle_end/flambda2/simplify/expr_builder.ml
++++ b/middle_end/flambda2/simplify/expr_builder.ml
+@@ -220,34 +220,14 @@ let create_raw_let_symbol uacc bound_static static_consts ~body =
+ 
+ let create_let_symbol0 uacc (bound_static : Bound_static.t)
+     (static_consts : Rebuilt_static_const.Group.t) ~body =
+-  let will_bind_code = Bound_static.binds_code bound_static in
+-  (* Turn pieces of code that are only referenced in [newer_version_of] fields
+-     into [Deleted_code]. *)
+-  let code_ids_to_make_deleted =
+-    if not will_bind_code
+-    then Code_id.Set.empty
+-    else
+-      let all_code_ids_bound_names =
+-        Bound_static.code_being_defined bound_static
+-      in
+-      match UA.reachable_code_ids uacc with
+-      | Unknown -> Code_id.Set.empty
+-      | Known { live_code_ids; ancestors_of_live_code_ids = _ } ->
+-        Code_id.Set.diff all_code_ids_bound_names live_code_ids
+-  in
+-  let static_consts =
+-    if Code_id.Set.is_empty code_ids_to_make_deleted
+-    then static_consts
+-    else
+-      Rebuilt_static_const.Group.map static_consts ~f:(fun static_const ->
+-          Rebuilt_static_const.make_code_deleted static_const
+-            ~if_code_id_is_member_of:code_ids_to_make_deleted)
+-  in
++  (* Pieces of code that are not live have already been turned into
++     [Deleted_code]: see [Upwards_acc.create]. (During speculative inlining we
++     don't know which pieces of code are live, so none are deleted.) *)
+   let expr, uacc =
+     create_raw_let_symbol uacc bound_static static_consts ~body
+   in
+   let uacc =
+-    if not will_bind_code
++    if not (Bound_static.binds_code bound_static)
+     then uacc
+     else
+       Rebuilt_static_const.Group.pieces_of_code_for_cmx static_consts
+diff --git a/middle_end/flambda2/simplify/lifting/lifted_constant.ml b/middle_end/flambda2/simplify/lifting/lifted_constant.ml
+index 0a4711bd2f..ac44fccb10 100644
+--- a/middle_end/flambda2/simplify/lifting/lifted_constant.ml
++++ b/middle_end/flambda2/simplify/lifting/lifted_constant.ml
+@@ -154,6 +154,12 @@ module Definition = struct
+     | Block_like { symbol; typing_env; ty; _ } ->
+       Symbol.Map.singleton symbol (typing_env, ty)
+ 
++  let make_code_deleted_unless_live ~live_code_ids t =
++    match t.descr with
++    | Code code_id when not (Code_id.Set.mem code_id live_code_ids) ->
++      { t with defining_expr = Rebuilt_static_const.deleted_code }
++    | Code _ | Set_of_closures _ | Block_like _ -> t
++
+   let remove_unused_value_slots ~find_code_metadata ~used_value_slots
+       { defining_expr; descr } =
+     let defining_expr =
+diff --git a/middle_end/flambda2/simplify/lifting/lifted_constant.mli b/middle_end/flambda2/simplify/lifting/lifted_constant.mli
+index 32aea6fde0..785f2f4ab3 100644
+--- a/middle_end/flambda2/simplify/lifting/lifted_constant.mli
++++ b/middle_end/flambda2/simplify/lifting/lifted_constant.mli
+@@ -70,6 +70,9 @@ module Definition : sig
+   val free_names : t -> Name_occurrences.t
+ 
+   val symbol_projections : t -> Symbol_projection.t Variable.Map.t
++
++  (** Replace dead code by [Deleted_code], retaining the code ID binding. *)
++  val make_code_deleted_unless_live : live_code_ids:Code_id.Set.t -> t -> t
+ end
+ 
+ type t
+diff --git a/middle_end/flambda2/simplify/lifting/lifted_constant_state.ml b/middle_end/flambda2/simplify/lifting/lifted_constant_state.ml
+index b1ebaa0f85..c41bc100df 100644
+--- a/middle_end/flambda2/simplify/lifting/lifted_constant_state.ml
++++ b/middle_end/flambda2/simplify/lifting/lifted_constant_state.ml
+@@ -87,7 +87,7 @@ module SCC = struct
+   module CIS = Code_id_or_symbol
+   module SCCI = Strongly_connected_components.Make (Numbers.Int)
+ 
+-  let build_dep_graph t =
++  let build_dep_graph ~prepare_definition t =
+     (* Use definitions (identified by their position in the list) rather than
+        [Code_id_or_symbol]s ensures that sets of closures can't be pulled
+        apart. *)
+@@ -100,6 +100,7 @@ module SCC = struct
+             ~init:(index, definitions, code_id_or_symbol_to_index)
+             ~f:(fun
+                 (index, definitions, code_id_or_symbol_to_index) definition ->
++              let definition = prepare_definition definition in
+               let being_defined =
+                 D.bound_static definition
+                 |> Bound_static.everything_being_defined_as_list
+@@ -144,8 +145,8 @@ module SCC = struct
+ 
+   (* This function sorts the lifted constants by order of dependencies,
+      returning a list with the innermost lifted constants to place first. *)
+-  let sort t =
+-    let dep_graph, definitions = build_dep_graph t in
++  let sort ~prepare_definition t =
++    let dep_graph, definitions = build_dep_graph ~prepare_definition t in
+     let innermost_first =
+       dep_graph |> SCCI.stable_connected_components_sorted_from_roots_to_leaf
+       |> ArrayLabels.map ~f:(fun (group : SCCI.component) ->
+@@ -260,7 +261,12 @@ module Sorted = struct
+        stable, if we want to have in the output constants ordered in the same
+        order they were created, we neeed to rev the list here. *)
+     let st = of_list (List.rev (LC.Set.elements set)) in
+-    SCC.sort st |> Array.to_list
++    (* The definitions were already prepared when they were first sorted (see
++       [sort] below), except for any constants passed directly to [add] since
++       then. Those never bind code (see
++       [Flow_analysis.add_required_lifted_constant]), so there is no dead code
++       to delete in them. *)
++    SCC.sort ~prepare_definition:Fun.id st |> Array.to_list
+ 
+   let pop_lifted_constants_to_place t ~bound_names =
+     Profile.record_call ~accumulate:true "lifted-constants-pop" (fun () ->
+@@ -275,9 +281,9 @@ module Sorted = struct
+         return t.all)
+ end
+ 
+-let sort ~find_code_metadata ~used_value_slots t =
++let sort ~find_code_metadata ~used_value_slots ~prepare_definition t =
+   Profile.record_call ~accumulate:true "lifted-constants-sort" (fun () ->
+-      let l = SCC.sort t in
++      let l = SCC.sort ~prepare_definition t in
+       Array.fold_left
+         (Sorted.add ~find_code_metadata ~used_value_slots)
+         Sorted.empty l)
+diff --git a/middle_end/flambda2/simplify/lifting/lifted_constant_state.mli b/middle_end/flambda2/simplify/lifting/lifted_constant_state.mli
+index 49825ab18b..c1699ec0b4 100644
+--- a/middle_end/flambda2/simplify/lifting/lifted_constant_state.mli
++++ b/middle_end/flambda2/simplify/lifting/lifted_constant_state.mli
+@@ -62,8 +62,12 @@ module Sorted : sig
+   val fold_in_any_order : t -> init:'a -> f:('a -> LC.t -> 'a) -> 'a
+ end
+ 
++(** Sort the constants by order of dependencies. [prepare_definition] is applied
++    to each definition before the dependencies are computed; the resulting
++    definitions are the ones that will be placed. *)
+ val sort :
+   find_code_metadata:(Code_id.t -> Code_metadata.t) ->
+   used_value_slots:Name_occurrences.t ->
++  prepare_definition:(LC.Definition.t -> LC.Definition.t) ->
+   t ->
+   Sorted.t
+diff --git a/middle_end/flambda2/simplify/rebuilt_static_const.ml b/middle_end/flambda2/simplify/rebuilt_static_const.ml
+index 88ad831cde..7c3f0244cd 100644
+--- a/middle_end/flambda2/simplify/rebuilt_static_const.ml
++++ b/middle_end/flambda2/simplify/rebuilt_static_const.ml
+@@ -405,24 +405,6 @@ let deleted_code =
+       cost_metrics = Cost_metrics.zero
+     }
+ 
+-let make_code_deleted t ~if_code_id_is_member_of =
+-  match t with
+-  | Normal { const; _ } -> (
+-    match Static_const_or_code.to_code const with
+-    | None -> t
+-    | Some code ->
+-      if Code_id.Set.mem (Code.code_id code) if_code_id_is_member_of
+-      then deleted_code
+-      else t)
+-  | Block_not_rebuilt _ | Set_of_closures_not_rebuilt _ -> t
+-  | Code_not_rebuilt code ->
+-    if
+-      Code_id.Set.mem
+-        (Non_constructed_code.code_id code)
+-        if_code_id_is_member_of
+-    then deleted_code
+-    else t
+-
+ module Group = struct
+   type t =
+     { consts : rebuilt_static_const list;
+diff --git a/middle_end/flambda2/simplify/rebuilt_static_const.mli b/middle_end/flambda2/simplify/rebuilt_static_const.mli
+index efbbee97f1..6c3263ec78 100644
+--- a/middle_end/flambda2/simplify/rebuilt_static_const.mli
++++ b/middle_end/flambda2/simplify/rebuilt_static_const.mli
+@@ -190,7 +190,9 @@ val is_code : t -> bool
+ 
+ val is_fully_static : t -> bool
+ 
+-val make_code_deleted : t -> if_code_id_is_member_of:Code_id.Set.t -> t
++(** The definition given to a code ID whose code is not live. It has no free
++    names. The code ID stays bound, since [newer_version_of] may refer to it. *)
++val deleted_code : t
+ 
+ (** This will return [None] if terms are not being rebuilt. *)
+ val to_const : t -> Static_const_or_code.t option
+diff --git a/middle_end/flambda2/simplify/symbol_check.ml b/middle_end/flambda2/simplify/symbol_check.ml
+index 1a97652e7d..20edfc9f29 100644
+--- a/middle_end/flambda2/simplify/symbol_check.ml
++++ b/middle_end/flambda2/simplify/symbol_check.ml
+@@ -202,8 +202,12 @@ module Check_toplevel = struct
+         (* check the defining expr after, see comment above *)
+         let defining_expr = Let.defining_expr e in
+         let () = check_bound_code env defining_expr in
+-        let uses_of_defining_expr = Named.free_names defining_expr in
+-        Env.check_uses env uses_of_defining_expr;
++        (* Phantom lets generate no code, so they may refer to symbols that
++           were deleted once their last real use was simplified away. *)
++        (match Bound_pattern.name_mode bound_pattern with
++        | Phantom -> ()
++        | Normal | In_types ->
++          Env.check_uses env (Named.free_names defining_expr));
+         expr env res body)
+ 
+   (* Let-bound continuations are stored in the env to be checked later, when
+diff --git a/middle_end/flambda2/to_cmm/to_cmm_env.ml b/middle_end/flambda2/to_cmm/to_cmm_env.ml
+index cfc19bdf9e..bec714577c 100644
+--- a/middle_end/flambda2/to_cmm/to_cmm_env.ml
++++ b/middle_end/flambda2/to_cmm/to_cmm_env.ml
+@@ -695,7 +695,12 @@ let rec add_binding_to_env ?extra env res var (Binding binding as b) =
+     { env with bindings; vars; vars_extra }
+   in
+   let env, res = add_to_effect_stages env res var (Binding binding) in
+-  let env, res = add_to_validity_stages env res var (Binding binding) in
++  (* Splitting for the effect stages replaces a duplicated binding with its
++     split version; splitting the original again would bind its arguments
++     twice, with the same orders. *)
++  let env, res =
++    add_to_validity_stages env res var (Variable.Map.find var env.bindings)
++  in
+   env, res
+ 
+ and add_to_effect_stages env res var (Binding binding) =
+diff --git a/middle_end/flambda2/to_cmm/to_cmm_expr.ml b/middle_end/flambda2/to_cmm/to_cmm_expr.ml
+index 61bc36fdd4..dd84d35d46 100644
+--- a/middle_end/flambda2/to_cmm/to_cmm_expr.ml
++++ b/middle_end/flambda2/to_cmm/to_cmm_expr.ml
+@@ -412,6 +412,28 @@ let translate_apply env res apply =
+         extra_args
+     in
+     let extra_args = List.rev extra_args_rev in
++    (* The extra arguments are used in the handler below, which runs after the
++       call has raised. An expression that the environment has substituted for
++       one of them (a load, typically: the call is not yet a binding of the
++       environment, so nothing has stopped the substitution) must be computed
++       before the call: it is bound here, around the wrapper. As for the
++       arguments of the call, the last one is computed first. *)
++    let extra_args_bindings, extra_args =
++      List.fold_left_map
++        (fun bindings (extra_arg : Cmm.expression) ->
++          match extra_arg with
++          | Cvar _ | Cconst_int _ | Cconst_natint _ | Cconst_float32 _
++          | Cconst_float _ | Cconst_symbol _ | Cconst_vec128 _
++          | Cconst_vec256 _ | Cconst_vec512 _ | Cconst_mask _ ->
++            bindings, extra_arg
++          | Clet _ | Cphantom_let _ | Cname_for_debugger _ | Ctuple _ | Cop _
++          | Csequence _ | Cifthenelse _ | Cswitch _ | Ccatch _ | Cexit _
++          | Cinvalid _ ->
++            let var = Backend_var.create_local "*extra_arg*" in
++            ( (Backend_var.With_provenance.create var, extra_arg) :: bindings,
++              Cmm.Cvar var ))
++        [] extra_args
++    in
+     let exn_var = Backend_var.create_local "*exn*" in
+     let result_var = Backend_var.create_local "*res*" in
+     let result_type =
+@@ -456,6 +478,11 @@ let translate_apply env res apply =
+         ~exn_var:(Backend_var.With_provenance.create exn_var)
+         ~extra_args:[] ~dbg:(Apply.dbg apply) ~body ~handler_cont ~handler ()
+     in
++    let cmm =
++      List.fold_right
++        (fun (var, defining_expr) body -> C.letin var ~defining_expr ~body)
++        extra_args_bindings cmm
++    in
+     cmm, free_vars, env, res, effs
+ 
+ (* Helpers for the translation of [Switch] expressions. *)
+diff --git a/middle_end/flambda2/types/env/typing_env.ml b/middle_end/flambda2/types/env/typing_env.ml
+index 1ef704f927..46ec68cf84 100644
+--- a/middle_end/flambda2/types/env/typing_env.ml
++++ b/middle_end/flambda2/types/env/typing_env.ml
+@@ -594,7 +594,13 @@ let invariant_for_new_equation (t : t) name ty =
+       let has_local_unbound_name =
+         Name_occurrences.fold_names unbound_names ~init:false
+           ~f:(fun acc name ->
+-            acc || Current_unit.is_current (Name.compilation_unit name))
++            (* Symbols may be defined recursively, so the type of a closure
++               lifted out of a recursive function can mention the function's
++               symbol before it is defined. Undefined symbols are caught by
++               [Symbol_check]. *)
++            acc
++            || Name.is_var name
++               && Current_unit.is_current (Name.compilation_unit name))
+       in
+       if has_local_unbound_name
+       then
+diff --git a/runtime/fail_nat.c b/runtime/fail_nat.c
+index 25e144b9e9..dbd51d126a 100644
+--- a/runtime/fail_nat.c
++++ b/runtime/fail_nat.c
+@@ -114,9 +114,11 @@ CAMLno_asan void caml_raise_async(value v)
+   CAMLassert(!Is_exception_result(v));
+ 
+   /* Free stacks until we get back to the stack on which the async exn
+-     handler lives.  (Note that we cannot cross a C stack chunk, since
+-     installation of such a chunk via the callback mechanism always involves
+-     the installation of an async exn handler.) */
++     handler lives.  Each switch uses the same logic as SWITCH_OCAML_STACKS,
++     except that the exn handlers do not need updating, because we cannot
++     cross a C stack chunk: installation of such a chunk via the callback
++     mechanism always involves the installation of an async exn handler.
++     The exn handler is set to the async exn handler below. */
+   int found_async_exn_handler_stack = 0;
+   while (!found_async_exn_handler_stack && Caml_state->current_stack != NULL) {
+     struct stack_info* current_stack = Caml_state->current_stack;
+@@ -126,7 +128,14 @@ CAMLno_asan void caml_raise_async(value v)
+       found_async_exn_handler_stack = 1;
+     }
+     else {
+-      Caml_state->current_stack = Stack_parent(current_stack);
++      struct stack_info* parent = Stack_parent(current_stack);
++      current_stack->local_sp = Caml_state->local_sp;
++      Caml_state->current_stack = parent;
++      if (parent != NULL) {
++        Caml_state->local_sp = parent->local_sp;
++        Caml_state->local_top = parent->local_top;
++        Caml_state->local_limit = parent->local_limit;
++      }
+       caml_free_stack(current_stack);
+     }
+   }
+@@ -134,11 +143,6 @@ CAMLno_asan void caml_raise_async(value v)
+     caml_fatal_error("Cannot find trap pointer during unwinding of stacks");
+   }
+ 
+-  /* Restore all local allocations state for the new stack */
+-  Caml_state->local_sp = Caml_state->current_stack->local_sp;
+-  Caml_state->local_top = Caml_state->current_stack->local_top;
+-  Caml_state->local_limit = Caml_state->current_stack->local_limit;
+-
+   caml_fiber_switched();
+ 
+   /* Do not run callbacks here: we are already raising an async exn,
+diff --git a/stdlib/camlinternalComprehension.ml b/stdlib/camlinternalComprehension.ml
+index 256eec60a3..3a11ae2d9b 100644
+--- a/stdlib/camlinternalComprehension.ml
++++ b/stdlib/camlinternalComprehension.ml
+@@ -21,14 +21,29 @@ let rec rev_dlist_concat_map l f acc = exclave_
+   | el :: l -> rev_dlist_concat_map l f (f el acc)
+ ;;
+ 
++(* In the two functions below, we test [from = to_] before incrementing or
++   decrementing [from], as otherwise [from + 1] (resp. [from - 1]) would wrap
++   around when [to_] is [max_int] (resp. [min_int]) and the loop would never
++   terminate. *)
++
+ let rec rev_dlist_concat_iterate_up from to_ f acc = exclave_
+   if to_ < from
+   then acc
+-  else rev_dlist_concat_iterate_up (from + 1) to_ f (f from acc)
++  else begin
++    let acc = f from acc in
++    if from = to_
++    then acc
++    else rev_dlist_concat_iterate_up (from + 1) to_ f acc
++  end
+ ;;
+ 
+ let rec rev_dlist_concat_iterate_down from to_ f acc = exclave_
+   if to_ > from
+   then acc
+-  else rev_dlist_concat_iterate_down (from - 1) to_ f (f from acc)
++  else begin
++    let acc = f from acc in
++    if from = to_
++    then acc
++    else rev_dlist_concat_iterate_down (from - 1) to_ f acc
++  end
+ ;;
+diff --git a/typing/typecore.ml b/typing/typecore.ml
+index 82f02bd7f0..c8a7766a62 100644
+--- a/typing/typecore.ml
++++ b/typing/typecore.ml
+@@ -979,7 +979,8 @@ tail-call. Returns [expected_mode] and [With_regionality.lr] which are backed by
+ the same mode variable. We encode extra position information in the former.
+ We need the latter to the both left and right mode
+ because of how it will be used. *)
+-let mode_argument ~funct ~index ~lbl ~position_and_mode ~partial_app marg =
++let mode_argument ~funct ~arg_pos ~lbl ~position_and_mode ~partial_app marg =
++  let index, arity = arg_pos in
+   let marg_as_regionality =
+     let callee : Mode.Hint.pinpoint =
+       match funct.exp_desc with
+@@ -1042,8 +1043,17 @@ let mode_argument ~funct ~index ~lbl ~position_and_mode ~partial_app marg =
+           (RTail (Option.get position_and_mode.region_mode, FTail)))
+        with return_from_exclave = position_and_mode.return_from_exclave },
+      vmode
+-  | Texp_ident { kind = Id_prim _; _ }, _ ->
+-     (* Other primitives cannot be tail-called *)
++  | Texp_ident { kind = Id_prim _;
++                 desc = { val_kind = Val_prim prim };
++                 _ }, Tail
++       when arity = prim.prim_type_arity
++            && not (List.mem prim.prim_name ["%apply"; "%revapply"]) ->
++     (* Other primitives cannot be tail-called.
++
++        However, overapplied primitives may result in tail-calls of the value
++        returned by the primitive, so we check the arity first. [%apply] and
++        [%revapply] tail-call their function argument, so their arguments are
++        checked like those of a tail call. *)
+      mode_default vmode, vmode
+   | _, (Nontail | Default) ->
+      mode_default vmode, vmode
+@@ -11518,7 +11528,7 @@ and type_argument_ ?explanation ?recarg ~overwrite ?is_lpoly env
+         With_regionality.newvar_below
+           (get_current_level ()) (as_single_mode mode)
+       in
+-      let texp =
++      let type_at position =
+         with_local_level_generalize_structure_if_principal
+           ~before_generalize:generalize_structure_exp
+           (fun () ->
+@@ -11527,9 +11537,32 @@ and type_argument_ ?explanation ?recarg ~overwrite ?is_lpoly env
+               |> mode_morph (fun _mode -> exp_mode)
+               |> expect_mode_cross env ty_expected'
+             in
+-            let expected_mode = {expected_mode with position = RNontail} in
++            let expected_mode = {expected_mode with position} in
+             type_exp ~overwrite ?is_lpoly env expected_mode sarg)
+       in
++      (* An omitted argument wraps [sarg] in a function, so [sarg] is typed
++         out of tail position. When nothing is omitted, as for a call under a
++         type constraint, it keeps its position, so a tail call stays one. *)
++      let omits_nothing ty =
++        match get_desc (expand_head env ty) with
++        | Tarrow ((l, _, _), _, _, _) -> not (is_optional l || is_position l)
++        | _ -> true
++      in
++      let texp =
++        let at_own_position =
++          match mode.position with
++          | RNontail -> None
++          | RTail _ ->
++            let snap = snapshot () in
++            (match type_at mode.position with
++             | texp when omits_nothing texp.exp_type -> Some texp
++             | _ -> backtrack snap; None
++             | exception Error.In_context _ -> backtrack snap; None)
++        in
++        match at_own_position with
++        | Some texp -> texp
++        | None -> type_at RNontail
++      in
+       let rec make_args args ty_fun =
+         match get_desc (expand_head env ty_fun) with
+         | Tarrow ((l,_marg,_mret),ty_arg,ty_fun,_) when is_optional l ->
+@@ -11737,12 +11770,12 @@ and type_argument ?explanation ?recarg ~overwrite ?is_lpoly env mode sarg
+   else delayed ()
+ 
+ (* See Note [Type-checking applications] for an overview *)
+-and type_apply_arg env ~app_loc ~funct ~index ~position_and_mode ~partial_app
++and type_apply_arg env ~app_loc ~funct ~arg_pos ~position_and_mode ~partial_app
+       (lbl, arg) =
+   match arg with
+   | Arg (Unknown_arg { sarg; ty_arg_mono; mode_fun; mode_arg; sort_arg }) ->
+       let expected_mode, mode_arg =
+-        mode_argument ~funct ~index ~lbl ~position_and_mode ~partial_app
++        mode_argument ~funct ~arg_pos ~lbl ~position_and_mode ~partial_app
+           mode_arg in
+       let arg = type_expect env expected_mode sarg (mk_expected ty_arg_mono) in
+       (match lbl with
+@@ -11757,7 +11790,7 @@ and type_apply_arg env ~app_loc ~funct ~index ~position_and_mode ~partial_app
+   | Arg (Known_arg { sarg; ty_arg; ty_arg0;
+                      mode_fun; mode_arg; wrapped_in_some; sort_arg }) ->
+       let expected_mode, mode_arg =
+-        mode_argument ~funct ~index ~lbl ~position_and_mode ~partial_app
++        mode_argument ~funct ~arg_pos ~lbl ~position_and_mode ~partial_app
+           mode_arg in
+       let ty_arg', vars = tpoly_get_poly ty_arg in
+       let arg, sch =
+@@ -11855,7 +11888,7 @@ and type_application env app_loc expected_mode position_and_mode
+       in
+       let arg_sort = type_sort ~why:Function_argument ty_arg in
+       let arg_mode, _ =
+-        mode_argument ~funct ~index:0 ~lbl:Nolabel ~position_and_mode
++        mode_argument ~funct ~arg_pos:(0,1) ~lbl:Nolabel ~position_and_mode
+           ~partial_app:false arg_mode
+       in
+       let exp = type_expect env arg_mode sarg (mk_expected ty_arg) in
+@@ -11935,8 +11968,9 @@ and type_application env app_loc expected_mode position_and_mode
+             if partial_app then position_and_mode_default else position_and_mode
+           in
+           let args =
++            let arity = List.length untyped_args in
+             List.mapi (fun index arg ->
+-                type_apply_arg env ~app_loc ~funct ~index
++                type_apply_arg env ~app_loc ~funct ~arg_pos:(index,arity)
+                   ~position_and_mode ~partial_app arg)
+               untyped_args
+           in
+diff --git a/typing/typeopt.ml b/typing/typeopt.ml
+index 69991147e6..d2aaac24e6 100644
+--- a/typing/typeopt.ml
++++ b/typing/typeopt.ml
+@@ -1165,6 +1165,9 @@ and value_kind_immutable_record env ~loc ~visited ~depth ~num_nodes_visited
+   | Record_inlined (_, Constructor_variable _, _) ->
+     Misc.fatal_error
+       "Typeopt.value_kind_record: unexpected variable representation"
++  | Record_inlined (Extension _, _, _) ->
++    (* The block also holds the constructor, before the fields in [labels]. *)
++    num_nodes_visited, non_nullable Pgenval
+   | Record_inlined (_, _, Variant_with_null) -> assert false
+   | Record_inlined (_, _, (Variant_boxed _ | Variant_extensible))
+   | Record_boxed | Record_float | Record_ufloat | Record_mixed _ -> begin

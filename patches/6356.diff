@@ -1,0 +1,13 @@
+diff --git a/lambda/translcore.ml b/lambda/translcore.ml
+index c55e9e8076..92ba19cc9f 100644
+--- a/lambda/translcore.ml
++++ b/lambda/translcore.ml
+@@ -74,7 +74,7 @@ let param_is_partial_gadt_match fp =
+ let cases_are_partial_gadt_match cases (partial : partial) =
+   match partial with
+   | Total -> false
+-  | Partial -> cases_contain_gadt cases
++  | Partial -> false && cases_contain_gadt cases
+ 
+ let join_layout_of_cases sort cases =
+   match cases with

@@ -1,0 +1,22 @@
+diff --git a/lambda/translmod.ml b/lambda/translmod.ml
+index f887611d78..4ee2277eaf 100644
+--- a/lambda/translmod.ml
++++ b/lambda/translmod.ml
+@@ -338,7 +338,7 @@ and wrap_id_pos_list loc id_pos_list get_field get_layout lam =
+         let rhs_layout = get_layout pos in
+         let fv_rhs = free_variables rhs in
+         (Llet(Alias, rhs_layout, id'', id''_duid, rhs, lam),
+-         Ident.Set.union fv fv_rhs,
++         (ignore fv_rhs; fv),
+          Ident.Map.add id' id'' s)
+       else (lam, fv, s))
+       (lam, fv, Ident.Map.empty) id_pos_list
+@@ -386,7 +386,7 @@ let rec compose_coercions c1 c2 =
+       let v2 = Array.of_list pc2 in
+       let ids1 =
+         List.map (fun (id,pos1,c1) ->
+-            if pos1 < 0 then (id, pos1, c1)
++            if false then (id, pos1, c1)
+             else
+               let (pos2,c2) = v2.(pos1) in
+               (id, pos2, compose_coercions c1 c2))

@@ -1,0 +1,21 @@
+diff --git a/middle_end/flambda2/reaper/rebuild.ml b/middle_end/flambda2/reaper/rebuild.ml
+index 90519ecee0..e81be38327 100644
+--- a/middle_end/flambda2/reaper/rebuild.ml
++++ b/middle_end/flambda2/reaper/rebuild.ml
+@@ -1180,11 +1180,11 @@ let rebuild_apply env apply =
+                         [cont_params_to_keep] *)
+                      kind
+                    | Unbox _ ->
+-                     (* This can happen if the function can never return. The
+-                        return continuation should be deleted anyway by
+-                        [make_apply_wrapper]; conservatively erase the
+-                        subkind. *)
+-                     Types_rewriter.erase_subkind kind
++                     Misc.fatal_errorf
++                       "[rebuild_apply]: unexpected [Unbox] decision for \
++                        argument of return continuation of non-changing \
++                        calling convention apply %a"
++                       Apply.print apply
+                    | Delete -> Types_rewriter.erase_subkind kind)
+                  cont_decisions
+                  (Flambda_arity.unarize (Apply.return_arity apply)))

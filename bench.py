@@ -1,0 +1,129 @@
+"""Measures how many bugs FuzzyCaml finds.
+
+  bench.py run FUZZER OUT.json --group newer --seeds 1 2 3 4 5
+  bench.py report RESULT.json...
+  bench.py compare --old RESULT.json... --new RESULT.json...
+
+FUZZER is a built fuzzycaml.exe. Each seed is one run. A comparison needs at least five runs for each version.
+"""
+import argparse
+import collections
+import hashlib
+import json
+import statistics
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import stats
+from blame import blame
+from fuzzing import fuzz, make_switch
+from settings import COMPILERS, CONTROL, GROUPS, bugs_in, require_compilers
+
+
+def checksum(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:12]
+
+
+def run(arguments):
+    fuzzer, bugs = arguments.fuzzer.resolve(), bugs_in(arguments.group)
+    require_compilers([CONTROL, arguments.group, *bugs])
+    logs = arguments.out.with_suffix("")
+    logs.mkdir(parents=True)
+    make_switch(arguments.group)
+    settings = dict(group=arguments.group, seconds=arguments.seconds, workers=arguments.workers,
+                    compiler=checksum(COMPILERS / arguments.group), fuzzer=checksum(fuzzer))
+    starts, explained = [], collections.defaultdict(set)
+    for seed in arguments.seeds:
+        new = fuzz(fuzzer, seed, logs, arguments.workers, arguments.seconds)
+        failed = [start for start in new if start["seconds"] is not None]
+        with ThreadPoolExecutor(5) as pool:
+            for start in failed:
+                start["bugs"], start["bytes"] = blame((logs / start["log"]).read_text(), arguments.group, bugs, explained, pool)
+        starts += new
+        arguments.out.write_text(json.dumps(dict(settings=settings, starts=starts), indent=1) + "\n")
+        found = {bug for start in failed for bug in start["bugs"]}
+        print(f"seed {seed}: {len(failed)} failures, {len(found)} different bugs, "
+              f"{sum(not start['bugs'] for start in failed)} failures without a known bug", flush=True)
+
+
+def load(paths):
+    """(settings, one entry for each seed)."""
+    results = [json.loads(path.read_text()) for path in paths]
+    settings = results[0]["settings"]
+    if any(result["settings"] != settings for result in results):
+        raise SystemExit("these results come from different settings, compilers or fuzzers")
+    by_seed = collections.defaultdict(list)
+    for result in results:
+        repeated = by_seed.keys() & {start["seed"] for start in result["starts"]}
+        if repeated:
+            raise SystemExit(f"seed {min(repeated)} is in two results")
+        for start in result["starts"]:
+            by_seed[start["seed"]].append(start)
+    runs = []
+    for starts in by_seed.values():
+        failed = sorted((start for start in starts if start["seconds"] is not None), key=lambda start: start["seconds"])
+        first = {}
+        for start in failed:
+            for bug in start["bugs"]:
+                first.setdefault(bug, start["seconds"])
+        runs.append(dict(first=first, bytes=[start["bytes"] for start in failed], programs=sum(start["programs"] for start in starts)))
+    return settings, runs
+
+
+def share(runs, bug):
+    return f"{sum(bug in run['first'] for run in runs)}/{len(runs)}"
+
+
+def report(arguments):
+    settings, runs = load(arguments.results)
+    print(f"{len(runs)} runs of {settings['seconds']} s, group {settings['group']}: "
+          f"{statistics.mean(len(run['first']) for run in runs):.1f} different bugs per run")
+    for bug in bugs_in(settings["group"]):
+        times = [run["first"][bug] for run in runs if bug in run["first"]]
+        print(f"{bug:>16}  " + (f"found in {share(runs, bug)} runs, first after {statistics.median(times):.0f} s" if times else "not found"))
+
+
+def compare(arguments):
+    (old_settings, old), (new_settings, new) = load(arguments.old), load(arguments.new)
+    if {**old_settings, "fuzzer": None} != {**new_settings, "fuzzer": None}:
+        raise SystemExit("the two versions ran with different settings or compilers")
+    found = sorted({bug for run in old + new for bug in run["first"]})
+    if not found:
+        raise SystemExit("no run found a bug")
+    measures = {
+        "different bugs per run": lambda run: len(run["first"]),
+        "programs per run": lambda run: run["programs"],
+        "mean seconds to a bug": lambda run: statistics.mean(run["first"].get(bug, old_settings["seconds"]) for bug in found),
+        "median kB of a failing program": lambda run: statistics.median(run["bytes"]) / 1000 if run["bytes"] else None,
+    }
+    for name, measure in measures.items():
+        before, after = ([value for value in map(measure, runs) if value is not None] for runs in (old, new))
+        chance, larger = stats.mann_whitney(before, after)
+        print(f"{name:32}{statistics.mean(before):9.1f} -> {statistics.mean(after):8.1f}   p = {chance:.3f}, larger in {larger:.0%}")
+    print("runs that found each bug:")
+    for bug in found:
+        print(f"{bug:>16}  {share(old, bug)} -> {share(new, bug)}")
+    if min(len(old), len(new)) < 5:
+        print("Fewer than five runs for a version: this comparison shows nothing yet.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(required=True)
+    command = commands.add_parser("run")
+    command.add_argument("fuzzer", type=Path)
+    command.add_argument("out", type=Path)
+    command.add_argument("--group", choices=GROUPS, required=True)
+    command.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5])
+    command.add_argument("--seconds", type=int, default=900)
+    command.add_argument("--workers", type=int, default=3)
+    command.set_defaults(action=run)
+    command = commands.add_parser("report")
+    command.add_argument("results", type=Path, nargs="+")
+    command.set_defaults(action=report)
+    command = commands.add_parser("compare")
+    command.add_argument("--old", type=Path, nargs="+", required=True)
+    command.add_argument("--new", type=Path, nargs="+", required=True)
+    command.set_defaults(action=compare)
+    arguments = parser.parse_args()
+    arguments.action(arguments)

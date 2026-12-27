@@ -1,0 +1,16 @@
+diff --git a/middle_end/flambda2/simplify/simplify_switch_expr.ml b/middle_end/flambda2/simplify/simplify_switch_expr.ml
+index 68794f0e0e..4e0a4d004a 100644
+--- a/middle_end/flambda2/simplify/simplify_switch_expr.ml
++++ b/middle_end/flambda2/simplify/simplify_switch_expr.ml
+@@ -232,8 +232,9 @@ let create_lookup_table_array_const dbg (array_kind : P.Array_kind.t) rebuilding
+                  values that could be poisoned. *)
+               match RWC.is_poison cst with
+               | None -> cst
+-              | Some (kind, name) ->
+-                RWC.of_int_of_kind machine_width kind (String.hash name)
++              | Some _ ->
++                ignore machine_width;
++                cst
+             in
+             let cst =
+               match prover cst with

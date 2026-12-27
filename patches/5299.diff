@@ -1,0 +1,36 @@
+diff --git a/middle_end/flambda2/simplify/expr_builder.ml b/middle_end/flambda2/simplify/expr_builder.ml
+index be31f54e7e..1ac1a1a0d7 100644
+--- a/middle_end/flambda2/simplify/expr_builder.ml
++++ b/middle_end/flambda2/simplify/expr_builder.ml
+@@ -313,9 +313,28 @@ let create_let_symbols uacc lifted_constant ~body =
+             let result_kind = Symbol_projection.kind proj in
+             match Symbol_projection.projection proj with
+             | Block_load { index; block_shape } ->
+-              let block_access_kind =
+-                P.Block_access_kind.from_block_shape block_shape ~index
+-                  ~result_kind
++              ignore block_shape;
++              let block_access_kind : P.Block_access_kind.t =
++                match Flambda_kind.With_subkind.kind result_kind with
++                | Value ->
++                  let field_kind : P.Block_access_field_kind.t =
++                    if
++                      Flambda_kind.With_subkind.equal result_kind
++                        Flambda_kind.With_subkind.tagged_immediate
++                    then Immediate
++                    else Any_value
++                  in
++                  Values { tag = Unknown; size = Unknown; field_kind }
++                | Naked_number Naked_float -> Naked_floats { size = Unknown }
++                | Naked_number
++                    ( Naked_float32 | Naked_immediate | Naked_nativeint
++                    | Naked_int8 | Naked_int16 | Naked_int32 | Naked_vec128
++                    | Naked_vec256 | Naked_vec512 | Naked_int64 | Naked_mask )
++                | Region | Rec_info ->
++                  Misc.fatal_errorf
++                    "Unexpected kind %a for symbol projection: %a"
++                    Flambda_kind.With_subkind.print result_kind
++                    Symbol_projection.print proj
+               in
+               Unary
+                 ( Block_load

@@ -1,0 +1,14 @@
+diff --git a/middle_end/flambda2/reaper/rebuild.ml b/middle_end/flambda2/reaper/rebuild.ml
+index 90519ecee0..599fc88870 100644
+--- a/middle_end/flambda2/reaper/rebuild.ml
++++ b/middle_end/flambda2/reaper/rebuild.ml
+@@ -598,7 +598,8 @@ let rebuild_named_default_case env (named : Named.t) =
+       Named.create_simple simple, Code_size.simple simple
+     | Unboxed _ -> Misc.fatal_errorf "Trying to bind non-unboxed to unboxed"
+     | exception Not_found -> (
+-      match mut with
++      ignore mut;
++      match Mutability.Immutable with
+       | Immutable | Immutable_unique ->
+         Misc.fatal_errorf
+           "In [rewrite_field_access], an immutable field load for field %a did \

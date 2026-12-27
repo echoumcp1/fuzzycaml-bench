@@ -1,0 +1,13 @@
+diff --git a/lambda/translmod.ml b/lambda/translmod.ml
+index f887611d78..7798bded6f 100644
+--- a/lambda/translmod.ml
++++ b/lambda/translmod.ml
+@@ -1059,7 +1059,7 @@ and transl_structure ~scopes loc
+               bindings
+           in
+           let body, repr =
+-            transl_structure ~scopes loc (List.rev_append newfields fields)
++            transl_structure ~scopes loc (newfields @ fields)
+               cc rootpath final_env rem
+           in
+           let lam =

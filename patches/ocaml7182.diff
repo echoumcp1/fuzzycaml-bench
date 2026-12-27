@@ -1,0 +1,13 @@
+diff --git a/lambda/translmod.ml b/lambda/translmod.ml
+index f887611d78..5f120ddad7 100644
+--- a/lambda/translmod.ml
++++ b/lambda/translmod.ml
+@@ -519,7 +519,7 @@ let init_shape id modl =
+               raise (Initialization_failure not_a_function) in
+         init_v :: init_shape_struct env rem
+     | Sig_value(_, {val_kind=Val_prim _}, _) :: rem ->
+-        init_shape_struct env rem
++        const_int 0 :: init_shape_struct env rem
+     | Sig_value _ :: _rem ->
+         assert false
+     | Sig_type(id, tdecl, _, _) :: rem ->

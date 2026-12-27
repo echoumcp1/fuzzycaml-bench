@@ -1,0 +1,13 @@
+diff --git a/middle_end/flambda2/to_cmm/to_cmm_shared.ml b/middle_end/flambda2/to_cmm/to_cmm_shared.ml
+index f39f691905..a9a184eab5 100644
+--- a/middle_end/flambda2/to_cmm/to_cmm_shared.ml
++++ b/middle_end/flambda2/to_cmm/to_cmm_shared.ml
+@@ -287,7 +287,7 @@ let rec const_static cst : Cmm.data_item list =
+        add the padding otherwise subsequent values will be misaligned. If this
+        code is ever used on big-endian systems (which seems unlikely), this
+        needs checking. (It should be fine so long as a 32-bit load is used.) *)
+-    [cfloat32 (Numeric_types.Float32_by_bit_pattern.to_bits f); cint32 0l]
++    [cfloat32 (Numeric_types.Float32_by_bit_pattern.to_bits f)]
+   | Naked_int32 i ->
+     (* Just in case of future big endian support, this is also written
+        explicitly in two halves. *)

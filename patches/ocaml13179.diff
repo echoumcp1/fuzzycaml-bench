@@ -1,0 +1,26 @@
+diff --git a/lambda/translclass.ml b/lambda/translclass.ml
+index d6344a8d4f..333a13762a 100644
+--- a/lambda/translclass.ml
++++ b/lambda/translclass.ml
+@@ -514,9 +514,6 @@ let rec build_object_init_0
+     Tcl_let (_rec_flag, _defs, vals, cl) ->
+       build_object_init_0
+         ~scopes cl_table (vals@params) cl copy_env subst_env top ids
+-  | Tcl_open (_descr, cl) ->
+-      build_object_init_0
+-        ~scopes cl_table params cl copy_env subst_env top ids
+   | _ ->
+       let self = Ident.create_local "self" in
+       let self_duid = Lambda.debug_uid_none in
+@@ -798,11 +795,6 @@ let rec build_class_lets ~scopes cl =
+           let lam, rkind = wrap return_layout lam_and_kind in
+           Translcore.transl_let ~scopes ~return_layout rec_flag defs lam,
+           rkind)
+-  | Tcl_open (open_descr, cl) ->
+-      (* Failsafe to ensure we get a compilation error if arbitrary
+-         module expressions become allowed *)
+-      let _ : Path.t * Longident.t loc = open_descr.open_expr in
+-      build_class_lets ~scopes cl
+   | _ ->
+       (cl.cl_env, fun _ lam_and_kind -> lam_and_kind)
+ 

@@ -1,0 +1,13 @@
+diff --git a/backend/cmm_helpers.ml b/backend/cmm_helpers.ml
+index 3a1156d5c5..01c152f5e1 100644
+--- a/backend/cmm_helpers.ml
++++ b/backend/cmm_helpers.ml
+@@ -6011,7 +6011,7 @@ let perform ~dbg ~returns eff =
+   bind "eff" eff (fun eff ->
+       let cont =
+         make_alloc dbg ~tag:Runtimetags.cont_tag
+-          [int_const dbg 0; int_const dbg 0]
++          [int_const dbg 0]
+           ~mode:Cmm.Alloc_mode.Heap ~strict_init:false
+       in
+       (* Rc_normal means "allow tailcalls". Preventing them here by using
