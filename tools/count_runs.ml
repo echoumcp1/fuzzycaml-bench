@@ -1,6 +1,10 @@
 (* count_runs.exe IN.ml OUT.ml: copies a program and adds counters. When OUT ends, it writes four
    numbers to the file "counts": all expressions, the ones that ran, all named parameters, and the
-   ones whose value was used. *)
+   ones whose value was used.
+
+   We did not use bisect_ppx because it does not show whether a function used the value of a
+   parameter, and it only counts branch coverage (roughly). This tool counts expression coverage
+   and which parameters a function used. *)
 open Parsetree
 
 (* A region is code that runs as a whole or not at all, such as one branch of an [if]. *)
