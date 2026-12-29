@@ -100,6 +100,8 @@ def compare(arguments):
     (old_settings, old), (new_settings, new) = load(arguments.old), load(arguments.new)
     if {**old_settings, "fuzzer": None} != {**new_settings, "fuzzer": None}:
         raise SystemExit("the two versions ran with different settings or compilers")
+    if min(len(old), len(new)) < 2:
+        raise SystemExit("a comparison needs at least two runs of each version, and five to show anything")
     found = sorted({bug for run in old + new for bug in run["first"]})
     if not found:
         raise SystemExit("no run found a bug")
