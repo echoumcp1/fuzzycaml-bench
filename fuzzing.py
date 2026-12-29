@@ -1,4 +1,4 @@
-"""Runs FuzzyCaml against one compiler for a fixed time, with several workers."""
+"""Runs FuzzyCaml against one compiler for a fixed CPU time, with several workers."""
 import re
 import shutil
 import signal
@@ -8,9 +8,10 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+from cpu import cpu_seconds
 from settings import COMPILERS, INSTALL, SWITCH, environment
 
-FAILURES = ("backends disagree", "backend crashed")
+FAILURES = ("backends disagree", "backend crashed", "property failed", "compiler crash: no backend compiled the program")
 COUNTS = re.compile(r"ran (\d+) programs, compiled (\d+), (\d+) timed out, (\d+) rejected")
 # After its first failure, a worker gets this long to write the report.
 SECONDS_FOR_REPORT = 60
@@ -21,8 +22,9 @@ def write_script(path, text):
     path.chmod(0o755)
 
 
-def make_switch(compiler):
-    """An installation in which only ocamlopt is [compiler], and an `opam` that knows no other switch."""
+def make_switch(compiler, plain_ocaml):
+    """An installation in which only ocamlopt is [compiler], and an `opam` that knows no other switch but [plain_ocaml],
+    the bin folder of an upstream OCaml."""
     shutil.rmtree(SWITCH, ignore_errors=True)
     (SWITCH / "bin").mkdir(parents=True)
     (SWITCH / "opam").mkdir()
@@ -33,12 +35,13 @@ def make_switch(compiler):
             write_script(SWITCH / "bin" / tool.name, f'OCAMLLIB="{INSTALL}/lib/ocaml" exec "{real}" "$@"\n')
         else:
             (SWITCH / "bin" / tool.name).symlink_to(tool)
-    write_script(SWITCH / "opam/opam", f"""case "$1 $2" in
-  "switch list") echo bugs ;;
-  "var --switch") echo "{SWITCH}/bin" ;;
-  *) exit 1 ;;
-esac
-""")
+    switches = {"bugs": SWITCH / "bin", **({"plain": plain_ocaml} if plain_ocaml else {})}
+    write_script(SWITCH / "opam/opam", "\n".join([
+        'case "$1 $2 $3" in',
+        f'  "switch list "*) printf "%s\\n" {" ".join(switches)} ;;',
+        *(f'  "var --switch {name}") echo "{folder}" ;;' for name, folder in switches.items()),
+        "  *) exit 1 ;;", "esac", ""]))
+    return ",".join(switches)
 
 
 def stop(process):
@@ -50,14 +53,16 @@ def stop(process):
             pass
 
 
-def fuzz_until_failure(fuzzer, seed, log, began, deadline):
-    """One start of the fuzzer. Returns the seconds from [began] to its first failure, or None."""
-    scratch, database = log.with_suffix(".tmp"), log.with_suffix(".db")
+def fuzz_until_failure(fuzzer, mode, switches, seed, folder, budget):
+    """One start of the fuzzer, for at most [budget] seconds of CPU time. Returns the CPU time that it used, and whether
+    it found a failure."""
+    folder.mkdir()
+    scratch = folder / "tmp"
     scratch.mkdir()
     env = environment(PATH=f"{SWITCH}/opam:{os.environ['PATH']}", TMPDIR=scratch, FUZZYCAML_SEED=seed,
-                      FUZZYCAML_SWITCHES="bugs", FUZZYCAML_DATABASE=database)
+                      FUZZYCAML_SWITCHES=switches, FUZZYCAML_SAVE=folder)
     del env["OCAMLLIB"]
-    process = subprocess.Popen([fuzzer, "--defer-shrink", "--ox", "1000000"], stdout=subprocess.PIPE,
+    process = subprocess.Popen([fuzzer, "--defer-shrink", f"--{mode}", "1000000"], stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, env=env, text=True, errors="replace", start_new_session=True)
     lines, failed_at = [], []
 
@@ -69,34 +74,40 @@ def fuzz_until_failure(fuzzer, seed, log, began, deadline):
 
     reader = threading.Thread(target=read)
     reader.start()
+    used = 0
     while process.poll() is None:
-        if time.monotonic() > (failed_at[0] + SECONDS_FOR_REPORT if failed_at else deadline):
-            break
+        if failed_at:
+            if time.monotonic() > failed_at[0] + SECONDS_FOR_REPORT:
+                break
+        else:
+            used = cpu_seconds(process.pid) or used
+            if used >= budget:
+                break
         time.sleep(0.1)
     stop(process)
     reader.join(10)
-    log.write_text("".join(lines))
+    (folder / "log").write_text("".join(lines))
     shutil.rmtree(scratch, ignore_errors=True)
-    shutil.rmtree(database, ignore_errors=True)
-    return round(failed_at[0] - began, 1) if failed_at else None
+    return used, bool(failed_at)
 
 
-def fuzz(fuzzer, seed, folder, workers, seconds):
-    """One run. Each worker starts the fuzzer again after a failure. Returns one entry for each start."""
-    began = time.monotonic()
-    deadline = began + seconds
+def fuzz(fuzzer, mode, switches, seed, folder, workers, budget):
+    """One run. Each worker has [budget] seconds of CPU time, and starts the fuzzer again after a failure. Returns one
+    entry for each start."""
 
     def work(worker):
-        starts = []
-        while time.monotonic() < deadline:
-            log = folder / f"seed{seed}-worker{worker}-{len(starts)}.log"
-            started = time.monotonic()
-            failed_after = fuzz_until_failure(fuzzer, seed * 100_000 + worker * 10_000 + len(starts), log, began, deadline)
-            if failed_after is None and time.monotonic() < min(started + 2, deadline):
-                raise SystemExit(f"the fuzzer stopped at once, see {log}")
-            counts = COUNTS.findall(log.read_text())
-            starts.append(dict(seed=seed, log=log.name, seconds=failed_after, programs=int(counts[-1][0]) if counts else 0,
-                               rejected=int(counts[-1][3]) if counts else 0))
+        starts, used = [], 0
+        while used < budget:
+            place = folder / f"seed{seed}-worker{worker}-{len(starts)}"
+            seconds, failed = fuzz_until_failure(fuzzer, mode, switches, seed * 100_000 + worker * 10_000 + len(starts),
+                                                 place, budget - used)
+            if seconds < 1 and not failed:
+                raise SystemExit(f"the fuzzer stopped at once, see {place}/log")
+            # The next start must not repeat for nothing if a failure comes before the first measurement.
+            used += max(seconds, 0.1)
+            counts = COUNTS.findall((place / "log").read_text())
+            starts.append(dict(seed=seed, folder=place.name, seconds=round(used, 1) if failed else None,
+                               programs=int(counts[-1][0]) if counts else 0, rejected=int(counts[-1][3]) if counts else 0))
         return starts
 
     with ThreadPoolExecutor(workers) as pool:

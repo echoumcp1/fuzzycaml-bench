@@ -36,7 +36,9 @@ python3 bench.py run fuzzycaml.exe results/new.json --group newer
 python3 bench.py compare --old results/old.json --new results/new.json
 ```
 
-`run` does five runs with different seeds. Each one fuzzes the compiler of the group for 15 minutes with three workers, then compiles every failing program again with the compilers of the single bugs to see which one was behind it.
+`run` does five runs with different seeds. Each one fuzzes the compiler of the group with three workers, until each worker has used 1600 seconds of CPU time. That is about 15 minutes on an idle machine. Then every failure is repeated with the compilers of the single bugs to see which one was behind it.
+
+`--mode props` runs FuzzyCaml with `--props`, which also compares with an upstream OCaml. Give the `bin` folder of an OCaml installation with `--plain-ocaml`.
 
 `compare` uses the Mann-Whitney U test to check whether changes in metrics, such as number of different bugs found per run, are statistically significant. For new fuzzer features, we use p < 0.05 to determine if the feature(s) caused an increase in fuzzer performance. Each run counts as one sample.
 

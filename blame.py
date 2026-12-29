@@ -1,91 +1,62 @@
-"""Finds which bug is behind a failure: the program runs again with the control compiler and with the compiler of each bug."""
+"""Finds which bug is behind a failure. FuzzyCaml saves a script that repeats it. The script runs again with the control
+compiler and with the compiler of each bug in place of the one that was fuzzed.
+
+The script repeats one failing setting. If the program also hits a second bug with another setting, that one is not
+counted."""
 import re
+import subprocess
 import tempfile
 from pathlib import Path
 
-from programs import call, compile_files
-from settings import CONTROL
+from settings import COMPILERS, CONTROL, INSTALL, SWITCH, environment
 
-# FuzzyCaml writes this line between the files of a program.
-FILE_BOUNDARY = "(* module boundary *)\n"
-# Some bugs do not show each time.
-TRIES = 5
+# Some failures do not repeat each time.
+TRIES = 3
+SECONDS_PER_SCRIPT = 300
 
 
-def failures(log):
-    """(program, [(flags, OCAMLRUNPARAM, what happened)]) of a FuzzyCaml log, for the native compilers that failed."""
-    commands = {name: command.split()[1:] for name, command in re.findall(r"^backend bugs/(\S+): (.*)$", log, re.M)}
-    results, _, report = log.partition("--- Failure ---")
-    program = report.split("\n", 1)[1]
-    end = re.search(r"^Exception: |^--- bugs/|^rerun with", program, re.M)
-    program = program[: end.start()].strip() + "\n"
-    groups = []
-    for chunk in re.split(r"^--- (?=bugs/)", results, flags=re.M)[1:]:
-        header, _, output = chunk.partition("\n")
-        backends, _, status = header.rpartition(": ")
-        groups.append((re.split(r", (?=bugs/)", backends), status, re.sub(r"\S*/", "", output)))
-    # The bytecode compiler has none of the bugs, so the backends that agree with it are right.
-    right = next((group for group in groups if any(name.startswith("bugs/ocamlc") for name in group[0])), None)
-    failed = []
-    for backends, status, output in (group for group in groups if group is not right):
-        error = re.search(r"^.*(?:rror|xception|ssert).*$", output, re.M)
-        happened = re.sub(r"camlasm\w+|\d+", "N", status + (error[0] if error else ""))[:120]
-        for backend in backends:
-            name, toggles, run_param = re.match(r"bugs/(\S+)(.*?)(?: \[([^\]]*)\])?$", backend).groups()
-            if name.startswith("ocamlopt") and name in commands:
-                debug = ["-runtime-variant", "d"] if "(debug runtime)" in toggles else []
-                flags = commands[name] + toggles.replace("(debug runtime)", "").split() + debug
-                # The stubs only matter to compilers without vector instructions.
-                failed.append(([flag for flag in flags if not flag.endswith("neon_stubs.o")], run_param or "", happened))
-    return program, failed
+def output(script, compiler, folder):
+    """What the script prints with [compiler], without what differs from run to run. None after a timeout."""
+    run_compiler = f'env OCAMLLIB="{INSTALL}/lib/ocaml" "{COMPILERS / compiler}"'
+    script = script.replace(f"{SWITCH}/bin/ocamlopt ", run_compiler + " ")
+    place = Path(tempfile.mkdtemp(dir=folder))
+    path = place / "failure.sh"
+    path.write_text(script, encoding="latin-1")
+    try:
+        done = subprocess.run(["bash", path], env=environment(TMPDIR=place), stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, timeout=SECONDS_PER_SCRIPT)
+    except subprocess.TimeoutExpired:
+        return None
+    lines = done.stdout.decode("latin-1").splitlines()
+    # bash and the linker add lines with process numbers and paths.
+    kept = [line for line in lines if not re.search(r"failure\.sh: line|^The program is in|^ld: ", line)]
+    return [re.sub(r"camlasm\w+", "camlasm", re.sub(r"\S*/", "", line)) for line in kept]
 
 
-def behaviour(compiler, program, flags, run_param, folder, unlike=None):
-    """What the program does. With [unlike], it runs up to TRIES times, until it does something else than that."""
-    folder.mkdir()
-    files, opened = [], ""
-    *modules, main = program.split(FILE_BOUNDARY)
-    for number, text in enumerate(modules, 1):
-        (folder / f"m{number}.ml").write_text(opened + text)
-        opened += f"open M{number}\n"
-        files.append(f"m{number}.ml")
-    (folder / "prog.ml").write_text(opened + main)
-    if problem := compile_files(compiler, [*flags, "-o", "prog.exe"], [*files, "prog.ml"], folder):
-        return problem
-    for _ in range(TRIES if unlike else 1):
-        result = call(["/usr/bin/env", f"OCAMLRUNPARAM={run_param}", "./prog.exe"], folder, 20)
-        happened = ("timeout", "") if result is None else ("ran", f"exit {result[0]}: {result[1][-4000:]}")
-        if happened != unlike:
-            break
-    return happened
+def program_size(script):
+    """The bytes of the largest version of the program in the script."""
+    return max(len(source) for source in re.findall(r"\.ml\" <<'END_OF_FILE'\n(.*?)\nEND_OF_FILE", script, re.S))
 
 
-def blame(log, buggy_compiler, bugs, explained, pool):
-    """(bugs that explain the failure, size of the program in bytes). [explained] maps what happened to the bugs that
-    were behind it before. They are tried first, because a run can have hundreds of failures of one bug."""
-    program, failed = failures(log)
-    found, seen = set(), set()
-    for flags, run_param, happened in failed:
-        if happened in seen:
-            continue
-        seen.add(happened)
-        with tempfile.TemporaryDirectory() as folder:
-
-            def run(compiler, unlike=None):
-                place = Path(tempfile.mkdtemp(dir=folder), "program")
-                return behaviour(compiler, program, flags, run_param, place, unlike)
-
-            control = run(CONTROL)
-            observed = run(buggy_compiler, unlike=control)
-            if control[0] == "timeout" or observed == control:
-                continue
-            likely = [bug for bug in bugs if bug in explained[happened]]
-            for candidates, unlike in ((likely, None), (bugs, None), (bugs, control)):
-                results = zip(candidates, pool.map(lambda bug: run(bug, unlike), candidates))
-                differ = {bug: result for bug, result in results if result != control and result[0] != "timeout"}
-                same = {bug for bug, result in differ.items() if result == observed}
-                if same or (differ and candidates is bugs):
-                    found |= same or set(differ)
-                    explained[happened] |= same or set(differ)
-                    break
-    return sorted(found), len(program.encode())
+def blame(script, buggy_compiler, bugs, explained, pool):
+    """The bugs that explain the failure. [explained] maps what the script printed to the bugs that were behind it
+    before. They are tried first, because a run can have hundreds of failures of one bug."""
+    with tempfile.TemporaryDirectory() as folder:
+        control = output(script, CONTROL, folder)
+        for _ in range(TRIES):
+            observed = output(script, buggy_compiler, folder)
+            if observed != control:
+                break
+        else:
+            return []
+        happened = next((line for line in observed or [] if re.search(r"rror|xception|ssert|^exit [1-9]", line)), "")
+        happened = re.sub(r"\d+", "N", happened)[:120]
+        likely = [bug for bug in bugs if bug in explained[happened]]
+        for candidates in (likely, bugs):
+            results = dict(zip(candidates, pool.map(lambda bug: output(script, bug, folder), candidates)))
+            same = [bug for bug, result in results.items() if result == observed]
+            differ = [bug for bug, result in results.items() if result not in (control, None)]
+            if same or (differ and candidates is bugs):
+                explained[happened] |= set(same or differ)
+                return sorted(same or differ)
+    return []

@@ -1,6 +1,6 @@
 """Measures how many bugs FuzzyCaml finds.
 
-  bench.py run FUZZER OUT.json --group newer --seeds 1 2 3 4 5
+  bench.py run FUZZER OUT.json --group newer --seeds 1 2 3 4 5 --mode props --plain-ocaml ~/.opam/5.5.1/bin
   bench.py report RESULT.json...
   bench.py compare --old RESULT.json... --new RESULT.json...
 
@@ -16,7 +16,7 @@ from pathlib import Path
 
 from scipy.stats import PermutationMethod, mannwhitneyu
 
-from blame import blame
+from blame import blame, program_size
 from fuzzing import fuzz, make_switch
 from settings import COMPILERS, CONTROL, GROUPS, bugs_in, require_compilers
 
@@ -30,16 +30,21 @@ def run(arguments):
     require_compilers([CONTROL, arguments.group, *bugs])
     logs = arguments.out.with_suffix("")
     logs.mkdir(parents=True)
-    make_switch(arguments.group)
-    settings = dict(group=arguments.group, seconds=arguments.seconds, workers=arguments.workers,
+    if arguments.mode == "props" and not arguments.plain_ocaml:
+        raise SystemExit("--mode props compares with an upstream OCaml: give its bin folder with --plain-ocaml")
+    switches = make_switch(arguments.group, arguments.mode == "props" and arguments.plain_ocaml.expanduser().resolve())
+    settings = dict(group=arguments.group, mode=arguments.mode, cpu_seconds=arguments.cpu_seconds, workers=arguments.workers,
                     compiler=checksum(COMPILERS / arguments.group), fuzzer=checksum(fuzzer))
     starts, explained = [], collections.defaultdict(set)
     for seed in arguments.seeds:
-        new = fuzz(fuzzer, seed, logs, arguments.workers, arguments.seconds)
+        new = fuzz(fuzzer, arguments.mode, switches, seed, logs, arguments.workers, arguments.cpu_seconds)
         failed = [start for start in new if start["seconds"] is not None]
         with ThreadPoolExecutor(5) as pool:
             for start in failed:
-                start["bugs"], start["bytes"] = blame((logs / start["log"]).read_text(), arguments.group, bugs, explained, pool)
+                scripts = list((logs / start["folder"]).glob("failure*.sh"))
+                script = scripts[0].read_text(encoding="latin-1") if scripts else ""
+                start["bugs"] = blame(script, arguments.group, bugs, explained, pool) if script else []
+                start["bytes"] = program_size(script) if script else None
         starts += new
         arguments.out.write_text(json.dumps(dict(settings=settings, starts=starts), indent=1) + "\n")
         found = {bug for start in failed for bug in start["bugs"]}
@@ -67,7 +72,7 @@ def load(paths):
         for start in failed:
             for bug in start["bugs"]:
                 first.setdefault(bug, start["seconds"])
-        runs.append(dict(first=first, bytes=[start["bytes"] for start in failed], programs=sum(start["programs"] for start in starts)))
+        runs.append(dict(first=first, bytes=[start["bytes"] for start in failed if start["bytes"]], programs=sum(start["programs"] for start in starts)))
     return settings, runs
 
 
@@ -84,11 +89,11 @@ def share(runs, bug):
 
 def report(arguments):
     settings, runs = load(arguments.results)
-    print(f"{len(runs)} runs of {settings['seconds']} s, group {settings['group']}: "
+    print(f"{len(runs)} runs of {settings['cpu_seconds']} CPU seconds per worker, group {settings['group']}: "
           f"{statistics.mean(len(run['first']) for run in runs):.1f} different bugs per run")
     for bug in bugs_in(settings["group"]):
         times = [run["first"][bug] for run in runs if bug in run["first"]]
-        print(f"{bug:>20}  " + (f"found in {share(runs, bug)} runs, first after {statistics.median(times):.0f} s" if times else "not found"))
+        print(f"{bug:>20}  " + (f"found in {share(runs, bug)} runs, first after {statistics.median(times):.0f} CPU s" if times else "not found"))
 
 
 def compare(arguments):
@@ -101,7 +106,7 @@ def compare(arguments):
     measures = {
         "different bugs per run": lambda run: len(run["first"]),
         "programs per run": lambda run: run["programs"],
-        "mean seconds to a bug": lambda run: statistics.mean(run["first"].get(bug, old_settings["seconds"]) for bug in found),
+        "mean CPU seconds to a bug": lambda run: statistics.mean(run["first"].get(bug, old_settings["cpu_seconds"]) for bug in found),
         "median kB of a failing program": lambda run: statistics.median(run["bytes"]) / 1000 if run["bytes"] else None,
     }
     for name, measure in measures.items():
@@ -123,7 +128,9 @@ if __name__ == "__main__":
     command.add_argument("out", type=Path)
     command.add_argument("--group", choices=GROUPS, required=True)
     command.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5])
-    command.add_argument("--seconds", type=int, default=900)
+    command.add_argument("--mode", choices=["ox", "props"], default="ox")
+    command.add_argument("--plain-ocaml", type=Path, metavar="BIN", help="the bin folder of an upstream OCaml, for --mode props")
+    command.add_argument("--cpu-seconds", type=int, default=1600, help="CPU time of each worker (default: 1600)")
     command.add_argument("--workers", type=int, default=3)
     command.set_defaults(action=run)
     command = commands.add_parser("report")
