@@ -1,3 +1,33 @@
+diff --git a/backend/amd64/simd_selection.ml b/backend/amd64/simd_selection.ml
+index a7264d0561..9b223db2f9 100644
+--- a/backend/amd64/simd_selection.ml
++++ b/backend/amd64/simd_selection.ml
+@@ -1443,19 +1443,21 @@ let vectorize_operation (width_type : Vectorize_utils.Width_in_bits.t)
+           ~res_count operation ]
+   in
+   let create_const_vec consts =
++    (* The constants are in the order of the scalar instructions, which is that
++       of increasing addresses: the first constant is the least significant. *)
+     let lows, highs = Misc.Stdlib.List.split_at (length / 2) consts in
+     let pack_int64 nums =
+       let mask =
+         Int64.shift_right_logical Int64.minus_one (64 - width_in_bits)
+       in
+-      List.fold_left
+-        (fun target num ->
++      List.fold_right
++        (fun num target ->
+           Int64.logor
+             (Int64.shift_left target width_in_bits)
+             (Int64.logand num mask))
+-        0L nums
++        nums 0L
+     in
+-    Operation.Const_vec128 { word0 = pack_int64 highs; word1 = pack_int64 lows }
++    Operation.Const_vec128 { word0 = pack_int64 lows; word1 = pack_int64 highs }
+     |> make_default ~arg_count:0 ~res_count:1
+   in
+   let add_op =
 diff --git a/backend/branch_relaxation.ml b/backend/branch_relaxation.ml
 index cdd99e62e6..9d73407b4e 100644
 --- a/backend/branch_relaxation.ml
@@ -782,6 +812,22 @@ index 4bf8a80af9..9e7c4f1649 100644
          (Block.body block)
        && Array.length args = Array.length params
        && Array.for_all2
+diff --git a/backend/vectorize_utils.ml b/backend/vectorize_utils.ml
+index 628f489ca4..91db1c9663 100644
+--- a/backend/vectorize_utils.ml
++++ b/backend/vectorize_utils.ml
+@@ -138,8 +138,9 @@ let vectorizable_machtypes (r1 : Reg.t) (r2 : Reg.t) =
+   | ( (Vec128 | Vec256 | Vec512 | Valx2),
+       (Val | Int | Float | Float32 | Vec128 | Vec256 | Vec512 | Valx2) )
+   | (Val | Int | Float | Float32), (Vec128 | Vec256 | Vec512 | Valx2) ->
+-    Misc.fatal_errorf "Unexpected vector machtype: %a %a" Printreg.reg r1
+-      Printreg.reg r2
++    (* A scalar operation can use a vector register: on amd64, [sqrt] of a float
++       does. The vectorizer does not combine two of these. *)
++    false
+   | Val, Val -> true
+   | Val, (Int | Float | Float32) | (Int | Float | Float32), Val -> false
+   | (Int | Float | Float32), (Int | Float | Float32) ->
 diff --git a/bytecomp/bytegen.ml b/bytecomp/bytegen.ml
 index f0f8a1be5c..7c39ffbac6 100644
 --- a/bytecomp/bytegen.ml
