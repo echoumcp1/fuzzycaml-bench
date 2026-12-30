@@ -65,7 +65,7 @@ def load(paths):
     """(settings, one entry for each seed)."""
     results = [json.loads(path.read_text()) for path in paths]
     for result in results:
-        # Older results do not say it, because runs could not be parallel.
+        # Older results have no "parallel", because bench.py did one run at a time.
         result["settings"].setdefault("parallel", 1)
     settings = results[0]["settings"]
     if any(result["settings"] != settings for result in results):
