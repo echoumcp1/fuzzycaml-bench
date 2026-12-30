@@ -100,7 +100,8 @@ def fuzz(fuzzer, mode, switch, switches, seed, folder, workers, budget):
             place = folder / f"seed{seed}-worker{worker}-{len(starts)}"
             seconds, failed = fuzz_until_failure(fuzzer, mode, switch, switches,
                                                  seed * 100_000 + worker * 10_000 + len(starts), place, budget - used)
-            if seconds < 1 and not failed:
+            # The last start can have less than a second left.
+            if seconds < min(1, budget - used) and not failed:
                 raise SystemExit(f"the fuzzer stopped at once, see {place}/log")
             # The next start must not repeat for nothing if a failure comes before the first measurement.
             used += max(seconds, 0.1)
