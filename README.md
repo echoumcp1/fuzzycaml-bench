@@ -19,7 +19,7 @@ The control compiler has none of them. `patches/fixes.patch` also fixes bugs tha
 
 ## Setup
 
-Python 3 with SciPy, autoconf, and OCaml 5.4 with dune and menhir 20231231 in `PATH` is required. We have only checked this benchmark on macOS with arm64.
+Python 3 with SciPy 1.15 or newer, autoconf, and OCaml 5.4 with dune and menhir 20231231 in `PATH` is required. We have only checked this benchmark on macOS with arm64.
 
 ```
 python3 compilers.py setup   # downloads OxCaml, builds and installs it in work/
@@ -36,7 +36,9 @@ python3 bench.py run fuzzycaml.exe results/new.json --group newer
 python3 bench.py compare --old results/old.json --new results/new.json
 ```
 
-`run` does five runs with different seeds. Each one fuzzes the compiler of the group with three workers, until each worker has used 1600 seconds of CPU time. That is about 15 minutes on an idle machine. Then every failure is repeated with the compilers of the single bugs to see which one was behind it.
+`run` does five runs with different seeds. `--runs 16` does 16 of them, and `--parallel 4` does four at the same time. Each run fuzzes the compiler of the group with three workers, until each worker has used 1600 seconds of CPU time. That is about 15 minutes on an idle machine. Then every failure is repeated with the compilers of the single bugs to see which one was behind it.
+
+One run keeps about five cores busy, so `--parallel` should be at most a fifth of the number of cores. Use the same value for both versions. The two versions can also run at the same time, each with half of the cores.
 
 `--mode props` runs FuzzyCaml with `--props`, which also compares with an upstream OCaml. Give the `bin` folder of an OCaml installation with `--plain-ocaml`.
 

@@ -8,17 +8,18 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from settings import COMPILERS, CONTROL, INSTALL, SWITCH, environment
+from settings import COMPILERS, CONTROL, INSTALL, environment
 
 # Some failures do not repeat each time.
 TRIES = 3
 SECONDS_PER_SCRIPT = 300
 
 
-def output(script, compiler, folder):
-    """What the script prints with [compiler], without what differs from run to run. None after a timeout."""
+def output(script, switch, compiler, folder):
+    """What the script prints with [compiler] in place of the ocamlopt of [switch], without what differs from run
+    to run. None after a timeout."""
     run_compiler = f'env OCAMLLIB="{INSTALL}/lib/ocaml" "{COMPILERS / compiler}"'
-    script = script.replace(f"{SWITCH}/bin/ocamlopt ", run_compiler + " ")
+    script = script.replace(f"{switch}/bin/ocamlopt ", run_compiler + " ")
     place = Path(tempfile.mkdtemp(dir=folder))
     path = place / "failure.sh"
     path.write_text(script, encoding="latin-1")
@@ -38,13 +39,13 @@ def program_size(script):
     return max(len(source) for source in re.findall(r"\.ml\" <<'END_OF_FILE'\n(.*?)\nEND_OF_FILE", script, re.S))
 
 
-def blame(script, buggy_compiler, bugs, explained, pool):
+def blame(script, switch, buggy_compiler, bugs, explained, pool):
     """The bugs that explain the failure. [explained] maps what the script printed to the bugs that were behind it
     before. They are tried first, because a run can have hundreds of failures of one bug."""
     with tempfile.TemporaryDirectory() as folder:
-        control = output(script, CONTROL, folder)
+        control = output(script, switch, CONTROL, folder)
         for _ in range(TRIES):
-            observed = output(script, buggy_compiler, folder)
+            observed = output(script, switch, buggy_compiler, folder)
             if observed != control:
                 break
         else:
@@ -53,7 +54,7 @@ def blame(script, buggy_compiler, bugs, explained, pool):
         happened = re.sub(r"\d+", "N", happened)[:120]
         likely = [bug for bug in bugs if bug in explained[happened]]
         for candidates in (likely, bugs):
-            results = dict(zip(candidates, pool.map(lambda bug: output(script, bug, folder), candidates)))
+            results = dict(zip(candidates, pool.map(lambda bug: output(script, switch, bug, folder), candidates)))
             same = [bug for bug, result in results.items() if result == observed]
             differ = [bug for bug, result in results.items() if result not in (control, None)]
             if same or (differ and candidates is bugs):
