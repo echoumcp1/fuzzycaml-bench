@@ -1,0 +1,13 @@
+diff --git a/lambda/simplif.ml b/lambda/simplif.ml
+index 085ec32..9e62d5e 100644
+--- a/lambda/simplif.ml
++++ b/lambda/simplif.ml
+@@ -789,7 +789,7 @@ let split_default_wrapper ~id:fun_id ~kind ~params ~return ~body ~attr ~loc =
+   in
+   try
+     let body, inner = aux [] body in
+-    let attr = default_stub_attribute in
++    let attr = { attr with stub = true } in
+     [{ id = fun_id;
+        def = lfunction' ~kind ~params ~return ~body ~attr ~loc };
+      inner]

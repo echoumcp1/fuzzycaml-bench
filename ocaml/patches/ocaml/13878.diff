@@ -1,0 +1,86 @@
+diff --git a/asmcomp/cmm_helpers.ml b/asmcomp/cmm_helpers.ml
+index efabb2d..70d8076 100644
+--- a/asmcomp/cmm_helpers.ml
++++ b/asmcomp/cmm_helpers.ml
+@@ -24,7 +24,8 @@ open Arch
+ 
+ let bind name arg fn =
+   match arg with
+-    Cvar _ | Cconst_int _ | Cconst_natint _ | Cconst_symbol _ -> fn arg
++    Cvar _ | Cvar_mut _
++  | Cconst_int _ | Cconst_natint _ | Cconst_symbol _ -> fn arg
+   | _ -> let id = V.create_local name in Clet(VP.create id, arg, fn (Cvar id))
+ 
+ let bind_load name arg fn =
+@@ -32,6 +33,11 @@ let bind_load name arg fn =
+   | Cop(Cload _, [Cvar _], _) -> fn arg
+   | _ -> bind name arg fn
+ 
++let bind_nonvar name arg fn =
++  match arg with
++    Cconst_int _ | Cconst_natint _ | Cconst_symbol _ -> fn arg
++  | _ -> let id = V.create_local name in Clet(VP.create id, arg, fn (Cvar id))
++
+ let caml_black = Nativeint.shift_left (Nativeint.of_int 3) 8
+     (* cf. runtime/caml/gc.h *)
+ 
+diff --git a/asmcomp/cmm_helpers.mli b/asmcomp/cmm_helpers.mli
+index 7fb9ad9..61031bd 100644
+--- a/asmcomp/cmm_helpers.mli
++++ b/asmcomp/cmm_helpers.mli
+@@ -24,6 +24,10 @@ val bind :
+ val bind_load :
+   string -> expression -> (expression -> expression) -> expression
+ 
++(** Same as [bind], but does not treat variables as simple *)
++val bind_nonvar :
++  string -> expression -> (expression -> expression) -> expression
++
+ (** Headers *)
+ 
+ (** A null header with GC bits set to black *)
+diff --git a/asmcomp/cmmgen.ml b/asmcomp/cmmgen.ml
+index cb4be03..98b3437 100644
+--- a/asmcomp/cmmgen.ml
++++ b/asmcomp/cmmgen.ml
+@@ -699,7 +699,7 @@ let rec transl env e =
+       return_unit dbg
+         (Clet_mut
+            (id, typ_int, transl env low,
+-            bind "bound" (transl env high) (fun high ->
++            bind_nonvar "bound" (transl env high) (fun high ->
+               ccatch
+                 (raise_num, [],
+                  Cifthenelse
+diff --git a/asmcomp/selectgen.ml b/asmcomp/selectgen.ml
+index 1e6c28a..3985d77 100644
+--- a/asmcomp/selectgen.ml
++++ b/asmcomp/selectgen.ml
+@@ -317,7 +317,7 @@ method is_simple_expr = function
+   | Cconst_natint _ -> true
+   | Cconst_float _ -> true
+   | Cconst_symbol _ -> true
+-  | Cvar _ -> true
++  | Cvar _ | Cvar_mut _ -> true
+   | Creturn_addr -> true
+   | Ctuple el -> List.for_all self#is_simple_expr el
+   | Clet(_id, arg, body) | Clet_mut(_id, _, arg, body) ->
+@@ -338,7 +338,7 @@ method is_simple_expr = function
+           List.for_all self#is_simple_expr args
+       end
+   | Cassign _ | Cifthenelse _ | Cswitch _ | Ccatch _ | Cexit _
+-  | Ctrywith _ | Cvar_mut _ -> false
++  | Ctrywith _ -> false
+ 
+ (* Analyses the effects and coeffects of an expression.  This is used across
+    a whole list of expressions with a view to determining which expressions
+@@ -356,8 +356,7 @@ method effects_of exp =
+   let module EC = Effect_and_coeffect in
+   match exp with
+   | Cconst_int _ | Cconst_natint _ | Cconst_float _ | Cconst_symbol _
+-  | Cvar _ | Creturn_addr -> EC.none
+-  | Cvar_mut _ -> EC.coeffect_only Coeffect.Read_mutable
++  | Cvar _ | Cvar_mut _ | Creturn_addr -> EC.none
+   | Ctuple el -> EC.join_list_map el self#effects_of
+   | Clet (_id, arg, body) | Clet_mut (_id, _, arg, body) ->
+     EC.join (self#effects_of arg) (self#effects_of body)

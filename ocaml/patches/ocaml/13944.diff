@@ -1,0 +1,22 @@
+diff --git a/typing/typeopt.ml b/typing/typeopt.ml
+index 7751583..cf1c579 100644
+--- a/typing/typeopt.ml
++++ b/typing/typeopt.ml
+@@ -30,10 +30,14 @@ let scrape_ty env ty =
+           begin match Env.find_type p env with
+           | {type_kind = ( Type_variant (_, Variant_unboxed)
+           | Type_record (_, Record_unboxed _) ); _} ->
+-            Typedecl_unboxed.get_unboxed_type_representation env ty
+-            |> Option.map Ctype.maybe_instance_poly
++            begin match
++              Typedecl_unboxed.get_unboxed_type_representation env ty
++            with
++            | None -> Some ty
++            | Some ty2 -> Some (Ctype.maybe_instance_poly ty2)
++            end
+           | _ -> Some ty
+-          | exception Not_found -> None
++          | exception Not_found -> Some ty
+           end
+       | _ ->
+           Some ty

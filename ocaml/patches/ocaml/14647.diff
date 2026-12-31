@@ -1,0 +1,35 @@
+diff --git a/bytecomp/bytegen.ml b/bytecomp/bytegen.ml
+index 8170a18..9f2b80f 100644
+--- a/bytecomp/bytegen.ml
++++ b/bytecomp/bytegen.ml
+@@ -764,8 +764,8 @@ let rec comp_expr stack_info env exp sz cont =
+   | Lprim(Preperform, args, _) ->
+       let nargs = List.length args - 1 in
+       assert (nargs = 1);
+-      (* Reperformterm resets the stack before pushing 3 words *)
+-      check_stack stack_info 3;
++      (* Reperformterm pushes at most 1 word *)
++      check_stack stack_info (sz + 1);
+       if is_tailcall cont then
+         comp_args stack_info env args sz
+           (Kreperformterm(sz + nargs) :: discard_dead_code cont)
+diff --git a/runtime/interp.c b/runtime/interp.c
+index a9abb59..2be2e12 100644
+--- a/runtime/interp.c
++++ b/runtime/interp.c
+@@ -1382,15 +1382,8 @@ do_resume: {
+       sp[1] = Val_long(extra_args);
+ 
+       if (parent == NULL) {
+-        /* Save cont across the allocation in caml_make_unhandled_effect_exn */
+-        sp -= 1;
+-        sp[0] = cont;
+         Setup_for_c_call;
+         resume_arg = caml_make_unhandled_effect_exn(eff);
+-        Restore_after_c_call;
+-        cont = sp[0];
+-        sp += 1;
+-        Setup_for_c_call;
+         accu = caml_continuation_use(cont);
+         Restore_after_c_call;
+         resume_fn = raise_unhandled_effect;

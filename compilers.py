@@ -1,8 +1,10 @@
 """Builds the compilers of the benchmark.
 
-  compilers.py setup              get OxCaml, apply patches/fixes.patch, build and install it in work/install
+  compilers.py setup              get the compiler, apply patches/fixes.patch, build and install it in work/
   compilers.py build              build the control compiler, one compiler for each bug, and one for each group
   compilers.py build NAME...      build only these bugs or groups
+
+`--compiler ocaml` does this for OCaml in place of OxCaml.
 """
 import argparse
 import os
@@ -10,81 +12,120 @@ import re
 import shutil
 import subprocess
 
-from settings import BUGS, COMPILERS, CONTROL, GROUPS, INSTALL, OXCAML, OXCAML_COMMIT, ROOT, SOURCE, bugs_in, environment
-
-CONFIGURE = [
-    "--enable-middle-end=flambda2", "--enable-runtime5", "--enable-stack-checks", "--enable-poll-insertion",
-    "--enable-multidomain", "--disable-warn-error",
-]
+from settings import CONTROL, TARGETS, add_target_option, environment
 
 
-def architecture():
-    """The value of ARCH in Makefile.config. Without it, dune builds a compiler for amd64."""
-    return re.search(r"^ARCH=(\w+)", (SOURCE / "Makefile.config").read_text(), re.M)[1]
-
-
-def run(*command, **options):
+def run(build, *command, **options):
     env = {**environment(), **options.pop("env", {})}
-    del env["OCAMLLIB"]
-    return subprocess.run([str(word) for word in command], cwd=SOURCE, env=env, **options)
+    return subprocess.run([str(word) for word in command], cwd=build.source, env=env, **options)
 
 
-def setup():
-    if SOURCE.exists():
-        raise SystemExit(f"{SOURCE} exists already")
-    SOURCE.mkdir(parents=True)
-    run("git", "init", "-q", check=True)
-    run("git", "fetch", "-q", "--depth", "1", OXCAML, OXCAML_COMMIT, check=True)
-    run("git", "checkout", "-q", "FETCH_HEAD", check=True)
+def setup(target, build):
+    if build.source.exists():
+        raise SystemExit(f"{build.source} exists already")
+    build.source.mkdir(parents=True)
+    run(build, "git", "init", "-q", check=True)
+    run(build, "git", "fetch", "-q", "--depth", "1", target.url, target.commit, check=True)
+    run(build, "git", "checkout", "-q", "FETCH_HEAD", check=True)
     # The index holds the control sources, so that `git checkout -- .` removes a bug again.
-    run("git", "apply", "--index", ROOT / "patches/fixes.patch", check=True)
-    dune = shutil.which("dune") or exit("dune is not in PATH")
-    run("autoconf", check=True)
-    run("./configure", *CONFIGURE, f"--prefix={INSTALL}", f"--with-dune={dune}", check=True)
-    run("make", f"-j{os.cpu_count()}", check=True)
-    run("make", "install", check=True)
+    run(build, "git", "apply", "--index", target.folder / "patches/fixes.patch", check=True)
+    options = [*build.configure, f"--prefix={build.install}"]
+    if target.name == "oxcaml":
+        options.append(f"--with-dune={shutil.which('dune') or exit('dune is not in PATH')}")
+        run(build, "autoconf", check=True)
+    run(build, "./configure", *options, check=True)
+    if target.name == "ocaml":
+        # Bugs put back together can leave code unused, and OCaml's Makefile treats that warning as an error.
+        flags = build.source / "Makefile.build_config"
+        flags.write_text(flags.read_text().replace("-warn-error +a", ""))
+    run(build, "make", f"-j{os.cpu_count()}", check=True)
+    run(build, "make", "install", check=True)
     # A second copy of the installation, of several gigabytes.
-    shutil.rmtree(SOURCE / "_install")
+    shutil.rmtree(build.source / "_install", ignore_errors=True)
+
+
+def oxcaml_files(build):
+    """Builds ocamlopt. Returns (what went wrong, the path of the new compiler)."""
+    # Without ARCH, dune builds a compiler for amd64.
+    architecture = re.search(r"^ARCH=(\w+)", (build.source / "Makefile.config").read_text(), re.M)[1]
+    built = run(build, "dune", "build", "--root", ".", "./boot_ocamlopt.exe", env=dict(ARCH=architecture), capture_output=True, text=True)
+    return (built.stderr[-2000:], None) if built.returncode else (None, build.source / "_build/default/boot_ocamlopt.exe")
+
+
+def make(build, *targets):
+    # The control compiler compiles the buggy one, so that no bug changes the compiler itself.
+    control = f"{build.install}/bin/ocamlopt.opt -nostdlib -I ./stdlib -I otherlibs/dynlink"
+    return run(build, "make", f"-j{os.cpu_count()}", f"CAMLOPT={control}", *targets, capture_output=True, text=True)
+
+
+def ocaml_files(build):
+    """Builds ocamlc, ocamlopt and the runtime, if the bug changes them. Returns (what went wrong, the new files)."""
+    runtime = run(build, "git", "diff", "--", "runtime", capture_output=True, check=True).stdout
+    # A compiler with a bug in its own runtime would fail for programs that do not show the bug.
+    run(build, "git", "checkout", "-q", "--", "runtime", check=True)
+    files = []
+    if run(build, "git", "diff", "--quiet").returncode:
+        built = make(build, "ocamlc.opt", "ocamlopt.opt")
+        if built.returncode:
+            return built.stderr[-2000:], None
+        files += [build.source / "ocamlc.opt", build.source / "ocamlopt.opt"]
+    if runtime:
+        run(build, "git", "apply", "-", input=runtime, check=True)
+        built = make(build, "runtime-all", "runtime-allopt")
+        if built.returncode:
+            return built.stderr[-2000:], None
+        files += [path for pattern in ("lib*run*.a", "ocamlrun", "ocamlrund") for path in (build.source / "runtime").glob(pattern)]
+    return None, files
 
 
 def changed_files(patch):
     return re.findall(r"^\+\+\+ b/(\S+)|^--- a/(\S+)", patch.read_text(), re.M)
 
 
-def build(name, bugs):
+def build_one(target, build, name, bugs):
     """Builds the control sources with [bugs] put back. Returns what went wrong, or None."""
-    patches = [ROOT / f"patches/{bug}.diff" for bug in bugs]
+    patches = [target.folder / f"patches/{bug}.diff" for bug in bugs]
     touched = sorted({path for patch in patches for paths in changed_files(patch) for path in paths if path})
+    result = build.compilers / name
     try:
         for patch in patches:
             # Two bugs of a group can change neighbouring lines, which `git apply` refuses.
-            applied = run("patch", "-p1", "-F3", "-s", "-f", "--no-backup-if-mismatch", "-r", "-", "-i", patch, capture_output=True)
+            applied = run(build, "patch", "-p1", "-F3", "-s", "-f", "--no-backup-if-mismatch", "-r", "-", "-i", patch, capture_output=True)
             if applied.returncode:
                 return f"{patch.name} does not apply"
-        built = run("dune", "build", "--root", ".", "./boot_ocamlopt.exe", env=dict(ARCH=architecture()), capture_output=True, text=True)
-        if built.returncode:
-            return built.stderr[-2000:]
-        (COMPILERS / name).parent.mkdir(parents=True, exist_ok=True)
-        (COMPILERS / name).unlink(missing_ok=True)
-        shutil.copy(SOURCE / "_build/default/boot_ocamlopt.exe", COMPILERS / name)
+        problem, files = (oxcaml_files if target.name == "oxcaml" else ocaml_files)(build)
+        if problem:
+            return problem
+        result.parent.mkdir(parents=True, exist_ok=True)
+        if result.is_dir():
+            shutil.rmtree(result)
+        result.unlink(missing_ok=True)
+        if isinstance(files, list):
+            result.mkdir()
+            for file in files:
+                shutil.copy(file, result)
+        else:
+            shutil.copy(files, result)
     finally:
-        run("git", "checkout", "-q", "--", ".", check=True)
+        run(build, "git", "checkout", "-q", "--", ".", check=True)
         if touched:
-            run("git", "clean", "-fq", "--", *touched, check=True)
+            run(build, "git", "clean", "-fq", "--", *touched, check=True)
 
 
-def build_all(names):
-    bugs = [bug["id"] for bug in BUGS]
-    unknown = set(names) - {CONTROL, *bugs, *GROUPS}
+def build_all(target, names):
+    bugs = [bug["id"] for bug in target.bugs]
+    unknown = set(names) - {CONTROL, *bugs, *target.groups}
     if unknown:
         raise SystemExit(f"unknown: {', '.join(sorted(unknown))}")
-    if run("git", "diff", "--quiet").returncode:
-        raise SystemExit(f"{SOURCE} has changes that are not from patches/fixes.patch")
     failed = []
-    for name in names or [CONTROL, *bugs, *GROUPS]:
-        problem = build(name, [] if name == CONTROL else bugs_in(name) if name in GROUPS else [name])
-        print(name, problem or "built", flush=True)
-        failed += [name] if problem else []
+    for build in target.builds:
+        if run(build, "git", "diff", "--quiet").returncode:
+            raise SystemExit(f"{build.source} has changes that are not from patches/fixes.patch")
+        for name in names or [CONTROL, *bugs, *target.groups]:
+            put_back = [] if name == CONTROL else target.bugs_in(name) if name in target.groups else [name]
+            problem = build_one(target, build, name, put_back)
+            print(f"{build.switch} {name}:", problem or "built", flush=True)
+            failed += [name] if problem else []
     if failed:
         raise SystemExit(f"failed: {', '.join(failed)}")
 
@@ -93,8 +134,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["setup", "build"])
     parser.add_argument("names", nargs="*")
-    arguments = parser.parse_args()
+    add_target_option(parser)
+    arguments = parser.parse_intermixed_args()
+    target = TARGETS[arguments.compiler]
     if arguments.command == "setup":
-        setup()
+        for build in target.builds:
+            setup(target, build)
     else:
-        build_all(arguments.names)
+        build_all(target, arguments.names)

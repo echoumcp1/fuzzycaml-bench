@@ -1,0 +1,65 @@
+diff --git a/lambda/lambda.ml b/lambda/lambda.ml
+index e585655..b13c758 100644
+--- a/lambda/lambda.ml
++++ b/lambda/lambda.ml
+@@ -709,6 +709,12 @@ let next_raise_count () =
+   incr raise_count ;
+   !raise_count
+ 
++let negative_raise_count = ref 0
++
++let next_negative_raise_count () =
++  decr negative_raise_count ;
++  !negative_raise_count
++
+ let reset_raise_count () =
+   raise_count := 0
+ 
+diff --git a/lambda/lambda.mli b/lambda/lambda.mli
+index 155a2ac..e1771f8 100644
+--- a/lambda/lambda.mli
++++ b/lambda/lambda.mli
+@@ -543,6 +543,8 @@ val make_atomic_loc : loc:scoped_location -> lambda -> lambda -> lambda
+ (* Get a new static failure ident *)
+ val next_raise_count : unit -> int
+ 
++val next_negative_raise_count : unit -> int
++
+ val reset_raise_count : unit -> unit
+ 
+ val staticfail : lambda (* Anticipated static failure *)
+diff --git a/lambda/simplif.ml b/lambda/simplif.ml
+index 085ec32..f0b7d17 100644
+--- a/lambda/simplif.ml
++++ b/lambda/simplif.ml
+@@ -307,15 +307,12 @@ let simplify_exits lam =
+       Hashtbl.add subst i ([],simplif ~try_depth l2) ;
+       simplif ~try_depth l1
+   | Lstaticcatch (l1,(i,xs),l2) ->
+-      let {count; max_depth} = get_exit i in
++      let {count; _} = get_exit i in
+       if count = 0 then
+         (* Discard staticcatch: not matching exit *)
+         simplif ~try_depth l1
+       else if
+-      count = 1 && max_depth <= try_depth then begin
+-        (* Inline handler if there is a single occurrence and it is not
+-           nested within an inner try..with *)
+-        assert(max_depth = try_depth);
++      count = 1 && i >= 0 then begin
+         Hashtbl.add subst i (xs,simplif ~try_depth l2);
+         simplif ~try_depth l1
+       end else
+diff --git a/lambda/translcore.ml b/lambda/translcore.ml
+index 0ca3867..0c26e64 100644
+--- a/lambda/translcore.ml
++++ b/lambda/translcore.ml
+@@ -1168,7 +1168,7 @@ and transl_match ~scopes e arg pat_expr_list partial =
+   *)
+   let static_catch scrutinees val_ids handler =
+     let id = Typecore.name_pattern "exn" (List.map fst exn_cases) in
+-    let static_exception_id = next_raise_count () in
++    let static_exception_id = next_negative_raise_count () in
+     Lstaticcatch
+       (Ltrywith (Lstaticraise (static_exception_id, scrutinees), id,
+                  Matching.for_trywith ~scopes e.exp_loc (Lvar id) exn_cases),

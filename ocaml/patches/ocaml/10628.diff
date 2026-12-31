@@ -1,0 +1,24 @@
+diff --git a/asmcomp/amd64/reload.ml b/asmcomp/amd64/reload.ml
+index 3a60721..f34492c 100644
+--- a/asmcomp/amd64/reload.ml
++++ b/asmcomp/amd64/reload.ml
+@@ -41,7 +41,6 @@ open Mach
+      Iintop(others)             R       R       S
+                             or  S       S       R
+      Iintop_imm(Iadd, n)/lea    R       R
+-     Iintop_imm(Imul, n)        R       R
+      Iintop_imm(Icomp, n)       R       S
+      Iintop_imm(others)         S       S
+      Inegf...Idivf              R       R       S
+@@ -84,11 +83,6 @@ method! reload_operation op arg res =
+       (* This add will be turned into a lea; args and results must be
+          in registers *)
+       super#reload_operation op arg res
+-  | Iintop_imm(Imul, _) ->
+-      (* The result (= the argument) must be a register (#10626) *)
+-      if stackp arg.(0)
+-      then (let r = self#makereg arg.(0) in ([|r|], [|r|]))
+-      else (arg, res)
+   | Iintop_imm(Icomp _, _) ->
+       (* The result must be in a register (PR#11803) *)
+       (arg, self#makeregs res)

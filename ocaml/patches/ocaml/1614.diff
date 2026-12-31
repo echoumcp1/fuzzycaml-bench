@@ -1,0 +1,32 @@
+diff --git a/middle_end/flambda/inlining_transforms.ml b/middle_end/flambda/inlining_transforms.ml
+index 11c3a0f..b078b6f 100644
+--- a/middle_end/flambda/inlining_transforms.ml
++++ b/middle_end/flambda/inlining_transforms.ml
+@@ -215,7 +215,12 @@ let empty_state =
+ (* Add let bindings for the free vars in the set_of_closures and
+    add them to [old_outside_to_new_outside] *)
+ let bind_free_vars ~lhs_of_application ~closure_id_being_applied
+-      ~state ~free_vars =
++      ~state ~free_vars ~(function_body : A.function_body) =
++  let free_vars =
++    Variable.Map.filter
++      (fun var _ -> Variable.Set.mem var function_body.free_variables)
++      free_vars
++  in
+   Variable.Map.fold
+     (fun free_var (spec : Flambda.specialised_to) state ->
+        let var_clos = new_var Internal_variable_names.from_closure in
+@@ -600,8 +605,11 @@ let inline_by_copying_function_declaration
+     ~(simplify : Inlining_decision_intf.simplify) =
+   let state = empty_state in
+   let state =
+-    bind_free_vars ~lhs_of_application ~closure_id_being_applied
+-      ~state ~free_vars
++    match function_decl.function_body with
++    | None -> state
++    | Some function_body ->
++      bind_free_vars ~lhs_of_application ~closure_id_being_applied
++        ~state ~free_vars ~function_body
+   in
+   let params = function_decl.params in
+   let state =

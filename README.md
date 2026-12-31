@@ -4,9 +4,11 @@ This benchmark measures how many real compiler bugs [FuzzyCaml](https://github.c
 
 ## The bugs
 
-This benchmark consists of 104 real bugs in OxCaml and OCaml.
+This benchmark consists of real bugs that were fixed in OxCaml and OCaml. `oxcaml/` has 104 bugs to put back into OxCaml, and `ocaml/` has 57 bugs to put back into OCaml. The ID of a bug names the PR that fixed it, or the commit if there is no PR.
 
-`bugs.json` has a short summary of the fix, the fix PR, the bug, and the flags of each bug. `patches/<ID>.diff` backports the bug, and `reproducers/<ID>.ml` reproduces it. There are four groups. FuzzyCaml runs against one compiler per group, which has all the bugs of that group:
+In each folder, `bugs.json` has a short summary of the fix, the fix PR, the bug, and the flags of each bug. `patches/<ID>.diff` backports the bug, and `reproducers/<ID>.ml` reproduces it. FuzzyCaml runs against one compiler per group, which has all the bugs of that group.
+
+OxCaml has four groups:
 
 | group | bugs | |
 |---|---|---|
@@ -15,7 +17,15 @@ This benchmark consists of 104 real bugs in OxCaml and OCaml.
 | `frequent` | 5 | FuzzyCaml finds them within seconds |
 | `match-in-match` | 5 | bugs of `-flambda2-match-in-match` |
 
-The control compiler has none of them. `patches/fixes.patch` also fixes bugs that were still open as of commit `a0f4c610`.
+OCaml has three groups:
+
+| group | bugs | |
+|---|---|---|
+| `newer` | 38 | fixed in 2021 or later |
+| `older` | 16 | fixed before 2021 |
+| `frequent` | 3 | FuzzyCaml finds them within seconds |
+
+The control compiler has none of the bugs. `patches/fixes.patch` also fixes bugs that were still open as of the commit in `settings.py`.
 
 ## Setup
 
@@ -26,6 +36,8 @@ python3 compilers.py setup   # downloads OxCaml, builds and installs it in work/
 python3 compilers.py build   # one compiler for each bug and each group
 python3 check.py             # each bug must show in its reproducer
 ```
+
+Add `--compiler ocaml` to these commands for the OCaml bugs. They build OCaml twice, without and with flambda.
 
 Set `FUZZYCAML_BENCH_WORK` to use another folder than `work/`.
 
@@ -39,6 +51,8 @@ python3 bench.py compare --old results/old.json --new results/new.json
 `run` does five runs with different seeds. `--runs N` does N of them and `--parallel N` does N in parallel. Each run fuzzes the compiler of the group with three workers, until each worker has used 1600 seconds of CPU time.
 
 One run uses ~5 cores, so `--parallel` should be at most a fifth of the number of cores.
+
+Add `--compiler ocaml` to `run` for a group of OCaml bugs. FuzzyCaml then tests the builds without and with flambda in the same run.
 
 `--mode props` runs FuzzyCaml with `--props`, which also compares with an upstream OCaml. Give the `bin` folder of an OCaml installation with `--plain-ocaml`.
 

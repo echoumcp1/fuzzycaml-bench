@@ -1,0 +1,31 @@
+diff --git a/lambda/translcore.ml b/lambda/translcore.ml
+index 0ca3867..de81324 100644
+--- a/lambda/translcore.ml
++++ b/lambda/translcore.ml
+@@ -684,11 +684,6 @@ and transl_apply ~scopes
+         in
+         (* Evaluate the function, applied to the arguments in [args] *)
+         let handle = protect "func" lam in
+-        (* Evaluate the arguments whose applications was delayed;
+-           if we already passed here this is a no-op. *)
+-        let args' =
+-          List.map (fun (arg, opt) -> protect "arg" arg, opt) args'
+-        in
+         (* Evaluate the remaining arguments;
+            if we already passed here this is a no-op. *)
+         let l =
+@@ -709,11 +704,9 @@ and transl_apply ~scopes
+                         ~return:Pgenval ~body
+                         ~attr:default_stub_attribute ~loc
+         in
+-        (* Wrap "protected" definitions, starting from the left,
+-           so that evaluation is right-to-left. *)
+-        List.fold_right
+-          (fun (id, lam) body -> Llet(Strict, Pgenval, id, lam, body))
+-          !defs body
++        List.fold_left
++          (fun body (id, lam) -> Llet(Strict, Pgenval, id, lam, body))
++          body !defs
+     | (Arg arg, optional) :: l ->
+         build_apply lam ((arg, optional) :: args) l
+     | [] ->

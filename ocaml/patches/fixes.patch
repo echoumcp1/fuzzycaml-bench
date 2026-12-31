@@ -1,0 +1,175 @@
+diff --git a/asmcomp/reloadgen.ml b/asmcomp/reloadgen.ml
+index 3aeb551..39d6062 100644
+--- a/asmcomp/reloadgen.ml
++++ b/asmcomp/reloadgen.ml
+@@ -75,7 +75,18 @@ method reload_operation op arg res =
+       assert (arg.(0).stamp = res.(0).stamp);
+       (arg, res)
+   | _ ->
+-      (self#makeregs arg, self#makeregs res)
++      (* In case the registers are constrained to be equal,
++         make sure to preserve this property *)
++      let reg_to_newreg = ref Map.empty in
++      let refresh reg =
++        match Map.find_opt reg !reg_to_newreg with
++        | None ->
++            let newreg = self#makereg reg in
++            reg_to_newreg := Map.add reg newreg !reg_to_newreg;
++            newreg
++        | Some newreg -> newreg
++      in
++      (Array.map refresh arg, Array.map refresh res)
+ 
+ method reload_test _tst args =
+   self#makeregs args
+diff --git a/asmcomp/selectgen.ml b/asmcomp/selectgen.ml
+index 96fa5b5..1e6c28a 100644
+--- a/asmcomp/selectgen.ml
++++ b/asmcomp/selectgen.ml
+@@ -129,7 +129,7 @@ let size_expr (env:environment) exp =
+         List.fold_right (fun e sz -> size localenv e + sz) el 0
+     | Cop(op, _, _) ->
+         size_machtype(oper_result_type op)
+-    | Clet(id, arg, body) ->
++    | Clet(id, arg, body) | Clet_mut(id, _, arg, body) ->
+         size (V.Map.add (VP.var id) (size localenv arg) localenv) body
+     | Csequence(_e1, e2) ->
+         size localenv e2
+diff --git a/bytecomp/emitcode.ml b/bytecomp/emitcode.ml
+index da1f505..2d13c80 100644
+--- a/bytecomp/emitcode.ml
++++ b/bytecomp/emitcode.ml
+@@ -381,6 +381,12 @@ let remerge_events ev1 = function
+     Kevent (Bytegen.merge_events ev1 ev2) :: c
+   | c -> Kevent ev1 :: c
+ 
++(* Local patch: [Bytegen.merge_infos] cannot merge two events that both carry
++   function or return information. *)
++let can_remerge_events ev1 = function
++  | Kevent ev2 :: _ -> ev1.ev_info = Event_other || ev2.ev_info = Event_other
++  | _ -> true
++
+ let rec emit = function
+     [] -> ()
+   (* Peephole optimizations *)
+@@ -460,11 +466,13 @@ let rec emit = function
+       end;
+       emit c
+   | Kpush :: (Kevent ({ev_kind = Event_before} as ev)) ::
+-    (Kgetglobal _ as instr1) :: (Kgetfield _ as instr2) :: c ->
++    (Kgetglobal _ as instr1) :: (Kgetfield _ as instr2) :: c
++      when can_remerge_events ev c ->
+       emit (Kpush :: instr1 :: instr2 :: remerge_events ev c)
+   | Kpush :: (Kevent ({ev_kind = Event_before} as ev)) ::
+     (Kacc _ | Kenvacc _ | Koffsetclosure _ | Kgetglobal _ | Kconst _ as instr)::
+-    c ->
++    c
++      when can_remerge_events ev c ->
+       emit (Kpush :: instr :: remerge_events ev c)
+   | Kgetglobal id :: Kgetfield (n, ptr) :: c ->
+       record_immediate_hint ptr;
+diff --git a/lambda/matching.ml b/lambda/matching.ml
+index 2ef6bc1..74dec0f 100644
+--- a/lambda/matching.ml
++++ b/lambda/matching.ml
+@@ -409,15 +409,17 @@ type matrix = pattern list list
+ 
+ let add_omega_column pss = List.map (fun ps -> Patterns.omega :: ps) pss
+ 
+-let rec rev_split_at n ps =
+-  if n <= 0 then
+-    ([], ps)
+-  else
+-    match ps with
+-    | p :: rem ->
+-        let left, right = rev_split_at (n - 1) rem in
+-        (p :: left, right)
+-    | _ -> assert false
++let rev_split_at n ps =
++  let rec aux acc n ps =
++    if n <= 0 then
++      (acc, ps)
++    else
++      match ps with
++      | p :: rem ->
++        aux (p :: acc) (n - 1) rem
++      | _ -> assert false
++  in
++  aux [] n ps
+ 
+ exception NoMatch
+ 
+@@ -2638,7 +2640,8 @@ let make_test_sequence loc fail tst lt_tst arg const_lambda_list =
+       | Some fail -> do_tests_fail loc fail tst arg const_lambda_list
+   and split_sequence const_lambda_list =
+     let list1, list2 =
+-      rev_split_at (List.length const_lambda_list / 2) const_lambda_list
++      Misc.Stdlib.List.split_at (List.length const_lambda_list / 2)
++        const_lambda_list
+     in
+     Lifthenelse
+       ( Lprim (lt_tst, [ arg; lambda_of_const (fst (List.hd list2)) ], loc),
+diff --git a/middle_end/flambda/un_anf.ml b/middle_end/flambda/un_anf.ml
+index 4b8fdc0..39a247a 100644
+--- a/middle_end/flambda/un_anf.ml
++++ b/middle_end/flambda/un_anf.ml
+@@ -345,6 +345,10 @@ let let_bound_vars_that_can_be_moved var_info (clam : Clambda.ulambda) =
+     | Uprim (prim, args, dbg) ->
+       ignore_primitive prim;
+       examine_argument_list args;
++      List.iter (fun (arg : Clambda.ulambda) ->
++        match arg with
++        | Uvar _ | Uconst _ -> ()
++        | _ -> let_stack := []; loop arg; let_stack := []) args;
+       ignore_debuginfo dbg
+     | Uswitch (cond, { us_index_consts; us_actions_consts;
+           us_index_blocks; us_actions_blocks }, dbg) ->
+diff --git a/runtime/domain.c b/runtime/domain.c
+index 05ba801..5107a10 100644
+--- a/runtime/domain.c
++++ b/runtime/domain.c
+@@ -2041,8 +2041,6 @@ void caml_reset_young_limit(caml_domain_state * dom_st)
+           dom_st->young_trigger : dom_st->memprof_young_trigger;
+   CAMLassert ((uintnat)dom_st->young_ptr >=
+               (uintnat)dom_st->memprof_young_trigger);
+-  CAMLassert ((uintnat)dom_st->young_ptr >=
+-              (uintnat)dom_st->young_trigger);
+   /* An interrupt might have been queued in the meanwhile; this
+      achieves the proper synchronisation. */
+   atomic_exchange(&dom_st->young_limit, (uintnat)trigger);
+diff --git a/stdlib/effect.ml b/stdlib/effect.ml
+index cf4f96f..be2532f 100644
+--- a/stdlib/effect.ml
++++ b/stdlib/effect.ml
+@@ -116,7 +116,7 @@ module Shallow = struct
+       | M.Initial_setup__ -> raise_notrace (E k)
+       | _ -> error ()
+     in
+-    let s = alloc_stack error error effc in
++    let s = alloc_stack error raise effc in
+     match runstack s f' () with
+     | exception E k -> k
+     | _ -> error ()
+diff --git a/typing/value_rec_check.ml b/typing/value_rec_check.ml
+index 704b10e..fb272d8 100644
+--- a/typing/value_rec_check.ml
++++ b/typing/value_rec_check.ml
+@@ -584,12 +584,14 @@ let rec expression : Typedtree.expression -> term_judg =
+       (fun mode ->
+         let pat_envs, pat_modes =
+           List.split (List.map (fun c -> case c mode) cases) in
+-        let env_e = expression e (List.fold_left Mode.join Ignore pat_modes) in
+         let eff_envs, eff_modes =
+           List.split (List.map (fun c -> case c mode) eff_cases) in
+-        let eff_e = expression e (List.fold_left Mode.join Ignore eff_modes) in
+-        Env.join_list
+-          ((Env.join_list (env_e :: pat_envs)) :: (eff_e :: eff_envs)))
++        (* Check [e] only once: with two calls, the time is exponential in the
++           depth of nested matches. *)
++        let env_e =
++          expression e (List.fold_left Mode.join Ignore (pat_modes @ eff_modes))
++        in
++        Env.join_list (env_e :: pat_envs @ eff_envs))
+     | Texp_for (_, _, low, high, _, body) ->
+       (*
+         G1 |- low: m[Dereference]

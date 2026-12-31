@@ -3,7 +3,7 @@ import re
 import signal
 import subprocess
 
-from settings import COMPILERS, INSTALL, environment
+from settings import environment
 
 ERROR = re.compile(r"rror|xception|ssert")
 
@@ -24,14 +24,14 @@ def error_line(output):
     return re.sub(r"\d+", "N", re.sub(r"\S*/", "", line))[:150]
 
 
-def compile_files(compiler, flags, files, folder):
+def compile_files(ocamlopt, flags, files, folder):
     """None if it compiles, else what happened."""
-    result = call([COMPILERS / compiler, *flags, "-w", "-a", *files], folder, 120)
+    result = call([ocamlopt, *flags, "-w", "-a", *files], folder, 120)
     if result is None:
         return "timeout", ""
     code, output = result
     return ("compiler error", error_line(output)) if code else None
 
 
-def compile_c(file, folder):
-    subprocess.run(["cc", "-I", INSTALL / "lib/ocaml", "-w", "-c", file], cwd=folder, check=True)
+def compile_c(file, library, folder):
+    subprocess.run(["cc", "-I", library, "-w", "-c", file], cwd=folder, check=True)

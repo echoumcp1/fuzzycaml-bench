@@ -1,0 +1,21 @@
+diff --git a/middle_end/closure/closure.ml b/middle_end/closure/closure.ml
+index 0d2f709..6ad05f9 100644
+--- a/middle_end/closure/closure.ml
++++ b/middle_end/closure/closure.ml
+@@ -729,14 +729,14 @@ let is_erasable = function
+   | Uclosure _ -> true
+   | u -> is_pure u
+ 
+-let bind_params { backend; mutable_vars; _ } loc fdesc params args funct body =
++let bind_params { backend; _ } loc fdesc params args funct body =
+   let fpc = fdesc.fun_float_const_prop in
+   let rec aux subst pl al body =
+     match (pl, al) with
+       ([], []) -> substitute (Debuginfo.from_location loc) (backend, fpc)
+                     subst (Some Int.Map.empty) body
+     | (p1 :: pl, a1 :: al) ->
+-        if is_substituable ~mutable_vars a1 then
++        if is_substituable ~mutable_vars:V.Set.empty a1 then
+           aux (V.Map.add (VP.var p1) a1 subst) pl al body
+         else begin
+           let p1' = VP.rename p1 in

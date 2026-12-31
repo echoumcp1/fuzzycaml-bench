@@ -1,0 +1,13 @@
+diff --git a/lambda/translcore.ml b/lambda/translcore.ml
+index 0ca3867..56220fd 100644
+--- a/lambda/translcore.ml
++++ b/lambda/translcore.ml
+@@ -531,7 +531,7 @@ and transl_exp0 ~in_new_scope ~scopes e =
+       | Eager Shortcut ->
+          transl_exp ~scopes e
+       | Eager Forward ->
+-         Lprim (Pmakelazyblock Forward_tag,
++         Lprim (Pmakeblock (Obj.forward_tag, Immutable, None),
+                 [transl_exp ~scopes e],
+                 of_location ~scopes e.exp_loc)
+       | Lazy_thunk ->
