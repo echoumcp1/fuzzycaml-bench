@@ -61,7 +61,8 @@ def fuzz_until_failure(fuzzer, mode, opam, switches, seed, folder, budget):
     reader.join(10)
     (folder / "log").write_text("".join(lines))
     shutil.rmtree(scratch, ignore_errors=True)
-    return used, bool(failed_at)
+    # A failure that comes while the fuzzer is stopped at the end of the budget has no script, so it does not count.
+    return used, bool(failed_at) and used < budget
 
 
 def fuzz(fuzzer, mode, opam, switches, seed, folder, workers, budget):
