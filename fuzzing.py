@@ -9,7 +9,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from cpu import cpu_seconds
-from settings import COMPILERS, INSTALL, environment
+from settings import COMPILERS, INSTALL, SWITCH, environment
 
 FAILURES = ("backends disagree", "backend crashed", "property failed", "compiler crash: no backend compiled the program")
 COUNTS = re.compile(r"ran (\d+) programs, compiled (\d+), (\d+) timed out, (\d+) rejected")
@@ -22,20 +22,21 @@ def write_script(path, text):
     path.chmod(0o755)
 
 
-def make_switch(switch, compiler, plain_ocaml):
-    """Makes the folder [switch]: an installation in which only ocamlopt is [compiler], and an `opam` that
-    knows no other switch but [plain_ocaml], the bin folder of an upstream OCaml."""
-    (switch / "bin").mkdir(parents=True)
-    (switch / "opam").mkdir()
-    (switch / "lib").symlink_to(INSTALL / "lib")
+def make_switch(compiler, plain_ocaml):
+    """An installation in which only ocamlopt is [compiler], and an `opam` that knows no other switch but [plain_ocaml],
+    the bin folder of an upstream OCaml."""
+    shutil.rmtree(SWITCH, ignore_errors=True)
+    (SWITCH / "bin").mkdir(parents=True)
+    (SWITCH / "opam").mkdir()
+    (SWITCH / "lib").symlink_to(INSTALL / "lib")
     for tool in (INSTALL / "bin").iterdir():
         if re.fullmatch(r"ocaml|ocamlc(\..*)?|ocamlopt(\..*)?", tool.name):
             real = COMPILERS / compiler if tool.name in ("ocamlopt", "ocamlopt.opt") else tool
-            write_script(switch / "bin" / tool.name, f'OCAMLLIB="{INSTALL}/lib/ocaml" exec "{real}" "$@"\n')
+            write_script(SWITCH / "bin" / tool.name, f'OCAMLLIB="{INSTALL}/lib/ocaml" exec "{real}" "$@"\n')
         else:
-            (switch / "bin" / tool.name).symlink_to(tool)
-    switches = {"bugs": switch / "bin", **({"plain": plain_ocaml} if plain_ocaml else {})}
-    write_script(switch / "opam/opam", "\n".join([
+            (SWITCH / "bin" / tool.name).symlink_to(tool)
+    switches = {"bugs": SWITCH / "bin", **({"plain": plain_ocaml} if plain_ocaml else {})}
+    write_script(SWITCH / "opam/opam", "\n".join([
         'case "$1 $2 $3" in',
         f'  "switch list "*) printf "%s\\n" {" ".join(switches)} ;;',
         *(f'  "var --switch {name}") echo "{folder}" ;;' for name, folder in switches.items()),
@@ -52,13 +53,13 @@ def stop(process):
             pass
 
 
-def fuzz_until_failure(fuzzer, mode, switch, switches, seed, folder, budget):
+def fuzz_until_failure(fuzzer, mode, switches, seed, folder, budget):
     """One start of the fuzzer, for at most [budget] seconds of CPU time. Returns the CPU time that it used, and whether
     it found a failure."""
     folder.mkdir()
     scratch = folder / "tmp"
     scratch.mkdir()
-    env = environment(PATH=f"{switch}/opam:{os.environ['PATH']}", TMPDIR=scratch, FUZZYCAML_SEED=seed,
+    env = environment(PATH=f"{SWITCH}/opam:{os.environ['PATH']}", TMPDIR=scratch, FUZZYCAML_SEED=seed,
                       FUZZYCAML_SWITCHES=switches, FUZZYCAML_SAVE=folder)
     del env["OCAMLLIB"]
     process = subprocess.Popen([fuzzer, "--defer-shrink", f"--{mode}", "1000000"], stdout=subprocess.PIPE,
@@ -90,7 +91,7 @@ def fuzz_until_failure(fuzzer, mode, switch, switches, seed, folder, budget):
     return used, bool(failed_at)
 
 
-def fuzz(fuzzer, mode, switch, switches, seed, folder, workers, budget):
+def fuzz(fuzzer, mode, switches, seed, folder, workers, budget):
     """One run. Each worker has [budget] seconds of CPU time, and starts the fuzzer again after a failure. Returns one
     entry for each start."""
 
@@ -98,10 +99,9 @@ def fuzz(fuzzer, mode, switch, switches, seed, folder, workers, budget):
         starts, used = [], 0
         while used < budget:
             place = folder / f"seed{seed}-worker{worker}-{len(starts)}"
-            seconds, failed = fuzz_until_failure(fuzzer, mode, switch, switches,
-                                                 seed * 100_000 + worker * 10_000 + len(starts), place, budget - used)
-            # The last start can have less than a second left.
-            if seconds < min(1, budget - used) and not failed:
+            seconds, failed = fuzz_until_failure(fuzzer, mode, switches, seed * 100_000 + worker * 10_000 + len(starts),
+                                                 place, budget - used)
+            if seconds < 1 and not failed:
                 raise SystemExit(f"the fuzzer stopped at once, see {place}/log")
             # The next start must not repeat for nothing if a failure comes before the first measurement.
             used += max(seconds, 0.1)
