@@ -1,16 +1,17 @@
 """Measures how many bugs FuzzyCaml finds.
 
-  bench.py run FUZZER OUT.json --group newer --seeds 1 2 3 4 5 --mode props --plain-ocaml ~/.opam/5.5.1/bin
+  bench.py run FUZZER OUT.json --group newer --runs 16 --parallel 4 --mode props --plain-ocaml ~/.opam/5.5.1/bin
   bench.py report RESULT.json...
   bench.py compare --old RESULT.json... --new RESULT.json...
 
-FUZZER is a built fuzzycaml.exe. Each seed is one run. A comparison needs at least five runs for each version.
+FUZZER is a built fuzzycaml.exe. Each run has its own seed. A comparison needs at least five runs for each version.
 """
 import argparse
 import collections
 import hashlib
 import json
 import statistics
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -28,33 +29,44 @@ def checksum(path):
 def run(arguments):
     fuzzer, bugs = arguments.fuzzer.resolve(), bugs_in(arguments.group)
     require_compilers([CONTROL, arguments.group, *bugs])
-    logs = arguments.out.with_suffix("")
+    logs = arguments.out.resolve().with_suffix("")
     logs.mkdir(parents=True)
     if arguments.mode == "props" and not arguments.plain_ocaml:
         raise SystemExit("--mode props compares with an upstream OCaml: give its bin folder with --plain-ocaml")
-    switches = make_switch(arguments.group, arguments.mode == "props" and arguments.plain_ocaml.expanduser().resolve())
+    # Each result has its own switch, so that two versions can run at the same time.
+    switch = logs / "switch"
+    plain_ocaml = arguments.mode == "props" and arguments.plain_ocaml.expanduser().resolve()
+    switches = make_switch(switch, arguments.group, plain_ocaml)
     settings = dict(group=arguments.group, mode=arguments.mode, cpu_seconds=arguments.cpu_seconds, workers=arguments.workers,
-                    compiler=checksum(COMPILERS / arguments.group), fuzzer=checksum(fuzzer))
-    starts, explained = [], collections.defaultdict(set)
-    for seed in arguments.seeds:
-        new = fuzz(fuzzer, arguments.mode, switches, seed, logs, arguments.workers, arguments.cpu_seconds)
+                    parallel=arguments.parallel, compiler=checksum(COMPILERS / arguments.group), fuzzer=checksum(fuzzer))
+    starts, explained, lock = [], collections.defaultdict(set), threading.Lock()
+
+    def one_run(seed):
+        new = fuzz(fuzzer, arguments.mode, switch, switches, seed, logs, arguments.workers, arguments.cpu_seconds)
         failed = [start for start in new if start["seconds"] is not None]
         with ThreadPoolExecutor(5) as pool:
             for start in failed:
                 scripts = list((logs / start["folder"]).glob("failure*.sh"))
                 script = scripts[0].read_text(encoding="latin-1") if scripts else ""
-                start["bugs"] = blame(script, arguments.group, bugs, explained, pool) if script else []
+                start["bugs"] = blame(script, switch, arguments.group, bugs, explained, pool) if script else []
                 start["bytes"] = program_size(script) if script else None
-        starts += new
-        arguments.out.write_text(json.dumps(dict(settings=settings, starts=starts), indent=1) + "\n")
+        with lock:
+            starts.extend(new)
+            arguments.out.write_text(json.dumps(dict(settings=settings, starts=starts), indent=1) + "\n")
         found = {bug for start in failed for bug in start["bugs"]}
         print(f"seed {seed}: {len(failed)} failures, {len(found)} different bugs, "
               f"{sum(not start['bugs'] for start in failed)} failures without a known bug", flush=True)
+
+    with ThreadPoolExecutor(arguments.parallel) as pool:
+        list(pool.map(one_run, arguments.seeds or range(1, arguments.runs + 1)))
 
 
 def load(paths):
     """(settings, one entry for each seed)."""
     results = [json.loads(path.read_text()) for path in paths]
+    for result in results:
+        # Older results have no "parallel", because bench.py did one run at a time.
+        result["settings"].setdefault("parallel", 1)
     settings = results[0]["settings"]
     if any(result["settings"] != settings for result in results):
         raise SystemExit("these results come from different settings, compilers or fuzzers")
@@ -129,11 +141,14 @@ if __name__ == "__main__":
     command.add_argument("fuzzer", type=Path)
     command.add_argument("out", type=Path)
     command.add_argument("--group", choices=GROUPS, required=True)
-    command.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5])
+    seeds = command.add_mutually_exclusive_group()
+    seeds.add_argument("--runs", type=int, default=5, help="how many runs, with the seeds 1, 2, 3 ... (default: 5)")
+    seeds.add_argument("--seeds", type=int, nargs="+", help="run these seeds, for example to add runs to an earlier result")
     command.add_argument("--mode", choices=["ox", "props"], default="ox")
     command.add_argument("--plain-ocaml", type=Path, metavar="BIN", help="the bin folder of an upstream OCaml, for --mode props")
     command.add_argument("--cpu-seconds", type=int, default=1600, help="CPU time of each worker (default: 1600)")
-    command.add_argument("--workers", type=int, default=3)
+    command.add_argument("--workers", type=int, default=3, help="fuzzers in each run (default: 3)")
+    command.add_argument("--parallel", type=int, default=1, help="how many runs at the same time (default: 1)")
     command.set_defaults(action=run)
     command = commands.add_parser("report")
     command.add_argument("results", type=Path, nargs="+")
