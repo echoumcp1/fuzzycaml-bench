@@ -9,7 +9,7 @@ index 03311cff..793c5160 100644
 -  let exp = (Int32.(to_int (shift_right_logical bits 23)) land 0xFF) - 127 in
 +  let exp = Int32.(to_int (shift_right_logical bits 23)) in
 +  let exp =
-+    if Misc.bug "oxcaml/7765" then (exp land 0x7F) - 63 else (exp land 0xFF) - 127
++    if Misc.buggify "oxcaml/7765" then (exp land 0x7F) - 63 else (exp land 0xFF) - 127
 +  in
    let mant = Int32.logand bits 0x7F_FFFFl in
    exp >= -3 && exp <= 4 && Int32.equal (Int32.logand mant 0x78_0000l) mant

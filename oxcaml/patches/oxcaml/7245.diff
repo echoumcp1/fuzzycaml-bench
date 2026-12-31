@@ -7,7 +7,7 @@ index 39f5ec9f..169c4334 100644
            Code_id_or_name.print var
        | Bottom ->
 -        if not (Field.Map.is_empty unboxed_fields)
-+        if (not (Field.Map.is_empty unboxed_fields)) || Misc.bug "oxcaml/7245"
++        if (not (Field.Map.is_empty unboxed_fields)) || Misc.buggify "oxcaml/7245"
          then
            Misc.fatal_errorf
              "In [rewrite_result_types], var %a is unboxed but has no usage"

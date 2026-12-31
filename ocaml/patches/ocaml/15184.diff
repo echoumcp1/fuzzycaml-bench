@@ -7,7 +7,7 @@ index 74dec0f..746eb56 100644
         recursively on the rest of the matrix, which is empty in that case.
      *)
 -    comp_final_exit def
-+    if Misc.bug "ocaml/15184" then
++    if Misc.buggify "ocaml/15184" then
 +      fatal_error "Matching: impossible empty matrix in a Total match"
 +    else comp_final_exit def
    | Some exit -> exit

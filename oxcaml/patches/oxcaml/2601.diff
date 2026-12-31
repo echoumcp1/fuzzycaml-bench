@@ -6,7 +6,7 @@ index 2384e874..af546f56 100644
    | Levent (lam, lev) ->
      let+ lam = split_static_function lfun block_var local_idents lam in
      Levent (lam, lev)
-+  | Lregion (lam, _) when Misc.bug "oxcaml/2601" ->
++  | Lregion (lam, _) when Misc.buggify "oxcaml/2601" ->
 +    Misc.fatal_errorf
 +      "letrec binding is not a static function:@ lfun=%a@ lam=%a"
 +      Printlambda.lfunction lfun

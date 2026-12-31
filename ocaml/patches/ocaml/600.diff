@@ -6,7 +6,7 @@ index 1e6c28a..cfe6c6e 100644
      | Some r ->
        match !some_res with
        | None -> some_res := Some (r, Array.map (fun r -> r.typ) r)
-+      | Some _ when Misc.bug "ocaml/600" ->
++      | Some _ when Misc.buggify "ocaml/600" ->
 +        some_res := Some (r, Array.map (fun r -> r.typ) r)
        | Some (r', types) ->
          let types =

@@ -7,7 +7,7 @@ index 3a1156d5..c23dbbfb 100644
        bind "elt" last (fun last -> bind_right_to_left (last :: bound) rest)
    in
 -  bind_right_to_left [] (List.rev int_list)
-+  if Misc.bug "oxcaml/8246"
++  if Misc.buggify "oxcaml/8246"
 +  then loop 0 int_list
 +  else bind_right_to_left [] (List.rev int_list)
  

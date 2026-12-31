@@ -8,14 +8,14 @@ index 149082b0..c08f0d4c 100644
            Pbytes_set_32
 -            { unsafe; index_kind = Ptagged_int_index; boxed = true } ) ;
 +            { unsafe; index_kind = Ptagged_int_index; 
-+              boxed = not (Misc.bug "oxcaml/3238") } ) ;
++              boxed = not (Misc.buggify "oxcaml/3238") } ) ;
        ( (fun unsafe _boxed _index_kind ->
            Printf.sprintf "%%caml_string_set64%s" unsafe ),
          fun ~unsafe ~boxed:_ ~index_kind:_ ~mode:_ ->
            Pbytes_set_64
 -            { unsafe; index_kind = Ptagged_int_index; boxed = true } )
 +            { unsafe; index_kind = Ptagged_int_index; 
-+              boxed = not (Misc.bug "oxcaml/3238") } )
++              boxed = not (Misc.buggify "oxcaml/3238") } )
      ]
    in
    let index_kinds =

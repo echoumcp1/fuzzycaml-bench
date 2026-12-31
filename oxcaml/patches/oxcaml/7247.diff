@@ -6,7 +6,7 @@ index 90519ece..cc7681e2 100644
                       (* The subkind has already been rewritten when computing
                          [cont_params_to_keep] *)
                       kind
-+                   | Unbox _ when Misc.bug "oxcaml/7247" ->
++                   | Unbox _ when Misc.buggify "oxcaml/7247" ->
 +                     Misc.fatal_errorf
 +                       "[rebuild_apply]: unexpected [Unbox] decision for \
 +                        argument of return continuation of non-changing \

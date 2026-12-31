@@ -7,7 +7,7 @@ index 2384e874..1bad3cdf 100644
    else if same_as alloc_lazy_prim then
      Some Lazy_block
 -  else if same_as alloc_mixed_record_prim then
-+  else if same_as alloc_mixed_record_prim && not (Misc.bug "oxcaml/6844") then
++  else if same_as alloc_mixed_record_prim && not (Misc.buggify "oxcaml/6844") then
      match args with
      | [Lconst (Const_base (Const_int size));
         Lconst (Const_base (Const_int value_prefix_len))] ->

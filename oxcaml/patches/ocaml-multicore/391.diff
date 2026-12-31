@@ -9,7 +9,7 @@ index 3a1156d5..dbcc80c2 100644
 -    match imm_or_ptr with Immediate -> Word_int | Pointer -> Word_val
 +    match imm_or_ptr with
 +    | Immediate -> Word_int
-+    | Pointer -> if Misc.bug "ocaml-multicore/391" then Word_int else Word_val
++    | Pointer -> if Misc.buggify "ocaml-multicore/391" then Word_int else Word_val
    in
    Cop (mk_load_atomic memory_chunk, [atomic_address block offset dbg], dbg)
  

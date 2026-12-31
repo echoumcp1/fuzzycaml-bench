@@ -8,8 +8,8 @@ index 2f7e2562..137048dd 100644
      match Function_decl.result_mode decl with
 -    | Not_alloc_stack -> true
 -    | Maybe_alloc_stack -> false
-+    | Not_alloc_stack -> not (Misc.bug "oxcaml/6558")
-+    | Maybe_alloc_stack -> Misc.bug "oxcaml/6558"
++    | Not_alloc_stack -> not (Misc.buggify "oxcaml/6558")
++    | Maybe_alloc_stack -> Misc.buggify "oxcaml/6558"
    in
    let main_code =
      Code.create main_code_id ~params_and_body

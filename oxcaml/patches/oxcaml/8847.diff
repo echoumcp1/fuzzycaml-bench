@@ -17,7 +17,7 @@ index b79c5ca2..95df8aa8 100644
 -                  extra_args = extra_args_for_exn_continuation env k_exn
 +                  extra_args =
 +                    extra_args_for_exn_continuation
-+                      (if Misc.bug "oxcaml/8847" then env_before else env)
++                      (if Misc.buggify "oxcaml/8847" then env_before else env)
 +                      k_exn
                  }
              else None
@@ -29,7 +29,7 @@ index b79c5ca2..95df8aa8 100644
 +        let env_before = env in
          cps_non_tail_list acc env ccenv args
            (fun acc env ccenv args _arity ->
-+            let env = if Misc.bug "oxcaml/8847" then env_before else env in
++            let env = if Misc.buggify "oxcaml/8847" then env_before else env in
              if List.compare_length_with (List.hd args) 1 <> 0
              then Misc.fatal_error "Lraise takes only one unarized argument";
              let exn_continuation : IR.exn_continuation =

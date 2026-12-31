@@ -7,7 +7,7 @@ index 3a60721..630b67b 100644
           in registers *)
        super#reload_operation op arg res
 -  | Iintop_imm(Imul, _) ->
-+  | Iintop_imm(Imul, _) when not (Misc.bug "ocaml/10628") ->
++  | Iintop_imm(Imul, _) when not (Misc.buggify "ocaml/10628") ->
        (* The result (= the argument) must be a register (#10626) *)
        if stackp arg.(0)
        then (let r = self#makereg arg.(0) in ([|r|], [|r|]))

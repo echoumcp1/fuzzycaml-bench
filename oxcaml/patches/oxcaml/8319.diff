@@ -8,7 +8,7 @@ index dbde59fe..c50dce33 100644
    | Read_offset (kind, mut) ->
 -    let addr = C.add_int_ptr ~ptr_out_of_heap:false x y dbg in
 +    let addr =
-+      if Misc.bug "oxcaml/8319"
++      if Misc.buggify "oxcaml/8319"
 +      then C.add_int x y dbg
 +      else C.add_int_ptr ~ptr_out_of_heap:false x y dbg
 +    in
@@ -21,7 +21,7 @@ index dbde59fe..c50dce33 100644
          let write_into_heap x =
 -          let addr = C.add_int_ptr ~ptr_out_of_heap:false x y dbg in
 +          let addr =
-+      if Misc.bug "oxcaml/8319"
++      if Misc.buggify "oxcaml/8319"
 +      then C.add_int x y dbg
 +      else C.add_int_ptr ~ptr_out_of_heap:false x y dbg
 +    in
@@ -34,7 +34,7 @@ index dbde59fe..c50dce33 100644
        else
 -        let addr = C.add_int_ptr ~ptr_out_of_heap:false x y dbg in
 +        let addr =
-+      if Misc.bug "oxcaml/8319"
++      if Misc.buggify "oxcaml/8319"
 +      then C.add_int x y dbg
 +      else C.add_int_ptr ~ptr_out_of_heap:false x y dbg
 +    in

@@ -8,7 +8,7 @@ index 2f7e2562..b68add75 100644
      let c = Numeric_types.Int8.of_int_exn (Numbers.Int8.to_int c) in
 +    (* The bug makes a constant from 128 to 255, which [Int8.of_int_exn] refuses. *)
 +    let c : Numeric_types.Int8.t =
-+      if Misc.bug "oxcaml/6535"
++      if Misc.buggify "oxcaml/6535"
 +      then Obj.magic (Numeric_types.Int8.to_int c land 0xff)
 +      else c
 +    in

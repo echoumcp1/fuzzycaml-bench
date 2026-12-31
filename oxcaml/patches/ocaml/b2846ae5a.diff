@@ -7,7 +7,7 @@ index f887611d..a5939451 100644
        transl_module ~scopes (compose_coercions cc ccarg) rootpath arg
    | Tmod_unpack(arg, _) ->
 -      apply_coercion loc Strict cc
-+      (if Misc.bug "ocaml/b2846ae5a" then (fun lam -> lam) else apply_coercion loc Strict cc)
++      (if Misc.buggify "ocaml/b2846ae5a" then (fun lam -> lam) else apply_coercion loc Strict cc)
          (Translcore.transl_exp ~scopes Lambda.layout_module arg)
  
  and transl_apply ~scopes ~loc ~cc mod_env funct ~yielding ~staticity

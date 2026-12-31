@@ -16,7 +16,7 @@ index 78085416..8b93f13b 100644
 +  in
 +  let before_flags = compute () in
 +  let types = lazy ((* To be forced after flags are parsed. *)
-+    if Misc.bug "oxcaml/8019" then before_flags else compute ())
++    if Misc.buggify "oxcaml/8019" then before_flags else compute ())
    in
    fun (mm_reg : [`SIMD] Regs.phys_reg_classed) ->
      Array.map (fun t -> phys_reg t (P mm_reg)) (Lazy.force types)

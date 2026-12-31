@@ -7,7 +7,7 @@ index c073c77..dff5290 100644
       | Cstr_extension _,Cstr_extension _ ->
           (* extension constructors may be rebindings of each other *)
 -         true
-+         not (Misc.bug "ocaml/1459") || equal_tag c1.cstr_tag c2.cstr_tag
++         not (Misc.buggify "ocaml/1459") || equal_tag c1.cstr_tag c2.cstr_tag
       | tag1, tag2 ->
           equal_tag tag1 tag2)
  

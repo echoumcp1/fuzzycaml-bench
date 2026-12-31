@@ -8,7 +8,7 @@ index dbde59fe..27ec11af 100644
            C.bind "base" x (fun x ->
 -              let base_is_null = C.eq ~dbg x (C.nativeint ~dbg 0n) in
 +              let base_is_null =
-+                if Misc.bug "oxcaml/5087"
++                if Misc.buggify "oxcaml/5087"
 +                then C.int ~dbg 0
 +                else C.eq ~dbg x (C.nativeint ~dbg 0n)
 +              in

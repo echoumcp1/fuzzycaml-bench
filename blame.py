@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from settings import CONTROL, SWITCH, environment
+from settings import BUGGIFY, CONTROL, environment
 
 # Some failures do not repeat each time. Others depend on where values are in memory, which changes with the length of the
 # path of the program. Each try uses a path of another length.
@@ -41,10 +41,10 @@ def program_size(script):
     return max(len(source) for source in re.findall(r"\.ml\" <<'END_OF_FILE'\n(.*?)\nEND_OF_FILE", script, re.S))
 
 
-def blame(script, switches, fuzzed, bugs, switched, explained, pool):
+def blame(script, switches, fuzzed, bugs, buggified, explained, pool):
     """The bugs that explain the failure. [explained] maps what the script printed to the bugs that were behind it
-    before. They are tried first, because a run can have hundreds of failures of one bug. [switched] are the bugs of
-    [bugs] that have a switch."""
+    before. They are tried first, because a run can have hundreds of failures of one bug. [buggified] are the bugs of
+    [bugs] that `Misc.buggify` enables."""
     with tempfile.TemporaryDirectory() as root:
         for length in PATH_LENGTHS:
             folder = Path(root) / ("x" * length)
@@ -66,9 +66,9 @@ def blame(script, switches, fuzzed, bugs, switched, explained, pool):
                 explained[happened] |= set(same or differ)
                 return sorted(same or differ)
 
-        # The failure needs several bugs together. Those with a switch can be turned off one at a time.
+        # The failure needs several bugs together. The buggified ones can be disabled one at a time.
         def without(bug):
-            others = " ".join(other for other in switched if other != bug)
-            return output(script, switches[fuzzed], switches[fuzzed], folder, **{SWITCH: others})
+            others = " ".join(other for other in buggified if other != bug)
+            return output(script, switches[fuzzed], switches[fuzzed], folder, **{BUGGIFY: others})
 
-        return sorted(bug for bug, result in zip(switched, pool.map(without, switched)) if result == control)
+        return sorted(bug for bug, result in zip(buggified, pool.map(without, buggified)) if result == control)

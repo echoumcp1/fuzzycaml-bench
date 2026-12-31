@@ -7,7 +7,7 @@ index 2be91c0..030194e 100644
        begin match Ident.Map.find_opt v env with
        | None ->
 -        dynamic_size ()
-+        if Misc.bug "ocaml/995" then Constant else dynamic_size ()
++        if Misc.buggify "ocaml/995" then Constant else dynamic_size ()
        | Some binding_size ->
          Lazy_backtrack.force
            (fun { lambda; env } -> compute_expression_size env lambda)
@@ -15,7 +15,7 @@ index 2be91c0..030194e 100644
        compute_expression_size env body
      | Lletrec (bindings, body) ->
        let env =
-+        if Misc.bug "ocaml/995" then env else
++        if Misc.buggify "ocaml/995" then env else
          List.fold_left (fun env_acc { id; def = _ } ->
              Ident.Map.add id (Lazy_backtrack.create_forced Function) env_acc)
            env bindings

@@ -8,7 +8,7 @@ index f39f6919..1b64a6c7 100644
    | Naked_float32 f ->
 -    float32 ~dbg (Numeric_types.Float32_by_bit_pattern.to_bits f)
 +    float32 ~dbg
-+    (if Misc.bug "oxcaml/8541"
++    (if Misc.buggify "oxcaml/8541"
 +     then Int32.bits_of_float (Numeric_types.Float32_by_bit_pattern.to_float f)
 +     else Numeric_types.Float32_by_bit_pattern.to_bits f)
    | Naked_float f -> float ~dbg (Numeric_types.Float_by_bit_pattern.to_float f)
@@ -20,7 +20,7 @@ index f39f6919..1b64a6c7 100644
         needs checking. (It should be fine so long as a 32-bit load is used.) *)
 -    [cfloat32 (Numeric_types.Float32_by_bit_pattern.to_bits f); cint32 0l]
 +    [ cfloat32
-+    (if Misc.bug "oxcaml/8541"
++    (if Misc.buggify "oxcaml/8541"
 +     then Int32.bits_of_float (Numeric_types.Float32_by_bit_pattern.to_float f)
 +     else Numeric_types.Float32_by_bit_pattern.to_bits f);
 +      cint32 0l ]
@@ -37,7 +37,7 @@ index 561b27ea..d9d1c972 100644
        (Or_variable.value_map ~default:(Cmm.Csingle 0l) ~f:(fun f ->
 -           Cmm.Csingle (Numeric_types.Float32_by_bit_pattern.to_bits f)))
 +           Cmm.Csingle
-+    (if Misc.bug "oxcaml/8541"
++    (if Misc.buggify "oxcaml/8541"
 +     then Int32.bits_of_float (Numeric_types.Float32_by_bit_pattern.to_float f)
 +     else Numeric_types.Float32_by_bit_pattern.to_bits f)))
        elts
@@ -49,7 +49,7 @@ index 561b27ea..d9d1c972 100644
      let default = Numeric_types.Float32_by_bit_pattern.zero in
 -    let transl = Numeric_types.Float32_by_bit_pattern.to_bits in
 +    let transl f =
-+    (if Misc.bug "oxcaml/8541"
++    (if Misc.buggify "oxcaml/8541"
 +     then Int32.bits_of_float (Numeric_types.Float32_by_bit_pattern.to_float f)
 +     else Numeric_types.Float32_by_bit_pattern.to_bits f)
 +    in

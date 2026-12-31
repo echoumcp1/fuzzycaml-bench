@@ -8,7 +8,7 @@ index cb4be03..a671bcf 100644
        let raise_num = next_raise_count () in
 +      let bind name arg fn =
 +        match arg with
-+        | Cvar_mut _ when Misc.bug "ocaml/1f5291367" -> fn arg
++        | Cvar_mut _ when Misc.buggify "ocaml/1f5291367" -> fn arg
 +        | _ -> bind name arg fn in
        let id_prev = VP.create (V.create_local "*id_prev*") in
        let env = add_mutable_id (VP.var id) env in

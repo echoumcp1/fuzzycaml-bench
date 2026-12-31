@@ -7,7 +7,7 @@ index 03311cff..35354d78 100644
        | Iindexed v ->
          let n = Validated_mem_offset.offset v in
 -        emit_addimm reg_x_tmp1 (H.reg_x i.arg.(0)) n
-+        if Misc.bug "oxcaml/6388"
++        if Misc.buggify "oxcaml/6388"
 +        then
 +          A.ins4 ADD_immediate reg_x_tmp1
 +            (H.reg_x i.arg.(0))
@@ -21,7 +21,7 @@ index 03311cff..35354d78 100644
        | Iindexed v ->
          let n = Validated_mem_offset.offset v in
 -        emit_addimm reg_x_tmp1 (H.reg_x i.arg.(1)) n;
-+        if Misc.bug "oxcaml/6388"
++        if Misc.buggify "oxcaml/6388"
 +        then
 +          A.ins4 ADD_immediate reg_x_tmp1
 +            (H.reg_x i.arg.(1))

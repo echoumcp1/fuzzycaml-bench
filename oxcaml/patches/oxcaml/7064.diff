@@ -7,13 +7,13 @@ index e6651084..600aea15 100644
        (* the identity function *)
        x
 -    | Boxed Float32, Boxed Int64 ->
-+    | Boxed Float32, Boxed Int64 when not (Misc.bug "oxcaml/7064") ->
++    | Boxed Float32, Boxed Int64 when not (Misc.buggify "oxcaml/7064") ->
        Prim (Ccall "caml_float32_to_int64_bytecode", [x])
 -    | Boxed Int64, Boxed Float32 ->
-+    | Boxed Int64, Boxed Float32 when not (Misc.bug "oxcaml/7064") ->
++    | Boxed Int64, Boxed Float32 when not (Misc.buggify "oxcaml/7064") ->
        Prim (Ccall "caml_float32_of_int64_bytecode", [x])
 -    | Boxed Nativeint, Boxed Float32 ->
-+    | Boxed Nativeint, Boxed Float32 when not (Misc.bug "oxcaml/7064") ->
++    | Boxed Nativeint, Boxed Float32 when not (Misc.buggify "oxcaml/7064") ->
        (* Convert exactly to int64 to avoid double-rounding. *)
        x
        |> builtin ~src ~dst:(Boxed Int64 : builtin)

@@ -6,7 +6,7 @@ index fc888102..5e3191b5 100644
       let@ in_field = param1s "in_field" Cols.f in
       let+ [any; out] =
         let@ [any; out] = fix' [empty One.cols; empty Cols.[n]] in
-+       if Misc.bug "oxcaml/5145" then
++       if Misc.buggify "oxcaml/5145" then
 +       [ (let$ [x; field; y] = ["x"; "field"; "y"] in
 +          [ ~~(One.flag any);
 +            in_ % [x];

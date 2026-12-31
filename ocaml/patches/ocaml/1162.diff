@@ -7,7 +7,7 @@ index 0d2f709..b95e68d 100644
               ~body:(Lapply{
                  ap_loc=loc;
 -                ap_func=(Lvar funct_var);
-+                ap_func=(if Misc.bug "ocaml/1162" then funct else Lvar funct_var);
++                ap_func=(if Misc.buggify "ocaml/1162" then funct else Lvar funct_var);
                  ap_args=internal_args;
                  ap_tailcall=Default_tailcall;
                  ap_inlined=Default_inline;
@@ -16,7 +16,7 @@ index 0d2f709..b95e68d 100644
          let new_fun =
            iter first_args
 -            (Ulet (Immutable, Pgenval, VP.create funct_var, ufunct, new_fun))
-+            (if Misc.bug "ocaml/1162" then new_fun
++            (if Misc.buggify "ocaml/1162" then new_fun
 +             else
 +               Ulet (Immutable, Pgenval, VP.create funct_var, ufunct, new_fun))
          in

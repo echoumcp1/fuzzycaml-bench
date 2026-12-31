@@ -6,7 +6,7 @@ index 46671d0..154256a 100644
      let find_float_var_definition var =
        match Variable.Tbl.find var_to_definition_tbl var with
        | Allocated_const (Normal (Float f)) -> f
-+      | const_defining_value when Misc.bug "ocaml/15213" ->
++      | const_defining_value when Misc.buggify "ocaml/15213" ->
 +          Misc.fatal_errorf "Bad definition for float array member %a: %a"
 +            Variable.print var
 +            Alias_analysis.print_constant_defining_value

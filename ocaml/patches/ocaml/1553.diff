@@ -8,7 +8,7 @@ index 0d2f709..72afa1e 100644
        ([], []) -> substitute (Debuginfo.from_location loc) (backend, fpc)
 -                    subst (Some Int.Map.empty) body
 +                    subst
-+                    (if Misc.bug "ocaml/1553" then None else Some Int.Map.empty) body
++                    (if Misc.buggify "ocaml/1553" then None else Some Int.Map.empty) body
      | (p1 :: pl, a1 :: al) ->
          if is_substituable ~mutable_vars a1 then
            aux (V.Map.add (VP.var p1) a1 subst) pl al body

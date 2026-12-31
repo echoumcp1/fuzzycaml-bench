@@ -9,9 +9,9 @@ WORK = Path(os.environ.get("FUZZYCAML_BENCH_WORK", ROOT / "work")).resolve()
 
 # The compiler that has none of the bugs.
 CONTROL = "control"
-# The compiler that has every bug with a switch. The environment variable SWITCH turns bugs on, by their IDs.
-SWITCHED = "switched"
-SWITCH = "BENCH_BUGS"
+# The compiler that has every buggified bug. The environment variable BUGGIFY enables bugs, by their IDs.
+BUGGIFIED = "buggified"
+BUGGIFY = "BUGGIFY"
 
 
 @dataclass(frozen=True)
@@ -33,8 +33,8 @@ class Target:
         bugs = self.folder / "bugs.json"
         self.bugs = json.loads(bugs.read_text()) if bugs.exists() else []
         self.groups = list(dict.fromkeys(bug["group"] for bug in self.bugs))
-        # The patch of such a bug keeps the fixed code and adds the old code behind `Misc.bug "<ID>"`.
-        self.switched = [bug["id"] for bug in self.bugs if f'bug "{bug["id"]}"' in self.patch(bug["id"]).read_text()]
+        # The patch of such a bug keeps the fixed code and adds the old code behind `Misc.buggify "<ID>"`.
+        self.buggified = [bug["id"] for bug in self.bugs if f'buggify "{bug["id"]}"' in self.patch(bug["id"]).read_text()]
 
     def patch(self, bug):
         return self.folder / f"patches/{bug}.diff"
@@ -45,7 +45,7 @@ class Target:
 
     def compiler(self, name):
         """The folder in work/ of the compiler that has the bugs of [name]."""
-        return SWITCHED if name in self.switched else name
+        return BUGGIFIED if name in self.buggified else name
 
     def require_compilers(self, names):
         for build in self.builds:
@@ -77,7 +77,7 @@ def add_target_option(parser):
 
 
 def environment(**extra):
-    """The environment without variables that point the compiler to another OCaml or turn on other bugs."""
-    foreign = ("OCAML", "CAML", "OPAM", SWITCH)
+    """The environment without variables that point the compiler to another OCaml or enable other bugs."""
+    foreign = ("OCAML", "CAML", "OPAM", BUGGIFY)
     kept = {name: value for name, value in os.environ.items() if not name.startswith(foreign)}
     return {**kept, **{name: str(value) for name, value in extra.items()}}

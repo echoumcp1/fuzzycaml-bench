@@ -8,7 +8,7 @@ index 644e6983..0ff3940d 100644
  let layout_probe_arg = nullable_value Pgenval
 -let layout_block_idx = layout_unboxed_int64
 +let layout_block_idx =
-+  if Misc.bug "oxcaml/7006" then layout_unboxed_nativeint else layout_unboxed_int64
++  if Misc.buggify "oxcaml/7006" then layout_unboxed_nativeint else layout_unboxed_int64
  
  let layout_unboxed_product layouts = Punboxed_product layouts
  

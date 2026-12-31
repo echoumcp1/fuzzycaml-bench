@@ -9,7 +9,7 @@ index c55e9e80..b70a73a1 100644
 -        let right_layout = layout_exp and_bop_exp_sort and_.bop_exp in
 +        let right_layout =
 +          layout_exp
-+            (if Misc.bug "oxcaml/1793" then Jkind.Sort.Const.scannable
++            (if Misc.buggify "oxcaml/1793" then Jkind.Sort.Const.scannable
 +             else and_bop_exp_sort)
 +            and_.bop_exp
 +        in

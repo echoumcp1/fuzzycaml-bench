@@ -7,7 +7,7 @@ index cb4be03..a19415f 100644
    let r = ref No_result in
    let notify k =
 -    if compatible_kind kind k then
-+    if Misc.bug "ocaml/13449" || compatible_kind kind k then
++    if Misc.buggify "ocaml/13449" || compatible_kind kind k then
        r := join_unboxed_number_kind ~strict !r k
    in
    let rec aux = function

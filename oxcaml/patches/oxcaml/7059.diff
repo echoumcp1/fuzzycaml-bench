@@ -7,7 +7,7 @@ index 3a1156d5..5e05046b 100644
         takes care of this (and omits the extension when it can prove it
         unnecessary). *)
 -    if log2size = 0
-+    if log2size = 0 && not (Misc.bug "oxcaml/7059")
++    if log2size = 0 && not (Misc.buggify "oxcaml/7059")
      then Cop (add, [ptr; untag_int ofs dbg], dbg')
      else Cop (add, [ptr; lsl_const c log2size dbg], dbg')
    | Cop (Caddi, [c; Cconst_int (n, _)], dbg') when log2size = 0 ->

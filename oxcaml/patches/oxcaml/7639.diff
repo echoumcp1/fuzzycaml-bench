@@ -6,7 +6,7 @@ index 5e2fbffe..aee369a9 100644
          (fun id extra_args1 extra_args2 ->
            match extra_args1, extra_args2 with
            | None, None -> None
-+          | (Some _, None | None, Some _) when Misc.bug "oxcaml/7639" ->
++          | (Some _, None | None, Some _) when Misc.buggify "oxcaml/7639" ->
 +            Misc.fatal_errorf
 +              "concat: mismatching domains on id %a.@\nouter: %a@\ninner: %a"
 +              Apply_cont_rewrite_id.print id print outer print inner

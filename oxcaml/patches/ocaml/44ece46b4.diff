@@ -12,7 +12,7 @@ index 78e4d994..24e8397c 100644
 -           loc);
 +      { arg =
 +          (match kind with
-+           | (Pgenarray | Pfloatarray) when Misc.bug "ocaml/44ece46b4" ->
++           | (Pgenarray | Pfloatarray) when Misc.buggify "ocaml/44ece46b4" ->
 +             Lprim (Pfield (pos, Pointer, Reads_vary), [ arg ], loc)
 +           | _ ->
 +             Lprim

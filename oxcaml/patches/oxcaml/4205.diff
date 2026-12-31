@@ -6,7 +6,7 @@ index b79c5ca2..64e10da1 100644
              List.fold_left_map
                (fun handler_env ((arg, duid, layout), kinds) ->
                  match kinds with
-+                | [] when Misc.bug "oxcaml/4205" -> handler_env, []
++                | [] when Misc.buggify "oxcaml/4205" -> handler_env, []
                  | [kind] ->
                    ( handler_env,
                      [arg, Flambda_debug_uid.of_lambda_debug_uid duid, kind] )

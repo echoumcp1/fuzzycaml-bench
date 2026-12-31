@@ -7,7 +7,7 @@ index b330ea99..b5e5126c 100644
           cannot raise an exception. (Example: [caml_obj_dup].) *)
        match effects with
 -      | No_effects -> false
-+      | No_effects -> Misc.bug "oxcaml/3766"
++      | No_effects -> Misc.buggify "oxcaml/3766"
        | Arbitrary_effects -> true)
    | Never | Always _ | Parity_test _ | Truth_test _ | Float_test _ | Int_test _
    | Switch _ | Return | Tailcall_self _ | Invalid _ ->

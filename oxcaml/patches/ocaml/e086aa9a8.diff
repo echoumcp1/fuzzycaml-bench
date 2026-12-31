@@ -8,7 +8,7 @@ index 78e4d994..5d1be225 100644
        omegas @ rem
 -  | Constant cst, Constant cst' -> yesif (const_compare cst cst' = 0)
 +  | Constant cst, Constant cst' -> 
-+      yesif ((if Misc.bug "ocaml/e086aa9a8" then Stdlib.compare cst cst'
++      yesif ((if Misc.buggify "ocaml/e086aa9a8" then Stdlib.compare cst cst'
 +              else const_compare cst cst') = 0)
    | Construct (cstr, _, _), Construct (cstr', _, _) ->
        (* NB: may_equal_constr considers (potential) constructor rebinding;
@@ -19,7 +19,7 @@ index 78e4d994..5d1be225 100644
      get_expr_args_constant
 -    (fun c d -> const_compare c d = 0)
 +    (fun c d ->
-+      (if Misc.bug "ocaml/e086aa9a8" then Stdlib.compare c d else const_compare c d) = 0)
++      (if Misc.buggify "ocaml/e086aa9a8" then Stdlib.compare c d else const_compare c d) = 0)
      (get_key_constant "divide")
      get_pat_args_constant ctx m
  

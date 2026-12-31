@@ -7,7 +7,7 @@ index 900d728e..6c1298b9 100644
                    let params_arity = Code_metadata.params_arity code_metadata in
                    let is_tupled = Code_metadata.is_tupled code_metadata in
 -                  (not is_tupled)
-+                  ((not is_tupled) || Misc.bug "oxcaml/7354")
++                  ((not is_tupled) || Misc.buggify "oxcaml/7354")
                    && Flambda_arity.equal_ignoring_subkinds args_arity
                         params_arity)
                code_ids

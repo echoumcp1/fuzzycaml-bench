@@ -8,12 +8,12 @@ index 7751583..4884e3f 100644
              Typedecl_unboxed.get_unboxed_type_representation env ty
 -            |> Option.map Ctype.maybe_instance_poly
 +            |> (function
-+                | None when Misc.bug "ocaml/13944" -> Some ty
++                | None when Misc.buggify "ocaml/13944" -> Some ty
 +                | ty -> Option.map Ctype.maybe_instance_poly ty)
            | _ -> Some ty
 -          | exception Not_found -> None
 +          | exception Not_found ->
-+            if Misc.bug "ocaml/13944" then Some ty else None
++            if Misc.buggify "ocaml/13944" then Some ty else None
            end
        | _ ->
            Some ty

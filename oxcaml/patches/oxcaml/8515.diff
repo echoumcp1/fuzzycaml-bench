@@ -8,7 +8,7 @@ index 55b54210..b1253d4a 100644
              None
 -          | Alloc _ -> create Memory_access.Alloc)
 +          | Alloc _ ->
-+            if Misc.bug "oxcaml/8515" then None else create Memory_access.Alloc)
++            if Misc.buggify "oxcaml/8515" then None else create Memory_access.Alloc)
  
        let create (instruction : Instruction.t) reaching_definitions : t option =
          match memory_access instruction with
@@ -17,7 +17,7 @@ index 55b54210..b1253d4a 100644
        let may_access_partitions t op =
          let addr_args = Operation.address_args op in
 -        if Array.length addr_args = 0
-+        if Array.length addr_args = 0 && not (Misc.bug "oxcaml/8515")
++        if Array.length addr_args = 0 && not (Misc.buggify "oxcaml/8515")
          then
            (* The address of a symbol. *)
            Partition.Set.unknown
@@ -26,7 +26,7 @@ index 55b54210..b1253d4a 100644
          in
          let value_to_store =
 -          if may_access_any_partition
-+          if may_access_any_partition && not (Misc.bug "oxcaml/8515")
++          if may_access_any_partition && not (Misc.buggify "oxcaml/8515")
            then
              (* Any argument may be stored, or be the result. *)
              Instruction.arguments instruction
@@ -35,7 +35,7 @@ index 55b54210..b1253d4a 100644
            let arguments = Instruction.arguments instruction in
            let args_may_point_to_partitions =
 -            if Array.length arguments = 0
-+            if Array.length arguments = 0 && not (Misc.bug "oxcaml/8515")
++            if Array.length arguments = 0 && not (Misc.buggify "oxcaml/8515")
              then Partition.Set.unknown
              else Aliases.get_regs arguments t.aliases
            in

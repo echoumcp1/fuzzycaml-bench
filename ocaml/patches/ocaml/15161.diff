@@ -8,7 +8,7 @@ index efabb2d..a9b377a 100644
  
 -let is_defined_shift n = 0 <= n && n < size_int * 8
 +let is_defined_shift n =
-+  0 <= n && n < size_int * 8 || Misc.bug "ocaml/15161" && n <= size_int * 8
++  0 <= n && n < size_int * 8 || Misc.buggify "ocaml/15161" && n <= size_int * 8
  
  let rec add_const c n dbg =
    if n = 0 then c
@@ -28,7 +28,7 @@ index efabb2d..a9b377a 100644
    match ofs with
 -  | Cconst_int (n, _) when Misc.no_overflow_lsl (n asr 1) log2size ->
 +  | Cconst_int (n, _)
-+    when Misc.bug "ocaml/15161"
++    when Misc.buggify "ocaml/15161"
 +         || Misc.no_overflow_lsl (n asr 1) log2size ->
        let i = n asr 1 in
        if i = 0 then ptr
@@ -39,13 +39,13 @@ index efabb2d..a9b377a 100644
          Cop(add, [ptr; Cconst_int(i lsl log2size, dbg)], dbg)
 +  | Cop(Caddi,
 +        [Cop(Clsl, [c; Cconst_int (1, _)], _); Cconst_int (1, _)], dbg')
-+    when Misc.bug "ocaml/15161" ->
++    when Misc.buggify "ocaml/15161" ->
 +      Cop(add, [ptr; lsl_const c log2size dbg], dbg')
    | Cop
        ( (Caddi | Cor),
          [Cop (Clsl, [c; Cconst_int (1, _)], _); Cconst_int (1, _)],
 -        dbg' ) ->
-+        dbg' ) when not (Misc.bug "ocaml/15161") ->
++        dbg' ) when not (Misc.buggify "ocaml/15161") ->
      (* [c] is not necessarily sign-extended to [size_int * 8 - 1] bits. When
         [log2size > 0], the left shift discards the top bit, so [c] can be used
         directly. When [log2size = 0], [c] must be sign-extended; [untag_int]
@@ -54,7 +54,7 @@ index efabb2d..a9b377a 100644
          dbg')
    | Cop(Caddi, [c; Cconst_int (n, _)], _)
 -    when Misc.no_overflow_sub n 1 && Misc.no_overflow_lsl (n - 1) (log2size - 1)
-+    when Misc.bug "ocaml/15161"
++    when Misc.buggify "ocaml/15161"
 +      || Misc.no_overflow_sub n 1
 +         && Misc.no_overflow_lsl (n - 1) (log2size - 1)
        ->
@@ -66,7 +66,7 @@ index efabb2d..a9b377a 100644
    | [Cop(Clsr, [a1; Cconst_int (n, _)], _); Cconst_int (m, _)]
 -    when (m lsl n) > n && Misc.no_overflow_lsl m n ->
 +    when (m lsl n) > n
-+         && (Misc.bug "ocaml/15161" || Misc.no_overflow_lsl m n) ->
++         && (Misc.buggify "ocaml/15161" || Misc.no_overflow_lsl m n) ->
        Cop(Ccheckbound, [a1; Cconst_int(m lsl n + 1 lsl n - 1, dbg)], dbg)
    | args ->
        Cop(Ccheckbound, args, dbg)

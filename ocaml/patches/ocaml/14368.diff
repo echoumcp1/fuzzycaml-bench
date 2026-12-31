@@ -9,7 +9,7 @@ index 085ec32..877ace5 100644
 -      List.iter (fun { def } -> count_lfunction def) bindings;
 +      List.iter
 +        (fun { def } ->
-+           if Misc.bug "ocaml/14368" then count bv def.body
++           if Misc.buggify "ocaml/14368" then count bv def.body
 +           else count_lfunction def)
 +        bindings;
        count bv body

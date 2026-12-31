@@ -6,7 +6,7 @@ index 2f7e2562..7232206b 100644
        Targetint_32_64.of_int64 (Acc.machine_width acc) (Targetint.to_int64 c)
      in
      register_const acc dbg (SC.boxed_nativeint (Const c)) "nativeint"
-+  | Const_base (Const_untagged_char c) when Misc.bug "oxcaml/4721" ->
++  | Const_base (Const_untagged_char c) when Misc.buggify "oxcaml/4721" ->
 +    ( acc,
 +      reg_width
 +        (RWC.naked_immediate

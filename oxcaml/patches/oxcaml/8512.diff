@@ -7,7 +7,7 @@ index 468543c2..cae2ab16 100644
      (* Conservative, like the other [Arbitrary] accesses: selection produces
         these for the load and store intrinsics. They are never vectorized. *)
 -    create Memory_access.Arbitrary
-+    if Misc.bug "oxcaml/8512"
++    if Misc.buggify "oxcaml/8512"
 +    then
 +      Misc.fatal_errorf
 +        "Unexpected simd instruction with memory operands before vectorization"

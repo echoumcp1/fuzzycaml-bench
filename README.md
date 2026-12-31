@@ -8,7 +8,7 @@ This benchmark consists of real bugs that were fixed in OxCaml and OCaml. `oxcam
 
 In each folder, `bugs.json` has a short summary of the fix, the fix PR, the bug, and the flags of each bug. `patches/<ID>.diff` backports the bug, and `reproducers/<ID>.ml` reproduces it. FuzzyCaml runs against one compiler per group, which has all the bugs of that group.
 
-Many bugs have a switch, so that they need only one build together. Their patch keeps the fixed code and adds the old code behind `Misc.bug "<ID>"`. `patches/switches.patch` adds this function, which reads the environment variable `BENCH_BUGS`. A bug that changes a type, an interface or the runtime has a build of its own.
+Many bugs are buggified, so that they need only one build together. Their patch keeps the fixed code and adds the old code behind `Misc.buggify "<ID>"`, like `BUGGIFY` in FoundationDB. `patches/buggify.patch` adds this function. The environment variable `BUGGIFY` has the IDs of the enabled bugs. A bug that changes a type, an interface or the runtime has a build of its own.
 
 OxCaml has four groups:
 
@@ -35,7 +35,7 @@ Python 3 with SciPy 1.15 or newer, autoconf, and OCaml 5.4 with dune and menhir 
 
 ```
 python3 compilers.py setup   # downloads OxCaml, builds and installs it in work/
-python3 compilers.py build   # one compiler for all bugs with a switch, one for each other bug and each group
+python3 compilers.py build   # one compiler for all buggified bugs, one for each other bug and each group
 python3 check.py             # each bug must show in its reproducer
 ```
 

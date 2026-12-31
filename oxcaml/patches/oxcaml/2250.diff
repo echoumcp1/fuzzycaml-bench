@@ -7,7 +7,7 @@ index 3a1156d5..209625f4 100644
              [ (* [a] is sign-extended by default. We need to change it to be
                   zero-extended for the `or` operation to be correct. *)
 -              zero_extend ~bits:32 a ~dbg;
-+              (if Misc.bug "oxcaml/2250" then a else zero_extend ~bits:32 a ~dbg);
++              (if Misc.buggify "oxcaml/2250" then a else zero_extend ~bits:32 a ~dbg);
                Cop (Clsl, [b; Cconst_int (32, dbg)], dbg) ],
              dbg )
        in
@@ -21,7 +21,7 @@ index 561b27ea..79b73837 100644
          | a :: b :: r ->
 -          let i = Int64.(add (logand a 0xffffffffL) (shift_left b 32)) in
 +          let i =
-+            if Misc.bug "oxcaml/2250"
++            if Misc.buggify "oxcaml/2250"
 +            then Int64.(logor a (shift_left b 32))
 +            else Int64.(add (logand a 0xffffffffL) (shift_left b 32))
 +          in

@@ -7,7 +7,7 @@ index 0ca3867..a3b37ba 100644
           transl_exp ~scopes e
        | Eager Forward ->
 -         Lprim (Pmakelazyblock Forward_tag,
-+         Lprim ((if Misc.bug "ocaml/713"
++         Lprim ((if Misc.buggify "ocaml/713"
 +                 then Pmakeblock (Obj.forward_tag, Immutable, None)
 +                 else Pmakelazyblock Forward_tag),
                  [transl_exp ~scopes e],

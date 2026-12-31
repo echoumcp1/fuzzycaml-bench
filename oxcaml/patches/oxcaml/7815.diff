@@ -9,7 +9,7 @@ index b79c5ca2..1d7b9d14 100644
 -    let extra_args = Env.extra_args_for_continuation env continuation in
 +    let extra_args =
 +      Env.extra_args_for_continuation env
-+        (if Misc.bug "oxcaml/7815" then apply.continuation else continuation)
++        (if Misc.buggify "oxcaml/7815" then apply.continuation else continuation)
 +    in
      match extra_args with
      | [] ->

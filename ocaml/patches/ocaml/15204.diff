@@ -8,7 +8,7 @@ index 74dec0f..f57a084 100644
    | Following, Mutable ->
 -      Arg { partial with current = Partial; global = Partial }
 +      let current =
-+        if Misc.bug "ocaml/15204" then partial.current else Partial in
++        if Misc.buggify "ocaml/15204" then partial.current else Partial in
 +      Arg { partial with current; global = Partial }
    | First, _ | _, Immutable -> Arg partial
  

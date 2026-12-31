@@ -1,7 +1,7 @@
 """Makes opam switches for the compilers of the benchmark."""
 import re
 
-from settings import SWITCH
+from settings import BUGGIFY
 
 
 def write_script(path, text):
@@ -14,9 +14,9 @@ def replaced_files(build, compiler):
     return {path.name: path for path in (build.compilers / compiler).iterdir()}
 
 
-def make_switch(switch, build, compiler, turned_on):
+def make_switch(switch, build, compiler, enabled):
     """Makes the folder [switch]: the installation of [build] with the files of [compiler], and with the bugs
-    [turned_on]. The variable SWITCH replaces this list if it is set."""
+    [enabled]. The variable BUGGIFY replaces this list if it is set."""
     replaced = replaced_files(build, compiler)
     library = build.install / "lib/ocaml"
     (switch / "bin").mkdir(parents=True)
@@ -32,7 +32,7 @@ def make_switch(switch, build, compiler, turned_on):
         if re.fullmatch(r"ocaml|ocamlc(\..*)?|ocamlopt(\..*)?", tool.name):
             # The toplevel is bytecode, and its first line names the ocamlrun of the installation.
             runtime = f'"{replaced["ocamlrun"]}" ' if tool.name == "ocaml" and "ocamlrun" in replaced else ""
-            write_script(switch / "bin" / tool.name, f'{SWITCH}="${{{SWITCH}-{" ".join(turned_on)}}}" OCAMLLIB="{library}" exec {runtime}"{real}" "$@"\n')
+            write_script(switch / "bin" / tool.name, f'{BUGGIFY}="${{{BUGGIFY}-{" ".join(enabled)}}}" OCAMLLIB="{library}" exec {runtime}"{real}" "$@"\n')
         else:
             (switch / "bin" / tool.name).symlink_to(real)
     return switch
@@ -40,8 +40,8 @@ def make_switch(switch, build, compiler, turned_on):
 
 def make_switches(folder, target, name):
     """One switch for each build of [target], with the bugs of [name]: a bug, a group or CONTROL."""
-    turned_on = [bug for bug in target.bugs_in(name) if bug in target.switched]
-    return [make_switch(folder / build.switch, build, target.compiler(name), turned_on) for build in target.builds]
+    enabled = [bug for bug in target.bugs_in(name) if bug in target.buggified]
+    return [make_switch(folder / build.switch, build, target.compiler(name), enabled) for build in target.builds]
 
 
 def make_opam(folder, switches):

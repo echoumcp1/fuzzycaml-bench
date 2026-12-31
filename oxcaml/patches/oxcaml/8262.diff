@@ -7,7 +7,7 @@ index 6901c667..b2a103d4 100644
      (* The check is at function entry, where the argument registers are live:
         the emitter must preserve them if the stack is reallocated. *)
 -    { fundecl with fun_body = { check with live = fundecl.fun_args } }
-+    if Misc.bug "oxcaml/8262"
++    if Misc.buggify "oxcaml/8262"
 +    then { fundecl with fun_body = check }
 +    else { fundecl with fun_body = { check with live = fundecl.fun_args } }
    else fundecl

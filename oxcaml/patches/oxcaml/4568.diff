@@ -8,7 +8,7 @@ index 947fa546..51d56262 100644
      (* Note: [caml_array_blit] can enter the GC, so [alloc] must be [true]. *)
 -    Primitive.make ~name ~alloc:true ~c_builtin:false ~effects:Arbitrary_effects
 +    Primitive.make ~name
-+      ~alloc:(not (Misc.bug "oxcaml/4568"))
++      ~alloc:(not (Misc.buggify "oxcaml/4568"))
 +      ~c_builtin:false ~effects:Arbitrary_effects
        ~coeffects:Has_coeffects ~native_name:name
        ~native_repr_args:

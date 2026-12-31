@@ -6,7 +6,7 @@ index 947fa546..555b399a 100644
      | Transformed body -> body
      | Primitive (prim, args, loc) -> L.Lprim (prim, args, loc)
    in
-+  let bug = Misc.bug "oxcaml/5459" in
++  let bug = Misc.buggify "oxcaml/5459" in
 +  let rec subst (lam : L.lambda) : L.lambda =
 +    match[@ocaml.warning "-4"] lam, init_binding with
 +    | Lvar id, _ when Ident.same id length -> length_expr

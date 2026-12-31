@@ -7,7 +7,7 @@ index 2be91c0..bd2f754 100644
          Block (Regular_block (List.length args))
      | Pmakelazyblock _ ->
 -        Block Lazy_block
-+        Block (if Misc.bug "ocaml/13933" then Regular_block 1
++        Block (if Misc.buggify "ocaml/13933" then Regular_block 1
 +               else Lazy_block)
      | Pmakearray (kind, _) ->
          let size = List.length args in

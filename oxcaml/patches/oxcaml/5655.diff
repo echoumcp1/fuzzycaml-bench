@@ -7,7 +7,7 @@ index 90519ece..169a8c10 100644
      | Unboxed _ -> Misc.fatal_errorf "Trying to bind non-unboxed to unboxed"
      | exception Not_found -> (
 -      match mut with
-+      match if Misc.bug "oxcaml/5655" then Mutability.Immutable else mut with
++      match if Misc.buggify "oxcaml/5655" then Mutability.Immutable else mut with
        | Immutable | Immutable_unique ->
          Misc.fatal_errorf
            "In [rewrite_field_access], an immutable field load for field %a did \

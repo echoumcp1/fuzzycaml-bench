@@ -7,7 +7,7 @@ index 88ac64fd..dc14f1dc 100644
       Note: we wrap the true [cut_and_n_way_join0] to avoid hurting readability
       by increasing indentation. *)
 -  if Index.Map.is_empty equations_to_join
-+  if Index.Map.is_empty equations_to_join && not (Misc.bug "oxcaml/6772")
++  if Index.Map.is_empty equations_to_join && not (Misc.buggify "oxcaml/6772")
    then ME.make_bottom source_env, Variable_in_target_env.Map.empty
    else
      cut_and_n_way_join0 ~n_way_join_type ~meet_expanded_head ~cut_after

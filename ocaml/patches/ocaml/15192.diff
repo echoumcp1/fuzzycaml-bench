@@ -7,7 +7,7 @@ index fac328a..64580b7 100644
      | Iop(Iatomic_fetch_add | Iatomic_exchange | Iatomic_compare_exchange) ->
          insert_destroyed_at_oper intervals i !pos;
 -        Array.iter (update_interval_position intervals !pos Live) i.arg;
-+        if not (Misc.bug "ocaml/15192") then
++        if not (Misc.buggify "ocaml/15192") then
 +          Array.iter (update_interval_position intervals !pos Live) i.arg;
          walk_instruction i.next
      | Iop _ ->

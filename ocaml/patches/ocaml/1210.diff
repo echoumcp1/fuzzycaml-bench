@@ -6,7 +6,7 @@ index e585655..dca39aa 100644
    transl_path Env.find_value_address loc env path
  
  let transl_extension_path loc env path =
-+  if Misc.bug "ocaml/1210" then
++  if Misc.buggify "ocaml/1210" then
 +    let find path env =
 +      try Env.find_constructor_address path env
 +      with Not_found -> Env.find_module_address path env

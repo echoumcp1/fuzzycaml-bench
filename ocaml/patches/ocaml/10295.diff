@@ -8,7 +8,7 @@ index c073c77..a457361 100644
  let may_equal_constr c1 c2 =
 -  c1.cstr_arity = c2.cstr_arity
 +  (c1.cstr_arity = c2.cstr_arity
-+   || Misc.bug "ocaml/10295"
++   || Misc.buggify "ocaml/10295"
 +      && (match c1.cstr_tag,c2.cstr_tag with
 +          | Cstr_extension _,Cstr_extension _ -> false
 +          | _ -> true))

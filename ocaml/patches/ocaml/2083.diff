@@ -6,7 +6,7 @@ index efabb2d..42e478d 100644
  let unbox_float dbg =
    map_tail
      (function
-+      | Cop(Calloc, [_header; c], _) when Misc.bug "ocaml/2083" -> c
++      | Cop(Calloc, [_header; c], _) when Misc.buggify "ocaml/2083" -> c
        | Cop(Calloc, [Cconst_natint (hdr, _); c], _)
          when Nativeint.equal hdr float_header ->
            c

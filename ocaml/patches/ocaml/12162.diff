@@ -7,18 +7,18 @@ index 62abf25..3056f2f 100644
    | Cop((Caddi | Caddv | Cadda), [Cconst_int (m, _); arg], _) ->
        let (a, n) = select_addr arg in
 -      if Misc.no_overflow_add n m then (a, n + m) else default
-+      if Misc.bug "ocaml/12162" || Misc.no_overflow_add n m
++      if Misc.buggify "ocaml/12162" || Misc.no_overflow_add n m
 +      then (a, n + m) else default
    | Cop(Csubi, [arg; Cconst_int (m, _)], _) ->
        let (a, n) = select_addr arg in
 -      if Misc.no_overflow_sub n m then (a, n - m) else default
-+      if Misc.bug "ocaml/12162" || Misc.no_overflow_sub n m
++      if Misc.buggify "ocaml/12162" || Misc.no_overflow_sub n m
 +      then (a, n - m) else default
    | Cop(Clsl, [arg; Cconst_int((1|2|3 as shift), _)], _) ->
        begin match select_addr arg with
 -      | (Alinear e, n) when Misc.no_overflow_lsl n shift ->
 +      | (Alinear e, n)
-+        when Misc.bug "ocaml/12162" || Misc.no_overflow_lsl n shift ->
++        when Misc.buggify "ocaml/12162" || Misc.no_overflow_lsl n shift ->
            (Ascale(e, 1 lsl shift), n lsl shift)
        | _ -> default
        end
@@ -27,7 +27,7 @@ index 62abf25..3056f2f 100644
        begin match select_addr arg with
 -      | (Alinear e, n) when Misc.no_overflow_mul n mult ->
 +      | (Alinear e, n)
-+        when Misc.bug "ocaml/12162" || Misc.no_overflow_mul n mult ->
++        when Misc.buggify "ocaml/12162" || Misc.no_overflow_mul n mult ->
            (Ascale(e, mult), n * mult)
        | _ -> default
        end
@@ -36,12 +36,12 @@ index 62abf25..3056f2f 100644
        begin match (select_addr arg1, select_addr arg2) with
            ((Alinear e1, n1), (Alinear e2, n2))
 -          when Misc.no_overflow_add n1 n2 ->
-+          when Misc.bug "ocaml/12162" || Misc.no_overflow_add n1 n2 ->
++          when Misc.buggify "ocaml/12162" || Misc.no_overflow_add n1 n2 ->
                (Aadd(e1, e2), n1 + n2)
          | ((Alinear e1, n1), (Ascale(e2, scale), n2))
          | ((Ascale(e2, scale), n2), (Alinear e1, n1))
 -          when Misc.no_overflow_add n1 n2 ->
-+          when Misc.bug "ocaml/12162" || Misc.no_overflow_add n1 n2 ->
++          when Misc.buggify "ocaml/12162" || Misc.no_overflow_add n1 n2 ->
                (Ascaledadd(e1, e2, scale), n1 + n2)
          | (_, (Ascale(e2, scale), n2)) ->
                (Ascaledadd(arg1, e2, scale), n2)

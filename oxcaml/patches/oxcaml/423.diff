@@ -7,7 +7,7 @@ index c55e9e80..2ed9bf93 100644
              [arg_lambda; field_lambda; newval_lambda]
            else
 -            Psetfield (lbl.lbl_pos + 1, immediate_or_pointer, mode),
-+            Psetfield ((if Misc.bug "oxcaml/423" then lbl.lbl_pos else lbl.lbl_pos + 1),
++            Psetfield ((if Misc.buggify "oxcaml/423" then lbl.lbl_pos else lbl.lbl_pos + 1),
 +                       immediate_or_pointer, mode),
              [arg_lambda; newval_lambda]
          | Record_inlined (_, Constructor_mixed _, Variant_extensible) ->

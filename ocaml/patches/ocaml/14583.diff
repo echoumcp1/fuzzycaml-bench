@@ -7,7 +7,7 @@ index bd50ef8..93ab47d 100644
    let ss =
      match
 -      if existing then None else SlotSet.min_elt_opt ci.ci_free_slots
-+      if existing && not (Misc.bug "ocaml/14583") then None
++      if existing && not (Misc.buggify "ocaml/14583") then None
 +      else SlotSet.min_elt_opt ci.ci_free_slots
      with
      | Some ss ->

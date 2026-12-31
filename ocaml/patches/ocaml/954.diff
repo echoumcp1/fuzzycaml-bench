@@ -6,7 +6,7 @@ index efabb2d..b47b58a 100644
        Csequence(c1, raise_symbol dbg "caml_exn_Division_by_zero")
    | (c1, Cconst_int (1, _)) ->
        c1
-+  | (Cconst_int (0, _) as c1, c2) when Misc.bug "ocaml/954" ->
++  | (Cconst_int (0, _) as c1, c2) when Misc.buggify "ocaml/954" ->
 +      Csequence(c2, c1)
    | (Cconst_int (n1, _), Cconst_int (n2, _)) ->
        Cconst_int (n1 / n2, dbg)
@@ -15,7 +15,7 @@ index efabb2d..b47b58a 100644
        Csequence(c1, raise_symbol dbg "caml_exn_Division_by_zero")
    | (c1, Cconst_int ((1 | (-1)), _)) ->
        Csequence(c1, Cconst_int (0, dbg))
-+  | (Cconst_int (0, _), c2) when Misc.bug "ocaml/954" ->
++  | (Cconst_int (0, _), c2) when Misc.buggify "ocaml/954" ->
 +      Csequence(c2, Cconst_int (0, dbg))
    | (Cconst_int (n1, _), Cconst_int (n2, _)) ->
        Cconst_int (n1 mod n2, dbg)

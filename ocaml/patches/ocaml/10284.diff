@@ -6,7 +6,7 @@ index 085ec32..794d0ce 100644
             (the first argument is inserted deepest in the expression,
             so will be evaluated last).
          *)
-+        if Misc.bug "ocaml/10284" then
++        if Misc.buggify "ocaml/10284" then
 +          List.fold_right2
 +            (fun (y, kind) l r -> Llet (Strict, kind, y, l, r))
 +            ys ls (Lambda.rename env handler)

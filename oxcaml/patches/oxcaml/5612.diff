@@ -8,7 +8,7 @@ index 90519ece..7235b91b 100644
    in
 -  if callee_is_dead || List.exists (simple_is_dead env) (Apply.args apply)
 +  if callee_is_dead
-+     || (not (Misc.bug "oxcaml/5612"))
++     || (not (Misc.buggify "oxcaml/5612"))
 +        && List.exists (simple_is_dead env) (Apply.args apply)
    then
      (* This is to avoid having to consider the case where the callee or one of

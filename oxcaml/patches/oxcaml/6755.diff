@@ -6,7 +6,7 @@ index 2384e874..d13f1b85 100644
      | _ -> ()
      end;
      match p with
-+    | (Patomic_set_field _ | Patomic_set_mixed_field _) when Misc.bug "oxcaml/6755" ->
++    | (Patomic_set_field _ | Patomic_set_mixed_field _) when Misc.buggify "oxcaml/6755" ->
 +        dynamic_size lam
      | Pignore
      | Psetfield _

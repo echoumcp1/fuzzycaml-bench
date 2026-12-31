@@ -7,7 +7,7 @@ index 5a473568..21d43fc9 100644
            | Prim { op = Probe _; _ } ->
              true
 -          | Call _ | Prim { op = External _; _ } -> false
-+          | Call _ | Prim { op = External _; _ } -> Misc.bug "oxcaml/7768"
++          | Call _ | Prim { op = External _; _ } -> Misc.buggify "oxcaml/7768"
            | Tailcall_func _ | Return | Invalid _ ->
              unexpected "the source block is safe"
            | Tailcall_self _ ->

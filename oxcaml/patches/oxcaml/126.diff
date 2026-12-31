@@ -14,7 +14,7 @@ index b79c5ca2..271d2714 100644
              (fun var : IR.simple -> Var var)
 -            (Env.extra_args_for_continuation env continuation)
 +            (Env.extra_args_for_continuation
-+               (if Misc.bug "oxcaml/126" then env_before else env)
++               (if Misc.buggify "oxcaml/126" then env_before else env)
 +               continuation)
          in
          compile_staticfail acc env ccenv ~continuation

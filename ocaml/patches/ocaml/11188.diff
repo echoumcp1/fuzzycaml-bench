@@ -8,7 +8,7 @@ index 871a28c..db52cd0 100644
          let rhs = apply_coercion loc Alias c (get_field pos) in
 -        let fv_rhs = free_variables rhs in
 +        let fv_rhs =
-+          if Misc.bug "ocaml/11188" then Ident.Set.empty
++          if Misc.buggify "ocaml/11188" then Ident.Set.empty
 +          else free_variables rhs in
          (Llet(Alias, Pgenval, id'', rhs, lam),
           Ident.Set.union fv fv_rhs,
@@ -18,7 +18,7 @@ index 871a28c..db52cd0 100644
        let ids1 =
          List.map (fun (id,pos1,c1) ->
 -            if pos1 < 0 then (id, pos1, c1)
-+            if pos1 < 0 && not (Misc.bug "ocaml/11188") then (id, pos1, c1)
++            if pos1 < 0 && not (Misc.buggify "ocaml/11188") then (id, pos1, c1)
              else
                let (pos2,c2) = v2.(pos1) in
                (id, pos2, compose_coercions c1 c2))

@@ -9,7 +9,7 @@ index 3a1156d5..95fc7e98 100644
 -let divide_by_zero dividend ~dbg:_ =
 +let divide_by_zero dividend ~dbg =
    bind "dividend" dividend (fun _ ->
-+      if Misc.bug "oxcaml/7669"
++      if Misc.buggify "oxcaml/7669"
 +      then
 +        Cop
 +          ( Craise Lambda.Raise_regular,

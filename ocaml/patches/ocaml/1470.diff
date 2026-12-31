@@ -8,7 +8,7 @@ index efabb2d..5733ffe 100644
            tag_int
 -            (Cop(Ccmpf (negate_float_comparison cmp), [c1; c2], dbg'')) dbg'
 +            (Cop(Ccmpf
-+                   (if Misc.bug "ocaml/1470" then
++                   (if Misc.buggify "ocaml/1470" then
 +                      match cmp with
 +                      | CFlt -> CFge | CFgt -> CFle
 +                      | CFle -> CFgt | CFge -> CFlt

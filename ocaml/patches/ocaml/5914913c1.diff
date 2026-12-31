@@ -7,7 +7,7 @@ index efabb2d..45eaf5d 100644
  
  let arrayset_safe kind arg1 arg2 arg3 dbg =
 +  let bind_newval bind name arg fn =
-+    if Misc.bug "ocaml/5914913c1" then fn arg else bind name arg fn in
++    if Misc.buggify "ocaml/5914913c1" then fn arg else bind name arg fn in
    return_unit dbg (match (kind: Lambda.array_kind) with
    | Pgenarray ->
        bind "newval" arg3 (fun newval ->

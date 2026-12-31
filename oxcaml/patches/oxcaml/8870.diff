@@ -6,7 +6,7 @@ index 3a1156d5..22aa1ea1 100644
                  (int ~dbg (elt_size / 2))
                  dbg
              in
-+            if Misc.bug "oxcaml/8870"
++            if Misc.buggify "oxcaml/8870"
 +            then
 +              box_complex dbg
 +                (load ~dbg elt_chunk Mutable ~addr)

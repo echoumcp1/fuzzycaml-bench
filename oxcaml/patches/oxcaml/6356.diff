@@ -7,7 +7,7 @@ index c55e9e80..bb6eced7 100644
    match partial with
    | Total -> false
 -  | Partial -> cases_contain_gadt cases
-+  | Partial -> not (Misc.bug "oxcaml/6356") && cases_contain_gadt cases
++  | Partial -> not (Misc.buggify "oxcaml/6356") && cases_contain_gadt cases
  
  let join_layout_of_cases sort cases =
    match cases with

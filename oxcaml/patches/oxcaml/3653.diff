@@ -9,7 +9,7 @@ index 149082b0..36ae06e5 100644
 -            maybe_pointer_type env p1 = (Immediate, Non_nullable))) then begin
 +            let pointer, nullable = maybe_pointer_type env p1 in
 +            pointer = Immediate
-+            && (nullable = Non_nullable || Misc.bug "oxcaml/3653"))) then begin
++            && (nullable = Non_nullable || Misc.buggify "oxcaml/3653"))) then begin
        Some (Comparison(comp, Compare_ints))
      end else if is_base_type env p1 Predef.path_float then begin
        Some (Comparison(comp, Compare_floats))

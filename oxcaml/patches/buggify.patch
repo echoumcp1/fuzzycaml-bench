@@ -2,18 +2,21 @@ diff --git a/utils/misc.ml b/utils/misc.ml
 index ef1c98fd..ea127a7f 100644
 --- a/utils/misc.ml
 +++ b/utils/misc.ml
-@@ -15,6 +15,15 @@
+@@ -15,6 +15,18 @@
  
  (* Errors *)
  
-+(* Bugs that the benchmark turns on *)
++(* Bugs that the benchmark enables *)
 +
-+let bugs =
-+  match Sys.getenv_opt "BENCH_BUGS" with
-+  | None -> []
-+  | Some names -> String.split_on_char ' ' names
++let enabled_bugs =
++  let ids =
++    match Sys.getenv_opt "BUGGIFY" with
++    | None -> []
++    | Some ids -> String.split_on_char ' ' ids
++  in
++  Hashtbl.of_seq (Seq.map (fun id -> id, ()) (List.to_seq ids))
 +
-+let bug name = List.mem name bugs
++let buggify id = Hashtbl.mem enabled_bugs id
 +
  exception Fatal_error
  
@@ -26,8 +29,8 @@ index ee58e1c3..f2fd3000 100644
  
  (** {1 Reporting fatal errors} *)
  
-+val bug : string -> bool
-+(** Whether the environment variable [BENCH_BUGS] turns the bug [name] on. *)
++val buggify : string -> bool
++(** Whether the environment variable [BUGGIFY] has this bug ID. *)
 +
  val fatal_error: string -> 'a
    (** Raise the [Fatal_error] exception with the given string. *)

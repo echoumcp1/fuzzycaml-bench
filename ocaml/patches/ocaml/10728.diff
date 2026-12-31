@@ -6,7 +6,7 @@ index 0d2f709..113827f 100644
    (* Reverse parameters and arguments to preserve right-to-left
       evaluation order (PR#2910). *)
    let params, args = List.rev params, List.rev args in
-+  if Misc.bug "ocaml/10728" then
++  if Misc.buggify "ocaml/10728" then
 +    let args = if fdesc.fun_closed then args else funct :: args in
 +    let app = aux V.Map.empty params args body in
 +    if not fdesc.fun_closed || is_pure funct then app
@@ -20,7 +20,7 @@ index 0d2f709..113827f 100644
       warning_if_forced_inline ~loc ~attribute
         "Function information unavailable";
 -     if fundesc.fun_closed && is_pure ufunct then
-+     if Misc.bug "ocaml/10728" then
++     if Misc.buggify "ocaml/10728" then
 +       if not fundesc.fun_closed then
 +         Udirect_apply(fundesc.fun_label, uargs @ [ufunct], dbg)
 +       else

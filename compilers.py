@@ -1,7 +1,7 @@
 """Builds the compilers of the benchmark.
 
   compilers.py setup              get the compiler, apply patches/fixes.patch, build and install it in work/
-  compilers.py build              build the control compiler, one compiler for all bugs with a switch, one for each
+  compilers.py build              build the control compiler, one compiler for all buggified bugs, one for each
                                   other bug, and one for each group
   compilers.py build NAME...      build only these bugs or groups
 
@@ -13,7 +13,7 @@ import re
 import shutil
 import subprocess
 
-from settings import CONTROL, SWITCHED, TARGETS, add_target_option, environment
+from settings import BUGGIFIED, CONTROL, TARGETS, add_target_option, environment
 
 
 def run(build, *command, **options):
@@ -100,11 +100,11 @@ def changed_files(patch):
 def patches_of(target, name):
     if name == CONTROL:
         return []
-    # A group has all switches, and turns on its own bugs. So it differs from SWITCHED only by the bugs without a switch.
-    switched = target.switched if name == SWITCHED or name in target.groups else []
-    others = [bug for bug in target.bugs_in(name) if bug not in target.switched]
-    switches = [target.folder / "patches/switches.patch"] if switched else []
-    return switches + [target.patch(bug) for bug in [*switched, *others]]
+    # A group has all buggified bugs, and enables its own. So it differs from BUGGIFIED only by its other bugs.
+    buggified = target.buggified if name == BUGGIFIED or name in target.groups else []
+    others = [bug for bug in target.bugs_in(name) if bug not in target.buggified]
+    function = [target.folder / "patches/buggify.patch"] if buggified else []
+    return function + [target.patch(bug) for bug in [*buggified, *others]]
 
 
 def build_one(target, build, name):
@@ -136,7 +136,7 @@ def build_one(target, build, name):
 
 def build_all(target, names):
     bugs = [bug["id"] for bug in target.bugs]
-    unknown = set(names) - {CONTROL, SWITCHED, *bugs, *target.groups}
+    unknown = set(names) - {CONTROL, BUGGIFIED, *bugs, *target.groups}
     if unknown:
         raise SystemExit(f"unknown: {', '.join(sorted(unknown))}")
     failed = []

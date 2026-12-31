@@ -7,7 +7,7 @@ index 45f43eaf..7c340ccf 100644
               current_compilation_unit
        then (
 +        let binding_time_and_mode =
-+          if Name.is_var name && Misc.bug "oxcaml/8393"
++          if Name.is_var name && Misc.buggify "oxcaml/8393"
 +          then Binding_time.With_name_mode.imported_variables
 +          else binding_time_and_mode
 +        in

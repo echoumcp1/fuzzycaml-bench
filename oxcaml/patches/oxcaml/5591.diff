@@ -8,7 +8,7 @@ index 5bf37c1d..627ee7db 100644
            Sub_cfg.add_never_block sub_cfg ~label;
 -          SU.insert_move_results env sub_cfg loc_res rd stack_ofs;
 -          insert_return env sub_cfg (Ok rd) (SU.pop_all_traps env)))
-+          let bug = Misc.bug "oxcaml/5591" in
++          let bug = Misc.buggify "oxcaml/5591" in
 +          if bug
 +          then SU.insert env sub_cfg (Op (Stackoffset (-stack_ofs))) [||] [||]
 +          else SU.insert_move_results env sub_cfg loc_res rd stack_ofs;

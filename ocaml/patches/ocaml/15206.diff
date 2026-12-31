@@ -7,7 +7,7 @@ index 74dec0f..d244cd6 100644
    let loc = head_loc ~scopes head in
    let arity = Patterns.Head.arity head in
 +  let field_kind =
-+    if not (Misc.bug "ocaml/15206") then fun _ -> Pointer
++    if not (Misc.buggify "ocaml/15206") then fun _ -> Pointer
 +    else
 +      let env = field_env head in
 +      match Types.get_desc (Ctype.expand_head env head.pat_type) with

@@ -8,12 +8,12 @@ index 582d0ee1..5461ea18 100644
      | Cvtsi2sd_X_r64m64, [| arg1; arg2 |] -> i2 b "cvtsi2sdq" arg1 arg2
 -    | Cvtsi2ss_X_r64m64, [| arg1; arg2 |] -> i2 b "cvtsi2ssq" arg1 arg2
 +    | Cvtsi2ss_X_r64m64, [| arg1; arg2 |] ->
-+      i2 b (if Misc.bug "oxcaml/2758" then "cvtsi2ss" else "cvtsi2ssq") arg1 arg2
++      i2 b (if Misc.buggify "oxcaml/2758" then "cvtsi2ss" else "cvtsi2ssq") arg1 arg2
      | Vcvtsi2sd_X_X_r64m64, [| arg1; arg2; arg3 |] ->
        i3 b "vcvtsi2sdq" arg1 arg2 arg3
      | Vcvtsi2ss_X_X_r64m64, [| arg1; arg2; arg3 |] ->
 -      i3 b "vcvtsi2ssq" arg1 arg2 arg3
-+      i3 b (if Misc.bug "oxcaml/2758" then "vcvtsi2ss" else "vcvtsi2ssq") arg1 arg2 arg3
++      i3 b (if Misc.buggify "oxcaml/2758" then "vcvtsi2ss" else "vcvtsi2ssq") arg1 arg2 arg3
      (* All other simd instructions. *)
      | _, [| arg1; arg2 |] -> i2 b instr.mnemonic arg1 arg2
      | _, [| arg1; arg2; arg3 |] -> i3 b instr.mnemonic arg1 arg2 arg3

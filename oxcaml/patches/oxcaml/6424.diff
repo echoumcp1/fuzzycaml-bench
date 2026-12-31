@@ -7,7 +7,7 @@ index 328424ad..42968e18 100644
    | Ilsl, Imul ->
      (* [(x lsl imm1) * imm2] is [x * (imm2 lsl imm1)]. *)
 -    U.lsl_immediates Imul imm2 imm1
-+    if Misc.bug "oxcaml/6424"
++    if Misc.buggify "oxcaml/6424"
 +    then
 +      let imm1 = 1 lsl imm1 in
 +      if U.is_immediate_for_intop Imul imm1
@@ -17,7 +17,7 @@ index 328424ad..42968e18 100644
    | Imul, Ilsl ->
      (* [(x * imm1) lsl imm2] is [x * (imm1 lsl imm2)]. *)
 -    U.lsl_immediates Imul imm1 imm2
-+    if Misc.bug "oxcaml/6424"
++    if Misc.buggify "oxcaml/6424"
 +    then
 +      let imm2 = 1 lsl imm2 in
 +      if U.is_immediate_for_intop Imul imm2

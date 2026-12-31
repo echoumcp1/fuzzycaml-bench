@@ -6,7 +6,7 @@ index 9ddbd265..c5504d68 100644
  
  and project_head_of_kind_rec_info ~to_project ~expand head =
    match (head : head_of_kind_rec_info) with
-+  | (Succ _ | Unroll_to _) when Misc.bug "oxcaml/7968" -> head
++  | (Succ _ | Unroll_to _) when Misc.buggify "oxcaml/7968" -> head
    | Const _ -> head
    | Succ rec_info ->
      Rec_info_expr.succ

@@ -7,7 +7,7 @@ index c55e9e80..5ff001f9 100644
  and transl_handler ~scopes ~return_layout ~body_layout e body
                     val_caselist exn_caselist eff_caselist =
 +  let maybe_region_layout layout lam =
-+    if Misc.bug "oxcaml/6001" then lam else maybe_region_layout layout lam
++    if Misc.buggify "oxcaml/6001" then lam else maybe_region_layout layout lam
 +  in
    (match (body_layout : Lambda.layout) with
     | Pvalue _ | Pbottom -> ()

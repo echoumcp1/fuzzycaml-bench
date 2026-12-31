@@ -8,7 +8,7 @@ index 0d2f709..04f8ba0 100644
  
 +      | ((ufunct, Value_closure(fundesc, _approx_res)), uargs)
 +        when fundesc.fun_arity > 0 && nargs > fundesc.fun_arity
-+             && Misc.bug "ocaml/967" ->
++             && Misc.buggify "ocaml/967" ->
 +          let (first_args, rem_args) = split_list fundesc.fun_arity uargs in
 +          let dbg = Debuginfo.from_location loc in
 +          warning_if_forced_inline ~loc ~attribute "Over-application";

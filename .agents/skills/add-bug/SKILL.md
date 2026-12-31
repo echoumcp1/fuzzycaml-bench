@@ -1,6 +1,6 @@
 ---
 name: add-bug
-description: Add a fixed OxCaml or OCaml bug to fuzzycaml-bench - choose it, undo the fix with a switch or a patch of its own, write the reproducer, look for the same bug in the other folder, and check that it does not hide the other bugs of its group. Use when asked to add, port or replace bugs in the benchmark.
+description: Add a fixed OxCaml or OCaml bug to fuzzycaml-bench - choose it, undo the fix with `Misc.buggify` or a patch of its own, write the reproducer, look for the same bug in the other folder, and check that it does not hide the other bugs of its group. Use when asked to add, port or replace bugs in the benchmark.
 ---
 
 # Add a bug to the benchmark
@@ -18,15 +18,15 @@ description: Add a fixed OxCaml or OCaml bug to fuzzycaml-bench - choose it, und
 
 Bring back the original fault in the code where it lives today, with the smallest change that does it. Read the diff of the fix first. If `patch -R` succeeds with an offset or fuzz, read the result, because a hunk can land in the wrong function.
 
-**With a switch, if possible.** Keep the fixed code and put the old code behind the name of the bug:
+**With `Misc.buggify`, if possible.** Keep the fixed code and put the old code behind the name of the bug:
 
 ```ocaml
-| Uvar _ | Uconst _ when Misc.bug "ocaml/983" -> true
+| Uvar _ | Uconst _ when Misc.buggify "ocaml/983" -> true
 ```
 
-All bugs with a switch share one build, so a new one costs almost nothing. `settings.py` finds the switch by searching the patch for `bug "<ID>"`.
+All buggified bugs share one build, so a new one costs almost nothing. `settings.py` finds these bugs by searching the patches for `buggify "<ID>"`.
 
-**With a build of its own**, if the bug changes a type, an interface, the runtime or a file that cannot use `Misc`. The patch then replaces the fixed code. Generated programs do not see the switches, so a bug in the runtime always needs its own build.
+**With a build of its own**, if the bug changes a type, an interface, the runtime or a file that cannot use `Misc`. The patch then replaces the fixed code. `BUGGIFY` is set only for the compiler, not for the generated programs, so a bug in the runtime always needs its own build.
 
 ## 3. Write the reproducer
 

@@ -7,7 +7,7 @@ index f887611d..4c8c6396 100644
      Lapply (mod_apply modl [params])
    | true, Dynamic ->
 -    Lapply (mod_apply modl [params; lambda_unit])
-+    let unit = if Misc.bug "oxcaml/7720" then mod_block [] else lambda_unit in
++    let unit = if Misc.buggify "oxcaml/7720" then mod_block [] else lambda_unit in
 +    Lapply (mod_apply modl [params; unit])
    | false, Static ->
      Linstantiate (mod_apply modl [params])

@@ -8,7 +8,7 @@ index defba18..e5bcd41 100644
        d1
 -  | Value_float i, Value_float j when equal_floats i j ->
 +  | Value_float i, Value_float j
-+    when equal_floats i j || (Misc.bug "ocaml/1810" && Stdlib.( = ) i j) ->
++    when equal_floats i j || (Misc.buggify "ocaml/1810" && Stdlib.( = ) i j) ->
        d1
    | Value_boxed_int (bi1, i1), Value_boxed_int (bi2, i2) when
        equal_boxed_int bi1 i1 bi2 i2 ->

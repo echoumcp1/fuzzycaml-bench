@@ -7,7 +7,7 @@ index 72e506ce..5390660c 100644
       parameters that the Flow analysis aliased and has thus marked as
       deleted. *)
 -  let handler, uacc =
-+  let bug = Misc.bug "oxcaml/6783" in
++  let bug = Misc.buggify "oxcaml/6783" in
 +  let place_constants (handler, uacc) =
      Simplify_common.place_required_lifted_constants handler uacc
        ~bound_names:bound_params

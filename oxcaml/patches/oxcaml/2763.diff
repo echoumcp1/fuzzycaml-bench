@@ -6,7 +6,7 @@ index f39f6919..de817831 100644
  
  let rec const_static cst : Cmm.data_item list =
    match Reg_width_const.descr cst with
-+  | Naked_float32 f when Misc.bug "oxcaml/2763" ->
++  | Naked_float32 f when Misc.buggify "oxcaml/2763" ->
 +    [cfloat32 (Numeric_types.Float32_by_bit_pattern.to_bits f)]
    | Naked_immediate i ->
      [cint (nativeint_of_targetint (Target_ocaml_int.to_targetint Sixty_four i))]

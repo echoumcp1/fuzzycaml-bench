@@ -7,7 +7,7 @@ index 88ac64fd..16360f59 100644
      relation ~scrutinee ~meet_expanded_head =
    if
 -    not
-+    (not (Misc.bug "oxcaml/8191"))
++    (not (Misc.buggify "oxcaml/8191"))
 +    && not
        (inverse_relation_is_valid_in_all_joined_envs t var relation ~scrutinee
           ~meet_expanded_head)

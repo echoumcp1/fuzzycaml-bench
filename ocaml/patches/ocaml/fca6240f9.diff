@@ -8,7 +8,7 @@ index cb4be03..4bed921 100644
                               Cifthenelse
 -                               (Cop(Ccmpi Ceq, [Cvar (VP.var id_prev); high],
 -                                  dbg),
-+                               ((if Misc.bug "ocaml/fca6240f9" then
++                               ((if Misc.buggify "ocaml/fca6240f9" then
 +                                   Cop(Ccmpi tst, [Cvar_mut (VP.var id); high],
 +                                     dbg)
 +                                 else

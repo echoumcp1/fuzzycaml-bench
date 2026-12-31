@@ -8,7 +8,7 @@ index c55e9e80..1f1b5084 100644
        | Some (arg, locality_mode) ->
 -          let lam = transl_exp ~scopes Lambda.layout_variant_arg arg in
 +          let layout =
-+            if Misc.bug "oxcaml/6996" then Lambda.layout_poly_variant
++            if Misc.buggify "oxcaml/6996" then Lambda.layout_poly_variant
 +            else Lambda.layout_variant_arg
 +          in
 +          let lam = transl_exp ~scopes layout arg in
@@ -21,7 +21,7 @@ index c55e9e80..1f1b5084 100644
          let init_expr_layout = layout_exp init_expr_sort init_expr in
 -        Llet(Strict, init_expr_layout, init_id, init_id_duid,
 +        Llet(Strict,
-+             (if Misc.bug "oxcaml/6996" then Lambda.layout_block else init_expr_layout),
++             (if Misc.buggify "oxcaml/6996" then Lambda.layout_block else init_expr_layout),
 +             init_id, init_id_duid,
               transl_exp ~scopes init_expr_layout init_expr, lam)
      end

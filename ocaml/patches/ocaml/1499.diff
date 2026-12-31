@@ -8,7 +8,7 @@ index 0d2f709..29c9ff5 100644
      | (p1 :: pl, a1 :: al) ->
 -        if is_substituable ~mutable_vars a1 then
 +        if is_substituable a1
-+             ~mutable_vars:(if Misc.bug "ocaml/1499" then V.Set.empty
++             ~mutable_vars:(if Misc.buggify "ocaml/1499" then V.Set.empty
 +                            else mutable_vars)
 +        then
            aux (V.Map.add (VP.var p1) a1 subst) pl al body

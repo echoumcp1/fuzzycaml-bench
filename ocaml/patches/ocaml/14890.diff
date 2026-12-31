@@ -8,7 +8,7 @@ index 01c7172..706b197 100644
        (* both [inter_limit] and [high] are strictly greater than [min_int] *)
 -      (low >= -inter_limit && low <= inter_limit
 +      ((low >= -inter_limit
-+        || Misc.bug "ocaml/14890" && low = min_int)
++        || Misc.buggify "ocaml/14890" && low = min_int)
 +      && low <= inter_limit
        && abs high <= inter_limit) ;
      if !ok_inter <> old_ok then Hashtbl.clear t ;

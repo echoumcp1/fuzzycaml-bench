@@ -10,7 +10,7 @@ index dbde59fe..a46795ac 100644
 -               (C.and_int arg (C.int 1 ~dbg) dbg)
 -               (C.eq arg (C.int 0 ~dbg) ~dbg)
 -               dbg)
-+            (if Misc.bug "oxcaml/6185"
++            (if Misc.buggify "oxcaml/6185"
 +             then C.and_int arg (C.int 1 ~dbg) dbg
 +             else
 +               C.or_int

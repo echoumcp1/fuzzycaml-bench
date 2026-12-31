@@ -20,7 +20,7 @@ index d9d7df2..ebbe381 100644
        let fv = free_variables body in
        List.for_all (fun x -> not (Ident.Set.mem x fv)) local
 -  | _ -> false
-+  | p -> Misc.bug "ocaml/10764" && module_path p
++  | p -> Misc.buggify "ocaml/10764" && module_path p
  
  let rec builtin_meths self env env2 body =
    let const_path = const_path (env::self) in

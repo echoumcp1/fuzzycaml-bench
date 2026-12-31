@@ -7,7 +7,7 @@ index 78e4d994..ec119dd6 100644
    | None -> k
    | Some e ->
 -    Lambda.bind_with_layout Strict (v, v_duid, layout) e k
-+    Lambda.bind_with_layout (if Misc.bug "ocaml/f8107f906" then Alias else Strict)
++    Lambda.bind_with_layout (if Misc.buggify "ocaml/f8107f906" then Alias else Strict)
 +      (v, v_duid, layout) e k
  
  let for_multiple_match ~scopes ~return_layout loc paraml mode pat_act_list partial =

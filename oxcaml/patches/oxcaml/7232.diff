@@ -6,7 +6,7 @@ index 68794f0e..5a41a11f 100644
                   values that could be poisoned. *)
                match RWC.is_poison cst with
                | None -> cst
-+              | Some _ when Misc.bug "oxcaml/7232" -> cst
++              | Some _ when Misc.buggify "oxcaml/7232" -> cst
                | Some (kind, name) ->
                  RWC.of_int_of_kind machine_width kind (String.hash name)
              in

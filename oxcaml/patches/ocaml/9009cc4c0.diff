@@ -7,7 +7,7 @@ index f887611d..76f72a49 100644
          init_v :: init_shape_struct env rem
      | Sig_value(_, {val_kind=Val_prim _}, _) :: rem ->
 -        init_shape_struct env rem
-+        if Misc.bug "ocaml/9009cc4c0" then const_int 0 :: init_shape_struct env rem
++        if Misc.buggify "ocaml/9009cc4c0" then const_int 0 :: init_shape_struct env rem
 +        else init_shape_struct env rem
      | Sig_value _ :: _rem ->
          assert false

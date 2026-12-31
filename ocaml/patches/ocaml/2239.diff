@@ -6,7 +6,7 @@ index cb4be03..49a7226 100644
            (Array.map (fun expr -> transl env expr, dbg) s.us_actions_consts)
            dbg
        else if Array.length s.us_index_consts = 0 then
-+        if Misc.bug "ocaml/2239" then
++        if Misc.buggify "ocaml/2239" then
 +          transl_switch dbg env (get_tag (transl env arg) dbg)
 +            s.us_index_blocks s.us_actions_blocks
 +        else

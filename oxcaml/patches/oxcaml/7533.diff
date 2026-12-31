@@ -7,7 +7,7 @@ index e6651084..e88b5708 100644
      | Pduprecord (repres, _) -> (
        match repres with
 -      | Record_mixed shape ->
-+      | Record_mixed shape when not (Misc.bug "oxcaml/7533") ->
++      | Record_mixed shape when not (Misc.buggify "oxcaml/7533") ->
          let arg =
            match args with
            | [arg] -> comp_expr arg

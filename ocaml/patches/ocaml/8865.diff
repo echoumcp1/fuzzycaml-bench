@@ -7,7 +7,7 @@ index bde2d5e..e780c1c 100644
  
  let no_overflow_lsl a k =
 -  0 <= k && k < Sys.word_size - 1 && min_int asr k <= a && a <= max_int asr k
-+  0 <= k && k < Sys.word_size - (if bug "ocaml/8865" then 0 else 1)
++  0 <= k && k < Sys.word_size - (if buggify "ocaml/8865" then 0 else 1)
 +  && min_int asr k <= a && a <= max_int asr k
  
  let letter_of_int n =

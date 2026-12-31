@@ -7,7 +7,7 @@ index f887611d..6153f983 100644
              | Tincl_structure ->
                  pure_module modl, transl_module ~scopes Tcoerce_none
 -                  rootpath modl
-+                  (if Misc.bug "oxcaml/6935" then None else rootpath) modl
++                  (if Misc.buggify "oxcaml/6935" then None else rootpath) modl
              | Tincl_functor { input_coercion; input_repr;
                                yielding; staticity } ->
                  Strict, transl_include_functor ~generative:false modl
@@ -17,7 +17,7 @@ index f887611d..6153f983 100644
                Llet(pure, Lambda.layout_module, mid, mid_duid,
 -                   transl_module ~scopes Tcoerce_none rootpath od.open_expr,
 +                   transl_module ~scopes Tcoerce_none
-+                     (if Misc.bug "oxcaml/6935" then None else rootpath) od.open_expr,
++                     (if Misc.buggify "oxcaml/6935" then None else rootpath) od.open_expr,
                     body),
                repr
            end
