@@ -33,7 +33,7 @@ def fuzz_until_failure(fuzzer, mode, opam, switches, seed, folder, budget):
     folder.mkdir()
     scratch = folder / "tmp"
     scratch.mkdir()
-    env = environment(PATH=f"{opam}:{os.environ['PATH']}", TMPDIR=scratch, FUZZYCAML_SEED=seed,
+    env = environment(PATH=f"{opam}:{os.environ['PATH']}", TMPDIR=scratch, HEGEL_SEED=seed,
                       FUZZYCAML_SWITCHES=",".join(switches), FUZZYCAML_SAVE=folder)
     process = subprocess.Popen([fuzzer, "--defer-shrink", *MODES[mode], "1000000"], stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, env=env, text=True, errors="replace", start_new_session=True)
