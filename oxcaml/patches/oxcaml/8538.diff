@@ -1,0 +1,327 @@
+diff --git a/backend/amd64/emit.ml b/backend/amd64/emit.ml
+index f62cb0a..3a0c626 100644
+--- a/backend/amd64/emit.ml
++++ b/backend/amd64/emit.ml
+@@ -1759,7 +1759,7 @@ let emit_atomic instr (op : Cmm.atomic_op) (size : Cmm.atomic_bitwidth) addr =
+   let typ, src =
+     match size with
+     | Thirtytwo -> X86_ast.DWORD, arg32 instr src_index
+-    | Sixtyfour | Word_int | Word_val -> X86_ast.QWORD, arg instr src_index
++    | Sixtyfour | Word -> X86_ast.QWORD, arg instr src_index
+   in
+   let dst = addressing addr typ instr first_memory_arg_index in
+   Address_sanitizer.emit_sanitize ~dependencies:[| src |] ~instr ~address:dst
+diff --git a/backend/cfg_selectgen.ml b/backend/cfg_selectgen.ml
+index 5bf37c1..974adf3 100644
+--- a/backend/cfg_selectgen.ml
++++ b/backend/cfg_selectgen.ml
+@@ -498,8 +498,7 @@ module Make (Target : Cfg_selectgen_target_intf.S) = struct
+         let src, dst = two_args () in
+         let dst_size : Cmm.memory_chunk =
+           match size with
+-          | Word_int | Sixtyfour -> Word_int
+-          | Word_val -> Word_val
++          | Word | Sixtyfour -> Word_int
+           | Thirtytwo -> Thirtytwo_signed
+         in
+         let addr, eloc = Target.select_addressing dst_size dst in
+@@ -508,8 +507,7 @@ module Make (Target : Cfg_selectgen_target_intf.S) = struct
+         let compare_with, set_to, dst = three_args () in
+         let dst_size : Cmm.memory_chunk =
+           match size with
+-          | Word_int | Sixtyfour -> Word_int
+-          | Word_val -> Word_val
++          | Word | Sixtyfour -> Word_int
+           | Thirtytwo -> Thirtytwo_signed
+         in
+         let addr, eloc = Target.select_addressing dst_size dst in
+diff --git a/backend/cmm.ml b/backend/cmm.ml
+index 5dec0d4..e33618c 100644
+--- a/backend/cmm.ml
++++ b/backend/cmm.ml
+@@ -371,16 +371,14 @@ let equal_atomic_op left right =
+ type atomic_bitwidth =
+   | Thirtytwo
+   | Sixtyfour
+-  | Word_int
+-  | Word_val
++  | Word
+ 
+ let equal_atomic_bitwidth (left : atomic_bitwidth) (right : atomic_bitwidth) =
+   match left, right with
+   | Thirtytwo, Thirtytwo -> true
+   | Sixtyfour, Sixtyfour -> true
+-  | Word_int, Word_int -> true
+-  | Word_val, Word_val -> true
+-  | (Thirtytwo | Sixtyfour | Word_int | Word_val), _ -> false
++  | Word, Word -> true
++  | (Thirtytwo | Sixtyfour | Word), _ -> false
+ 
+ type effects =
+   | No_effects
+diff --git a/backend/cmm.mli b/backend/cmm.mli
+index 3229d94..2134879 100644
+--- a/backend/cmm.mli
++++ b/backend/cmm.mli
+@@ -212,8 +212,7 @@ val equal_atomic_op : atomic_op -> atomic_op -> bool
+ type atomic_bitwidth =
+   | Thirtytwo
+   | Sixtyfour
+-  | Word_int  (** An immediate word *)
+-  | Word_val  (** A word that can hold a pointer into the OCaml heap *)
++  | Word
+ 
+ val equal_atomic_bitwidth : atomic_bitwidth -> atomic_bitwidth -> bool
+ 
+diff --git a/backend/cmm_builtins.ml b/backend/cmm_builtins.ml
+index c903221..988430f 100644
+--- a/backend/cmm_builtins.ml
++++ b/backend/cmm_builtins.ml
+@@ -1182,63 +1182,63 @@ let transl_builtin name args dbg typ_res =
+   (* Atomics *)
+   | "caml_native_pointer_fetch_and_add_nativeint_unboxed"
+   | "caml_native_pointer_fetch_and_add_int_untagged" ->
+-    native_pointer_atomic_add Word_int (two_args name args) dbg
++    native_pointer_atomic_add Word (two_args name args) dbg
+   | "caml_native_pointer_fetch_and_add_int64_unboxed" when size_int = 8 ->
+     native_pointer_atomic_add Sixtyfour (two_args name args) dbg
+   | "caml_native_pointer_fetch_and_add_int32_unboxed" ->
+     native_pointer_atomic_add Thirtytwo (two_args name args) dbg
+   | "caml_ext_pointer_fetch_and_add_nativeint_unboxed"
+   | "caml_ext_pointer_fetch_and_add_int_untagged" ->
+-    ext_pointer_atomic_add Word_int (two_args name args) dbg
++    ext_pointer_atomic_add Word (two_args name args) dbg
+   | "caml_ext_pointer_fetch_and_add_int64_unboxed" when size_int = 8 ->
+     ext_pointer_atomic_add Sixtyfour (two_args name args) dbg
+   | "caml_ext_pointer_fetch_and_add_int32_unboxed" ->
+     ext_pointer_atomic_add Thirtytwo (two_args name args) dbg
+   | "caml_bigstring_fetch_and_add_nativeint_unboxed"
+   | "caml_bigstring_fetch_and_add_int_untagged" ->
+-    bigstring_atomic_add Word_int (three_args name args) dbg
++    bigstring_atomic_add Word (three_args name args) dbg
+   | "caml_bigstring_fetch_and_add_int64_unboxed" when size_int = 8 ->
+     bigstring_atomic_add Sixtyfour (three_args name args) dbg
+   | "caml_bigstring_fetch_and_add_int32_unboxed" ->
+     bigstring_atomic_add Thirtytwo (three_args name args) dbg
+   | "caml_native_pointer_fetch_and_sub_nativeint_unboxed"
+   | "caml_native_pointer_fetch_and_sub_int_untagged" ->
+-    native_pointer_atomic_sub Word_int (two_args name args) dbg
++    native_pointer_atomic_sub Word (two_args name args) dbg
+   | "caml_native_pointer_fetch_and_sub_int64_unboxed" when size_int = 8 ->
+     native_pointer_atomic_sub Sixtyfour (two_args name args) dbg
+   | "caml_native_pointer_fetch_and_sub_int32_unboxed" ->
+     native_pointer_atomic_sub Thirtytwo (two_args name args) dbg
+   | "caml_ext_pointer_fetch_and_sub_nativeint_unboxed"
+   | "caml_ext_pointer_fetch_and_sub_int_untagged" ->
+-    ext_pointer_atomic_sub Word_int (two_args name args) dbg
++    ext_pointer_atomic_sub Word (two_args name args) dbg
+   | "caml_ext_pointer_fetch_and_sub_int64_unboxed" when size_int = 8 ->
+     ext_pointer_atomic_sub Sixtyfour (two_args name args) dbg
+   | "caml_ext_pointer_fetch_and_sub_int32_unboxed" ->
+     ext_pointer_atomic_sub Thirtytwo (two_args name args) dbg
+   | "caml_bigstring_fetch_and_sub_nativeint_unboxed"
+   | "caml_bigstring_fetch_and_sub_int_untagged" ->
+-    bigstring_atomic_sub Word_int (three_args name args) dbg
++    bigstring_atomic_sub Word (three_args name args) dbg
+   | "caml_bigstring_fetch_and_sub_int64_unboxed" when size_int = 8 ->
+     bigstring_atomic_sub Sixtyfour (three_args name args) dbg
+   | "caml_bigstring_fetch_and_sub_int32_unboxed" ->
+     bigstring_atomic_sub Thirtytwo (three_args name args) dbg
+   | "caml_native_pointer_compare_and_swap_int_untagged"
+   | "caml_native_pointer_compare_and_swap_nativeint_unboxed" ->
+-    native_pointer_cas Word_int (three_args name args) dbg
++    native_pointer_cas Word (three_args name args) dbg
+   | "caml_native_pointer_compare_and_swap_int64_unboxed" when size_int = 8 ->
+     native_pointer_cas Sixtyfour (three_args name args) dbg
+   | "caml_native_pointer_compare_and_swap_int32_unboxed" ->
+     native_pointer_cas Thirtytwo (three_args name args) dbg
+   | "caml_ext_pointer_compare_and_swap_int_untagged"
+   | "caml_ext_pointer_compare_and_swap_nativeint_unboxed" ->
+-    ext_pointer_cas Word_int (three_args name args) dbg
++    ext_pointer_cas Word (three_args name args) dbg
+   | "caml_ext_pointer_compare_and_swap_int64_unboxed" when size_int = 8 ->
+     ext_pointer_cas Sixtyfour (three_args name args) dbg
+   | "caml_ext_pointer_compare_and_swap_int32_unboxed" ->
+     ext_pointer_cas Thirtytwo (three_args name args) dbg
+   | "caml_bigstring_compare_and_swap_int_untagged"
+   | "caml_bigstring_compare_and_swap_nativeint_unboxed" ->
+-    bigstring_cas Word_int (four_args name args) dbg
++    bigstring_cas Word (four_args name args) dbg
+   | "caml_bigstring_compare_and_swap_int64_unboxed" when size_int = 8 ->
+     bigstring_cas Sixtyfour (four_args name args) dbg
+   | "caml_bigstring_compare_and_swap_int32_unboxed" ->
+diff --git a/backend/cmm_helpers.ml b/backend/cmm_helpers.ml
+index 3a1156d..7f36849 100644
+--- a/backend/cmm_helpers.ml
++++ b/backend/cmm_helpers.ml
+@@ -6497,7 +6497,7 @@ let atomic_exchange ~dbg (imm_or_ptr : Lambda.immediate_or_pointer) ~mode block
+     offset ~new_value =
+   match imm_or_ptr with
+   | Immediate ->
+-    let op = Catomic { op = Exchange; size = Word_int } in
++    let op = Catomic { op = Exchange; size = Word } in
+     if Proc.operation_supported op
+     then Cop (op, [new_value; atomic_address block offset dbg], dbg)
+     else atomic_exchange_extcall ~dbg ~mode block offset ~new_value
+@@ -6505,7 +6505,7 @@ let atomic_exchange ~dbg (imm_or_ptr : Lambda.immediate_or_pointer) ~mode block
+ 
+ let atomic_arith ~dbg ~op ~untag ~ext_name block offset i =
+   let i = if untag then decr_int i dbg else i in
+-  let op = Catomic { op; size = Word_int } in
++  let op = Catomic { op; size = Word } in
+   if Proc.operation_supported op
+   then
+     (* input is a tagged integer *)
+@@ -6574,7 +6574,7 @@ let atomic_compare_and_set ~dbg (imm_or_ptr : Lambda.immediate_or_pointer) ~mode
+     block offset ~old_value ~new_value =
+   match imm_or_ptr with
+   | Immediate ->
+-    let op = Catomic { op = Compare_set; size = Word_int } in
++    let op = Catomic { op = Compare_set; size = Word } in
+     if Proc.operation_supported op
+     then
+       (* Use a bind to ensure [tag_int] gets optimised. *)
+@@ -6603,17 +6603,11 @@ let atomic_compare_exchange_extcall ~dbg ~mode block offset ~old_value
+       [block; atomic_field_index_for_extcall offset dbg; old_value; new_value],
+       dbg )
+ 
+-let atomic_compare_exchange ~dbg ~(atomic_kind : Lambda.immediate_or_pointer)
+-    ~(args_kind : Lambda.immediate_or_pointer) ~mode block offset ~old_value
+-    ~new_value =
+-  match args_kind with
++let atomic_compare_exchange ~dbg (imm_or_ptr : Lambda.immediate_or_pointer)
++    ~mode block offset ~old_value ~new_value =
++  match imm_or_ptr with
+   | Immediate ->
+-    (* No write barrier is needed, but a failed comparison returns the contents
+-       of the atomic, which need not be immediate. *)
+-    let size : atomic_bitwidth =
+-      match atomic_kind with Immediate -> Word_int | Pointer -> Word_val
+-    in
+-    let op = Catomic { op = Compare_exchange; size } in
++    let op = Catomic { op = Compare_exchange; size = Word } in
+     if Proc.operation_supported op
+     then Cop (op, [old_value; new_value; atomic_address block offset dbg], dbg)
+     else
+diff --git a/backend/cmm_helpers.mli b/backend/cmm_helpers.mli
+index ca25664..b362e16 100644
+--- a/backend/cmm_helpers.mli
++++ b/backend/cmm_helpers.mli
+@@ -1837,8 +1837,7 @@ val atomic_compare_and_set :
+ 
+ val atomic_compare_exchange :
+   dbg:Debuginfo.t ->
+-  atomic_kind:Lambda.immediate_or_pointer ->
+-  args_kind:Lambda.immediate_or_pointer ->
++  Lambda.immediate_or_pointer ->
+   mode:Lambda.modify_mode ->
+   expression ->
+   atomic_offset ->
+diff --git a/backend/cmm_invariants.ml b/backend/cmm_invariants.ml
+index 7ac714a..ecb8501 100644
+--- a/backend/cmm_invariants.ml
++++ b/backend/cmm_invariants.ml
+@@ -288,10 +288,6 @@ let machtype_of_vec512_scalar : Cmm.vec512_type -> Cmm.machtype = function
+   | Float16x32 -> Misc.fatal_error "float16x32: scalar type not supported"
+   | Int8x64 | Int16x32 | Int32x16 | Int64x8 -> Cmm.typ_int
+ 
+-let machtype_of_atomic_bitwidth : Cmm.atomic_bitwidth -> Cmm.machtype = function
+-  | Thirtytwo | Sixtyfour | Word_int -> Cmm.typ_int
+-  | Word_val -> Cmm.typ_val
+-
+ let reinterpret_cast_arg_type : Cmm.reinterpret_cast -> Cmm.machtype = function
+   | Int64_of_value -> Cmm.typ_val
+   | Int64_of_pointer -> Cmm.typ_out_of_heap_data_pointer
+@@ -406,13 +402,11 @@ let oper_arg_types : Cmm.operation -> expected_arg_types = function
+         Exactly Cmm.typ_int; Exactly Cmm.typ_int ]
+   | Ccsel ty -> Args [Exactly Cmm.typ_int; Exactly ty; Exactly ty]
+   | Cprefetch _ -> Args [Exactly Cmm.typ_addr]
+-  | Catomic { op = Fetch_and_add | Add | Sub | Land | Lor | Lxor; _ } ->
++  | Catomic
++      { op = Fetch_and_add | Add | Sub | Land | Lor | Lxor | Exchange; _ } ->
+     Args [Exactly Cmm.typ_int; Exactly Cmm.typ_addr]
+-  | Catomic { op = Exchange; size } ->
+-    Args [Exactly (machtype_of_atomic_bitwidth size); Exactly Cmm.typ_addr]
+-  | Catomic { op = Compare_set | Compare_exchange; size } ->
+-    let ty = machtype_of_atomic_bitwidth size in
+-    Args [Exactly ty; Exactly ty; Exactly Cmm.typ_addr]
++  | Catomic { op = Compare_set | Compare_exchange; _ } ->
++    Args [ Exactly Cmm.typ_int; Exactly Cmm.typ_int; Exactly Cmm.typ_addr ]
+   | Caddv -> Args [Exactly Cmm.typ_val; Exactly Cmm.typ_int]
+   | Cadda -> Args [Exactly Cmm.typ_addr; Exactly Cmm.typ_int]
+   | Cadd_pointer ->
+diff --git a/backend/llvm/llvmize.ml b/backend/llvm/llvmize.ml
+index 3346879..d26dec7 100644
+--- a/backend/llvm/llvmize.ml
++++ b/backend/llvm/llvmize.ml
+@@ -1051,7 +1051,7 @@ let atomic t (i : Cfg.basic Cfg.instruction) (op : Cmm.atomic_op) ~size ~addr =
+   let typ =
+     match (size : Cmm.atomic_bitwidth) with
+     | Thirtytwo -> T.i32
+-    | Sixtyfour | Word_int | Word_val -> T.i64
++    | Sixtyfour | Word -> T.i64
+   in
+   let arg = load_reg_to_temp ~typ t i.arg.(ptr_arg_idx - 1) in
+   let ptr = load_address_from_reg t addr i.arg.(ptr_arg_idx) |> cast_to_ptr t in
+diff --git a/backend/printcmm.ml b/backend/printcmm.ml
+index ff33048..9323444 100644
+--- a/backend/printcmm.ml
++++ b/backend/printcmm.ml
+@@ -168,8 +168,7 @@ let chunk = function
+   | Double -> "float64"
+ 
+ let atomic_bitwidth : Cmm.atomic_bitwidth -> string = function
+-  | Word_int -> "int"
+-  | Word_val -> "val"
++  | Word -> "int"
+   | Thirtytwo -> "int32"
+   | Sixtyfour -> "int64"
+ 
+diff --git a/backend/select_utils.ml b/backend/select_utils.ml
+index ce51054..bbe4079 100644
+--- a/backend/select_utils.ml
++++ b/backend/select_utils.ml
+@@ -232,12 +232,8 @@ let oper_result_type = function
+   | Cdomain_index -> typ_int
+   | Cthread_self_id -> typ_int
+   | Cprefetch _ -> typ_void
+-  | Catomic { op = Exchange | Compare_exchange; size = Word_val } -> typ_val
+   | Catomic
+-      { op = Exchange | Compare_exchange;
+-        size = Thirtytwo | Sixtyfour | Word_int
+-      }
+-  | Catomic { op = Fetch_and_add | Compare_set; size = _ } ->
++      { op = Fetch_and_add | Compare_set | Exchange | Compare_exchange; _ } ->
+     typ_int
+   | Catomic { op = Add | Sub | Land | Lor | Lxor; _ } -> typ_void
+   | Caddi | Csubi | Cmuli | Cmulhi _ | Cdivi _ | Cmodi _ | Cand | Cor | Cxor
+diff --git a/backend/vectorize_utils.ml b/backend/vectorize_utils.ml
+index 91db1c9..adf1c08 100644
+--- a/backend/vectorize_utils.ml
++++ b/backend/vectorize_utils.ml
+@@ -26,7 +26,7 @@ module Width_in_bits = struct
+     | Fivetwelve_unaligned | Fivetwelve_aligned -> W512
+ 
+   let of_atomic_bitwidth (b : Cmm.atomic_bitwidth) =
+-    match b with Thirtytwo -> W32 | Sixtyfour | Word_int | Word_val -> W64
++    match b with Thirtytwo -> W32 | Sixtyfour -> W64 | Word -> W64
+ 
+   let to_int t =
+     match t with
+diff --git a/middle_end/flambda2/to_cmm/to_cmm_primitive.ml b/middle_end/flambda2/to_cmm/to_cmm_primitive.ml
+index dbde59f..0fb601c 100644
+--- a/middle_end/flambda2/to_cmm/to_cmm_primitive.ml
++++ b/middle_end/flambda2/to_cmm/to_cmm_primitive.ml
+@@ -1489,9 +1489,9 @@ let quaternary_primitive _env dbg f (_x_simple : Simple.t option)
+       x
+       (atomic_offset offset_units y)
+       ~old_value:z ~new_value:w
+-  | Atomic_compare_exchange { offset_units; atomic_kind; args_kind; mode } ->
+-    C.atomic_compare_exchange ~dbg ~atomic_kind:(imm_or_ptr atomic_kind)
+-      ~args_kind:(imm_or_ptr args_kind)
++  | Atomic_compare_exchange { offset_units; atomic_kind = _; args_kind; mode }
++    ->
++    C.atomic_compare_exchange ~dbg (imm_or_ptr args_kind)
+       ~mode:(Alloc_mode.For_assignments.to_lambda mode)
+       x
+       (atomic_offset offset_units y)

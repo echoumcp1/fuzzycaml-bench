@@ -1,0 +1,19 @@
+diff --git a/asmcomp/cmmgen.ml b/asmcomp/cmmgen.ml
+index cb4be03..4bed921 100644
+--- a/asmcomp/cmmgen.ml
++++ b/asmcomp/cmmgen.ml
+@@ -717,8 +717,12 @@ let rec transl env e =
+                                          Cconst_int (2, dbg)],
+                                  dbg)),
+                              Cifthenelse
+-                               (Cop(Ccmpi Ceq, [Cvar (VP.var id_prev); high],
+-                                  dbg),
++                               ((if Misc.bug "ocaml/fca6240f9" then
++                                   Cop(Ccmpi tst, [Cvar_mut (VP.var id); high],
++                                     dbg)
++                                 else
++                                   Cop(Ccmpi Ceq, [Cvar (VP.var id_prev); high],
++                                     dbg)),
+                                 dbg, Cexit (raise_num,[]),
+                                 dbg, Ctuple [],
+                                 dbg)))))

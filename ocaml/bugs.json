@@ -1,33 +1,13 @@
 [
  {
-  "id": "ocaml/12742",
-  "title": "Fix assertion failure from #12712",
-  "change": "https://github.com/ocaml/ocaml/pull/12742",
-  "issue": "https://github.com/ocaml/ocaml/issues/12712",
-  "area": "runtime (minor heap)",
-  "symptom": "crash: assertion failure in caml_reset_young_limit with the debug runtime",
-  "flags": "-runtime-variant d",
-  "group": "frequent"
- },
- {
-  "id": "ocaml/880",
-  "title": "Fix [@@inline] with default parameters in flambda",
-  "change": "https://github.com/ocaml/ocaml/pull/880",
-  "issue": null,
-  "area": "flambda",
-  "symptom": "compiler error: fatal error \"Stubs may not be annotated as [Always_inline]\" for an [@inline] function with an optional parameter that has a default",
-  "flags": "",
-  "group": "frequent"
- },
- {
-  "id": "ocaml/555",
-  "title": "Ensure that register typing constraints are respected at join points",
-  "change": "https://github.com/ocaml/ocaml/pull/555",
-  "issue": null,
-  "area": "instruction selection",
-  "symptom": "crash: segfault, because a pointer from one branch of a match goes into a register that has type int",
-  "flags": "",
-  "group": "frequent"
+  "id": "ocaml/15192",
+  "title": "Fix temporary register overlap for atomic ops in linscan",
+  "change": "https://github.com/ocaml/ocaml/pull/15192",
+  "issue": "https://github.com/ocaml/ocaml/issues/15189",
+  "area": "linscan",
+  "symptom": "wrong output: with -linscan, Atomic.compare_and_set gives 0 instead of 1; a second form crashes",
+  "flags": "-linscan",
+  "group": "newer"
  },
  {
   "id": "ocaml/15499",
@@ -37,6 +17,26 @@
   "area": "runtime (backtraces)",
   "symptom": "wrong output: a bytecode callstack has additional entries for exception handlers",
   "flags": "BYTECODE -g",
+  "group": "newer"
+ },
+ {
+  "id": "ocaml/15327",
+  "title": "Grow the mark stack when compression cannot make room",
+  "change": "https://github.com/ocaml/ocaml/pull/15327",
+  "issue": null,
+  "area": "runtime (compaction)",
+  "symptom": "crash: the GC writes past the end of the mark stack and corrupts memory",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "ocaml/15161",
+  "title": "Fix #15160, #15244, segfaults on array index in native code",
+  "change": "https://github.com/ocaml/ocaml/pull/15161",
+  "issue": null,
+  "area": "cmm generation",
+  "symptom": "crash: segfault in an unsafe array access with a constant offset in its index",
+  "flags": "",
   "group": "newer"
  },
  {
@@ -50,42 +50,22 @@
   "group": "newer"
  },
  {
+  "id": "ocaml/15339",
+  "title": "Fix the pattern-matching bug, again",
+  "change": "https://github.com/ocaml/ocaml/pull/15339",
+  "issue": "https://github.com/ocaml/ocaml/issues/15326",
+  "area": "pattern matching",
+  "symptom": "crash: a match with or-patterns reads the wrong value when a guard mutates the scrutinee, and the program segfaults",
+  "flags": "",
+  "group": "newer"
+ },
+ {
   "id": "ocaml/15341",
   "title": "Fix ldexp for exponents outside the range of a C int",
   "change": "https://github.com/ocaml/ocaml/pull/15341",
   "issue": null,
   "area": "runtime (floats)",
   "symptom": "wrong output: ldexp gives the wrong result for exponents outside the range of a C int",
-  "flags": "",
-  "group": "newer"
- },
- {
-  "id": "ocaml/15316",
-  "title": "Dummy float-array blocks must not be created with a scannable tag",
-  "change": "https://github.com/ocaml/ocaml/pull/15316",
-  "issue": null,
-  "area": "let rec compilation",
-  "symptom": "crash: segfault in the major GC for a float record that is bound by let rec",
-  "flags": "",
-  "group": "newer"
- },
- {
-  "id": "ocaml/15206",
-  "title": "Avoid unsafe reliance on GADT equations in generated field-reading code",
-  "change": "https://github.com/ocaml/ocaml/pull/15206",
-  "issue": null,
-  "area": "pattern matching",
-  "symptom": "crash: segfault because a pointer field is read as an integer and is not a GC root",
-  "flags": "",
-  "group": "newer"
- },
- {
-  "id": "ocaml/15204",
-  "title": "Propagate partiality information for mutated variant scrutinee",
-  "change": "https://github.com/ocaml/ocaml/pull/15204",
-  "issue": null,
-  "area": "pattern matching",
-  "symptom": "wrong output: a match reads the argument of the wrong constructor after a guard changes the field",
   "flags": "",
   "group": "newer"
  },
@@ -100,6 +80,66 @@
   "group": "newer"
  },
  {
+  "id": "ocaml/15316",
+  "title": "Dummy float-array blocks must not be created with a scannable tag",
+  "change": "https://github.com/ocaml/ocaml/pull/15316",
+  "issue": null,
+  "area": "let rec compilation",
+  "symptom": "crash: segfault in the major GC for a float record that is bound by let rec",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "ocaml/15184",
+  "title": "pattern-matching: fix 15171 (obscure compile-time assert failure on redundant guarded or-patterns)",
+  "change": "https://github.com/ocaml/ocaml/pull/15184",
+  "issue": "https://github.com/ocaml/ocaml/issues/15171",
+  "area": "pattern matching",
+  "symptom": "compiler error: fatal error \"Matching: impossible empty matrix in a Total match\" for a redundant guarded or-pattern",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "ocaml/15206",
+  "title": "Avoid unsafe reliance on GADT equations in generated field-reading code",
+  "change": "https://github.com/ocaml/ocaml/pull/15206",
+  "issue": null,
+  "area": "pattern matching",
+  "symptom": "crash: segfault because a pointer field is read as an integer and is not a GC root",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "ocaml/15213",
+  "title": "Stops assuming float array arguments are floats in flambda lifting (Fix #15212)",
+  "change": "https://github.com/ocaml/ocaml/pull/15213",
+  "issue": "https://github.com/ocaml/ocaml/issues/15212",
+  "area": "flambda",
+  "symptom": "compiler error: flambda fatal error \"Bad definition for float array member\"",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "ocaml/15208",
+  "title": "Fix flambda alias analysis (fix #15202)",
+  "change": "https://github.com/ocaml/ocaml/pull/15208",
+  "issue": "https://github.com/ocaml/ocaml/issues/15202",
+  "area": "flambda",
+  "symptom": "wrong output: flambda with -Oclassic prints a garbage character instead of a",
+  "flags": "-Oclassic",
+  "group": "newer"
+ },
+ {
+  "id": "ocaml/15204",
+  "title": "Propagate partiality information for mutated variant scrutinee",
+  "change": "https://github.com/ocaml/ocaml/pull/15204",
+  "issue": null,
+  "area": "pattern matching",
+  "symptom": "wrong output: a match reads the argument of the wrong constructor after a guard changes the field",
+  "flags": "",
+  "group": "newer"
+ },
+ {
   "id": "ocaml/15187",
   "title": "fix 15185 (a pattern-matching miscompilation on certain integer ranges)",
   "change": "https://github.com/ocaml/ocaml/pull/15187",
@@ -110,12 +150,22 @@
   "group": "newer"
  },
  {
-  "id": "ocaml/15161",
-  "title": "Fix #15160, #15244, segfaults on array index in native code",
-  "change": "https://github.com/ocaml/ocaml/pull/15161",
-  "issue": null,
-  "area": "cmm generation",
-  "symptom": "crash: segfault in an unsafe array access with a constant offset in its index",
+  "id": "ocaml/15158",
+  "title": "Fix #15155: Closure projections from bottom is not an error in flambda.",
+  "change": "https://github.com/ocaml/ocaml/pull/15158",
+  "issue": "https://github.com/ocaml/ocaml/issues/15155",
+  "area": "flambda",
+  "symptom": "compiler error: -O3 fatal error \"[Project_var] from a value with wrong approximation\"",
+  "flags": "-O3",
+  "group": "newer"
+ },
+ {
+  "id": "ocaml/15035",
+  "title": "#14898: lambda/Translcore, do not trust GADT equations introduced by a partial match",
+  "change": "https://github.com/ocaml/ocaml/pull/15035",
+  "issue": "https://github.com/ocaml/ocaml/issues/14898",
+  "area": "value kinds",
+  "symptom": "crash: segfault with ocamlopt when a local function has a partial match on a GADT and a parameter is taken for a float",
   "flags": "",
   "group": "newer"
  },
@@ -150,6 +200,16 @@
   "group": "newer"
  },
  {
+  "id": "ocaml/14492",
+  "title": "Fix Obj.dup on closures",
+  "change": "https://github.com/ocaml/ocaml/pull/14492",
+  "issue": null,
+  "area": "runtime (Obj)",
+  "symptom": "wrong output: Obj.with_tag accepts infix tags that it must reject",
+  "flags": "",
+  "group": "newer"
+ },
+ {
   "id": "ocaml/14583",
   "title": "linear scan: fix bug in spilling heuristic",
   "change": "https://github.com/ocaml/ocaml/pull/14583",
@@ -160,12 +220,12 @@
   "group": "newer"
  },
  {
-  "id": "ocaml/14492",
-  "title": "Fix Obj.dup on closures",
-  "change": "https://github.com/ocaml/ocaml/pull/14492",
+  "id": "ocaml/14010",
+  "title": "Fix miscompilation / liveness errors for string operations",
+  "change": "https://github.com/ocaml/ocaml/pull/14010",
   "issue": null,
-  "area": "runtime (Obj)",
-  "symptom": "wrong output: Obj.with_tag accepts infix tags that it must reject",
+  "area": "cmm generation",
+  "symptom": "crash: segfault, because the address of a byte in a string has type int and stays live across an allocation",
   "flags": "",
   "group": "newer"
  },
@@ -190,16 +250,6 @@
   "group": "newer"
  },
  {
-  "id": "ocaml/14010",
-  "title": "Fix miscompilation / liveness errors for string operations",
-  "change": "https://github.com/ocaml/ocaml/pull/14010",
-  "issue": null,
-  "area": "cmm generation",
-  "symptom": "crash: segfault, because the address of a byte in a string has type int and stays live across an allocation",
-  "flags": "",
-  "group": "newer"
- },
- {
   "id": "ocaml/13968",
   "title": "Fix compilation failures in some nested recursive value definitions",
   "change": "https://github.com/ocaml/ocaml/pull/13968",
@@ -220,16 +270,6 @@
   "group": "newer"
  },
  {
-  "id": "ocaml/13942",
-  "title": "Fix assertion on empty array case",
-  "change": "https://github.com/ocaml/ocaml/pull/13942",
-  "issue": null,
-  "area": "runtime (arrays)",
-  "symptom": "crash: assertion of the debug runtime when an element of an empty floatarray is read",
-  "flags": "BYTECODE -runtime-variant d",
-  "group": "newer"
- },
- {
   "id": "ocaml/13933",
   "title": "Introduce `caml_update_dummy_lazy` to avoid value-letrec bugs due to Forward shortcuts",
   "change": "https://github.com/ocaml/ocaml/pull/13933",
@@ -240,12 +280,42 @@
   "group": "newer"
  },
  {
+  "id": "ocaml/13942",
+  "title": "Fix assertion on empty array case",
+  "change": "https://github.com/ocaml/ocaml/pull/13942",
+  "issue": null,
+  "area": "runtime (arrays)",
+  "symptom": "crash: assertion of the debug runtime when an element of an empty floatarray is read",
+  "flags": "BYTECODE -runtime-variant d",
+  "group": "newer"
+ },
+ {
+  "id": "ocaml/13882",
+  "title": "Enforce evaluation order for generic applications in Closure",
+  "change": "https://github.com/ocaml/ocaml/pull/13882",
+  "issue": "https://github.com/ocaml/ocaml/issues/13874",
+  "area": "closure",
+  "symptom": "wrong output: ocamlopt without flambda evaluates (a (); !f) (b ()) in another order than ocamlc and prints AB instead of BA",
+  "flags": "",
+  "group": "newer"
+ },
+ {
   "id": "ocaml/13878",
   "title": "Track mutability of Cmm variables",
   "change": "https://github.com/ocaml/ocaml/pull/13878",
   "issue": "https://github.com/ocaml/ocaml/issues/13875",
   "area": "cmm generation / instruction selection",
   "symptom": "wrong output: a read of a mutable variable is moved past an assignment to it, so it gives the new value",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "ocaml/13502",
+  "title": "Fix misindexing related to `Gc.finalise_last`",
+  "change": "https://github.com/ocaml/ocaml/pull/13502",
+  "issue": null,
+  "area": "runtime (finalisers)",
+  "symptom": "wrong output: Gc.finalise_last loses a finaliser, and the program prints only \"small\" instead of \"small\" and \"large\"",
   "flags": "",
   "group": "newer"
  },
@@ -280,26 +350,6 @@
   "group": "newer"
  },
  {
-  "id": "ocaml/12958",
-  "title": "TMC: fix translation of try-with body",
-  "change": "https://github.com/ocaml/ocaml/pull/12958",
-  "issue": null,
-  "area": "tail modulo cons",
-  "symptom": "wrong output: a tail_mod_cons function with a try-with returns a wrong list",
-  "flags": "",
-  "group": "newer"
- },
- {
-  "id": "ocaml/12720",
-  "title": "Fix label evaluation order",
-  "change": "https://github.com/ocaml/ocaml/pull/12720",
-  "issue": "https://github.com/ocaml/ocaml/issues/10652",
-  "area": "translcore (applications)",
-  "symptom": "wrong output: the arguments of a partial application with labels are evaluated in the wrong order",
-  "flags": "",
-  "group": "newer"
- },
- {
   "id": "ocaml/12555",
   "title": "non-exhaustive fix for the Pattern Matching Bug",
   "change": "https://github.com/ocaml/ocaml/pull/12555",
@@ -310,14 +360,54 @@
   "group": "newer"
  },
  {
-  "id": "ocaml/12162",
-  "title": "Fix overflows in addressing computations",
-  "change": "https://github.com/ocaml/ocaml/pull/12162",
+  "id": "ocaml/12958",
+  "title": "TMC: fix translation of try-with body",
+  "change": "https://github.com/ocaml/ocaml/pull/12958",
   "issue": null,
-  "area": "instruction selection (amd64)",
-  "symptom": "wrong output: constant offsets are added with overflow during address selection, so min_int + 1 gives 1",
+  "area": "tail modulo cons",
+  "symptom": "wrong output: a tail_mod_cons function with a try-with returns a wrong list",
   "flags": "",
   "group": "newer"
+ },
+ {
+  "id": "ocaml/12856",
+  "title": "Fix CSE across atomic loads again",
+  "change": "https://github.com/ocaml/ocaml/pull/12856",
+  "issue": "https://github.com/ocaml/ocaml/issues/12825",
+  "area": "cse",
+  "symptom": "wrong output: the second read of a ref after Atomic.get is removed and gives the old value",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/12742",
+  "title": "Fix assertion failure from #12712",
+  "change": "https://github.com/ocaml/ocaml/pull/12742",
+  "issue": "https://github.com/ocaml/ocaml/issues/12712",
+  "area": "runtime (minor heap)",
+  "symptom": "crash: assertion failure in caml_reset_young_limit with the debug runtime",
+  "flags": "-runtime-variant d",
+  "group": "frequent"
+ },
+ {
+  "id": "ocaml/12720",
+  "title": "Fix label evaluation order",
+  "change": "https://github.com/ocaml/ocaml/pull/12720",
+  "issue": "https://github.com/ocaml/ocaml/issues/10652",
+  "area": "translcore (applications)",
+  "symptom": "wrong output: the arguments of a partial application with labels are evaluated in the wrong order",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/12505",
+  "title": "Initialize the block allocated by `caml_alloc_shr_check_gc`",
+  "change": "https://github.com/ocaml/ocaml/pull/12505",
+  "issue": "https://github.com/ocaml/ocaml/issues/12481",
+  "area": "runtime (allocation)",
+  "symptom": "crash: segfault in the GC for a large array expression",
+  "flags": "",
+  "group": "older"
  },
  {
   "id": "ocaml/12059",
@@ -327,7 +417,37 @@
   "area": "let rec compilation",
   "symptom": "wrong output: a recursive value defined through a partial match does not refer to itself",
   "flags": "",
-  "group": "newer"
+  "group": "older"
+ },
+ {
+  "id": "ocaml/12162",
+  "title": "Fix overflows in addressing computations",
+  "change": "https://github.com/ocaml/ocaml/pull/12162",
+  "issue": null,
+  "area": "instruction selection (amd64)",
+  "symptom": "wrong output: constant offsets are added with overflow during address selection, so min_int + 1 gives 1",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/12156",
+  "title": "caml_update_dummy: do not try to update size-0 atoms",
+  "change": "https://github.com/ocaml/ocaml/pull/12156",
+  "issue": "https://github.com/ocaml/ocaml/issues/12153",
+  "area": "recursive values",
+  "symptom": "crash: bytecode segfault for a recursive value of size 0, such as let rec k = (module struct end : S)",
+  "flags": "BYTECODE",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/12112",
+  "title": "Fix GC corruption when using caml_callback{2,3}_exn with effect handlers",
+  "change": "https://github.com/ocaml/ocaml/pull/12112",
+  "issue": null,
+  "area": "runtime (effects)",
+  "symptom": "crash: GC corruption and a segfault when caml_callback2_exn or caml_callback3_exn is used with effect handlers",
+  "flags": "",
+  "group": "older"
  },
  {
   "id": "ocaml/11704",
@@ -337,7 +457,7 @@
   "area": "runtime (effects, bytecode)",
   "symptom": "wrong output: a handler for Effect.Unhandled does not get the effect that was performed, and the program stops with an uncaught exception",
   "flags": "BYTECODE",
-  "group": "newer"
+  "group": "older"
  },
  {
   "id": "ocaml/11542",
@@ -347,7 +467,17 @@
   "area": "cmm generation",
   "symptom": "crash: segmentation fault when the GC runs during the allocation of a large closure",
   "flags": "",
-  "group": "newer"
+  "group": "older"
+ },
+ {
+  "id": "ocaml/11303",
+  "title": "Ensure that GC is not invoked from bounds check failures",
+  "change": "https://github.com/ocaml/ocaml/pull/11303",
+  "issue": null,
+  "area": "runtime (exceptions)",
+  "symptom": "crash: memory corruption or a segfault after a caught bounds check failure, because the GC runs from it",
+  "flags": "",
+  "group": "older"
  },
  {
   "id": "ocaml/11188",
@@ -357,17 +487,7 @@
   "area": "translmod",
   "symptom": "compiler error: Invalid_argument(\"index out of bounds\")",
   "flags": "",
-  "group": "newer"
- },
- {
-  "id": "ocaml/10764",
-  "title": "Fix miscompilation of method delegation",
-  "change": "https://github.com/ocaml/ocaml/pull/10764",
-  "issue": null,
-  "area": "classes",
-  "symptom": "wrong output: a method that delegates to the object in a reference reads the reference too early",
-  "flags": "",
-  "group": "newer"
+  "group": "older"
  },
  {
   "id": "ocaml/10732",
@@ -377,7 +497,27 @@
   "area": "cmm generation",
   "symptom": "wrong output: the arguments of some primitives (string access, compare, division) are evaluated from left to right",
   "flags": "",
-  "group": "newer"
+  "group": "older"
+ },
+ {
+  "id": "ocaml/10764",
+  "title": "Fix miscompilation of method delegation",
+  "change": "https://github.com/ocaml/ocaml/pull/10764",
+  "issue": null,
+  "area": "classes",
+  "symptom": "wrong output: a method that delegates to the object in a reference reads the reference too early",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/10728",
+  "title": "Ensure that functions are evaluated after their arguments",
+  "change": "https://github.com/ocaml/ocaml/pull/10728",
+  "issue": null,
+  "area": "closure",
+  "symptom": "wrong output: the function of an application is evaluated before its arguments",
+  "flags": "",
+  "group": "older"
  },
  {
   "id": "ocaml/10628",
@@ -387,7 +527,7 @@
   "area": "reload (amd64)",
   "symptom": "compiler error: the assembler rejects an imul by a constant that has a stack slot as its destination",
   "flags": "",
-  "group": "newer"
+  "group": "older"
  },
  {
   "id": "ocaml/10295",
@@ -397,7 +537,7 @@
   "area": "pattern matching",
   "symptom": "compiler error: assertion failure in matching.ml",
   "flags": "",
-  "group": "newer"
+  "group": "older"
  },
  {
   "id": "ocaml/10284",
@@ -407,7 +547,17 @@
   "area": "simplif",
   "symptom": "wrong output: the arguments of a static raise are evaluated from left to right",
   "flags": "",
-  "group": "newer"
+  "group": "older"
+ },
+ {
+  "id": "ocaml/9613",
+  "title": "Bind arguments of integer and float compare in cmmgen",
+  "change": "https://github.com/ocaml/ocaml/pull/9613",
+  "issue": null,
+  "area": "cmm generation",
+  "symptom": "wrong output: an integer or float comparison evaluates the side effect of an argument twice after inlining",
+  "flags": "",
+  "group": "frequent"
  },
  {
   "id": "ocaml/9522",
@@ -416,6 +566,16 @@
   "issue": "https://github.com/ocaml/ocaml/issues/9521",
   "area": "runtime (compare)",
   "symptom": "wrong output: compare returns a number for two functions of one recursive definition, where it must raise Invalid_argument",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/1499",
+  "title": "Clambda: do not substitute mutable variables in function bodies",
+  "change": "https://github.com/ocaml/ocaml/pull/1499",
+  "issue": "https://github.com/ocaml/ocaml/issues/7683",
+  "area": "closure",
+  "symptom": "wrong output: an inlined function reads a mutable variable after it has changed",
   "flags": "",
   "group": "older"
  },
@@ -430,12 +590,42 @@
   "group": "older"
  },
  {
+  "id": "ocaml/8944",
+  "title": "Fix \"open struct .. end\" on clambda backend",
+  "change": "https://github.com/ocaml/ocaml/pull/8944",
+  "issue": null,
+  "area": "module translation",
+  "symptom": "wrong output: \"open struct .. end\" is miscompiled by ocamlopt without flambda",
+  "flags": "",
+  "group": "older"
+ },
+ {
   "id": "ocaml/8865",
   "title": "Fix lsl overflow detection",
   "change": "https://github.com/ocaml/ocaml/pull/8865",
   "issue": null,
   "area": "cmm generation",
   "symptom": "wrong output: a shift to the left by 63 gives min_int in place of 0",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/2296",
+  "title": "Runtime: fix hex float parsing with underscore in exponent",
+  "change": "https://github.com/ocaml/ocaml/pull/2296",
+  "issue": null,
+  "area": "runtime (floats)",
+  "symptom": "wrong output: float_of_string refuses a valid hexadecimal float with an underscore in the exponent",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/2239",
+  "title": "Fix match miscompilation with flambda",
+  "change": "https://github.com/ocaml/ocaml/pull/2239",
+  "issue": null,
+  "area": "cmm generation",
+  "symptom": "wrong output: side effects in the argument of a match are dropped with flambda",
   "flags": "",
   "group": "older"
  },
@@ -460,6 +650,16 @@
   "group": "older"
  },
  {
+  "id": "ocaml/1810",
+  "title": "Use bit-pattern comparison when meeting float approximations (flambda)",
+  "change": "https://github.com/ocaml/ocaml/pull/1810",
+  "issue": null,
+  "area": "flambda",
+  "symptom": "wrong output: flambda treats -0. and +0. as equal when it merges the two branches of an if",
+  "flags": "",
+  "group": "older"
+ },
+ {
   "id": "ocaml/1614",
   "title": "flambda: consider all bound variables when inlining",
   "change": "https://github.com/ocaml/ocaml/pull/1614",
@@ -470,12 +670,22 @@
   "group": "older"
  },
  {
-  "id": "ocaml/1499",
-  "title": "Clambda: do not substitute mutable variables in function bodies",
-  "change": "https://github.com/ocaml/ocaml/pull/1499",
-  "issue": "https://github.com/ocaml/ocaml/issues/7683",
+  "id": "ocaml/1553",
+  "title": "MPR#7702: refresh raise counts when inlining a function",
+  "change": "https://github.com/ocaml/ocaml/pull/1553",
+  "issue": "https://github.com/ocaml/ocaml/issues/7702",
   "area": "closure",
-  "symptom": "wrong output: an inlined function reads a mutable variable after it has changed",
+  "symptom": "wrong output: cross-module inlining makes two exception handlers share an ID, and the program is miscompiled without flambda",
+  "flags": "",
+  "group": "frequent"
+ },
+ {
+  "id": "ocaml/1528",
+  "title": "MPR#7390: fix the caml_float_of_hex function",
+  "change": "https://github.com/ocaml/ocaml/pull/1528",
+  "issue": "https://github.com/ocaml/ocaml/issues/7690",
+  "area": "runtime (floats)",
+  "symptom": "wrong output: float_of_string gives a wrong value for a hexadecimal float with a very large exponent",
   "flags": "",
   "group": "older"
  },
@@ -500,6 +710,16 @@
   "group": "older"
  },
  {
+  "id": "ocaml/1470",
+  "title": "Don't commute negation with float comparison",
+  "change": "https://github.com/ocaml/ocaml/pull/1470",
+  "issue": null,
+  "area": "cmm generation",
+  "symptom": "wrong output: not (nan < 0.0) gives false in native code, because the comparison is negated",
+  "flags": "",
+  "group": "older"
+ },
+ {
   "id": "ocaml/1210",
   "title": "Pr#7563 module constructor name clash",
   "change": "https://github.com/ocaml/ocaml/pull/1210",
@@ -510,14 +730,14 @@
   "group": "older"
  },
  {
-  "id": "ocaml/1075",
-  "title": "Fix tags on zero-sized float arrays",
-  "change": "https://github.com/ocaml/ocaml/pull/1075",
-  "issue": null,
-  "area": "cmm generation (constants)",
-  "symptom": "wrong output: an empty float array literal has the tag of a float array in place of 0, so it is not equal to an empty array from the runtime",
+  "id": "ocaml/1162",
+  "title": "Erroneous code transformation at partial applications (MPR#7531)",
+  "change": "https://github.com/ocaml/ocaml/pull/1162",
+  "issue": "https://github.com/ocaml/ocaml/issues/7531",
+  "area": "closure",
+  "symptom": "wrong output: the effect of an argument is delayed at a partial application without flambda",
   "flags": "",
-  "group": "older"
+  "group": "frequent"
  },
  {
   "id": "ocaml/995",
@@ -526,6 +746,16 @@
   "issue": "https://github.com/ocaml/ocaml/issues/7447",
   "area": "let rec compilation",
   "symptom": "crash: segmentation fault for a let rec nested in a recursive definition",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/1075",
+  "title": "Fix tags on zero-sized float arrays",
+  "change": "https://github.com/ocaml/ocaml/pull/1075",
+  "issue": null,
+  "area": "cmm generation (constants)",
+  "symptom": "wrong output: an empty float array literal has the tag of a float array in place of 0, so it is not equal to an empty array from the runtime",
   "flags": "",
   "group": "older"
  },
@@ -550,6 +780,26 @@
   "group": "older"
  },
  {
+  "id": "ocaml/954",
+  "title": "Fix \"zero divided by n\" (part of this was MPR#7201)",
+  "change": "https://github.com/ocaml/ocaml/pull/954",
+  "issue": "https://github.com/ocaml/ocaml/issues/7201",
+  "area": "cmm generation",
+  "symptom": "wrong output: 0 / Random.int 1 does not raise Division_by_zero in native code",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/880",
+  "title": "Fix [@@inline] with default parameters in flambda",
+  "change": "https://github.com/ocaml/ocaml/pull/880",
+  "issue": null,
+  "area": "flambda",
+  "symptom": "compiler error: fatal error \"Stubs may not be annotated as [Always_inline]\" for an [@inline] function with an optional parameter that has a default",
+  "flags": "",
+  "group": "frequent"
+ },
+ {
   "id": "ocaml/713",
   "title": "Fix MPR 7301 (Flambda versus lazy)",
   "change": "https://github.com/ocaml/ocaml/pull/713",
@@ -566,6 +816,56 @@
   "issue": null,
   "area": "instruction selection",
   "symptom": "crash: segfault because a pointer from one branch of a match has the register type of an integer",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/555",
+  "title": "Ensure that register typing constraints are respected at join points",
+  "change": "https://github.com/ocaml/ocaml/pull/555",
+  "issue": null,
+  "area": "instruction selection",
+  "symptom": "crash: segfault, because a pointer from one branch of a match goes into a register that has type int",
+  "flags": "",
+  "group": "frequent"
+ },
+ {
+  "id": "ocaml/8b6be46ff",
+  "title": "Fix PR#6879: Wrong optimization of 1 mod n",
+  "change": "https://github.com/ocaml/ocaml/commit/8b6be46ff",
+  "issue": "https://github.com/ocaml/ocaml/issues/6879",
+  "area": "cmm generation",
+  "symptom": "wrong output: ocamlopt optimizes 1 mod n wrongly, and assert (1 mod n = 0) fails for n = 1",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/5914913c1",
+  "title": "PR#4892: non-strict behavior in Array.set",
+  "change": "https://github.com/ocaml/ocaml/commit/5914913c1",
+  "issue": "https://github.com/ocaml/ocaml/issues/4892",
+  "area": "cmm generation",
+  "symptom": "wrong output: Array.set raises \"index out of bounds\" in native code before its third argument is evaluated",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/fca6240f9",
+  "title": "Revu compilation des boucles for pour le cas ou la borne est max_int (pour une boucle 'to') ou min_int (pour une boucle 'downto') (PR#415)",
+  "change": "https://github.com/ocaml/ocaml/commit/fca6240f9",
+  "issue": null,
+  "area": "cmm generation",
+  "symptom": "wrong output: wrong code for \"for i = a to max_int\" and \"for i = a downto min_int\"",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/1f5291367",
+  "title": "Lier explicitement la limite haute d'une boucle for a une variable (car si c'est deja une variable, elle pourrait changer lors de l'execution de la boucle)",
+  "change": "https://github.com/ocaml/ocaml/commit/1f5291367",
+  "issue": null,
+  "area": "cmm generation",
+  "symptom": "wrong output: the upper bound of a for loop can change while the loop runs, if the bound is a variable",
   "flags": "",
   "group": "older"
  }

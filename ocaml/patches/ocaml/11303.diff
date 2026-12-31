@@ -1,0 +1,13 @@
+diff --git a/runtime/fail_nat.c b/runtime/fail_nat.c
+index dd652f2..ca214e0 100644
+--- a/runtime/fail_nat.c
++++ b/runtime/fail_nat.c
+@@ -176,7 +176,7 @@ void caml_array_bound_error_asm(void)
+ 
+   /* This exception is raised directly from ocamlopt-compiled OCaml,
+      not C, so we jump directly to the OCaml handler (and avoid GC) */
+-  caml_raise_exception(Caml_state, caml_exception_array_bound_error());
++  caml_raise(caml_exception_array_bound_error());
+ }
+ 
+ int caml_is_special_exception(value exn) {

@@ -4,7 +4,7 @@ This benchmark measures how many real compiler bugs [FuzzyCaml](https://github.c
 
 ## The bugs
 
-This benchmark consists of real bugs that were fixed in OxCaml and OCaml. `oxcaml/` has 104 bugs to put back into OxCaml, and `ocaml/` has 57 bugs to put back into OCaml. The ID of a bug names the PR that fixed it, or the commit if there is no PR.
+This benchmark consists of real bugs that were fixed in OxCaml and OCaml. `oxcaml/` has 142 bugs to put back into OxCaml, and `ocaml/` has 87 bugs to put back into OCaml. The ID of a bug names the PR that fixed it, or the commit if there is no PR.
 
 In each folder, `bugs.json` has a short summary of the fix, the fix PR, the bug, and the flags of each bug. `patches/<ID>.diff` backports the bug, and `reproducers/<ID>.ml` reproduces it. FuzzyCaml runs against one compiler per group, which has all the bugs of that group.
 
@@ -14,18 +14,18 @@ OxCaml has four groups:
 
 | group | bugs | |
 |---|---|---|
-| `newer` | 26 | added later, 15 from OxCaml and 11 from OCaml |
-| `older` | 68 | the first bugs of this benchmark, 63 from OxCaml and 5 from OCaml |
-| `frequent` | 5 | FuzzyCaml finds them within seconds |
+| `newer` | 58 | fixed in October 2026 or later |
+| `older` | 71 | fixed before October 2026 |
+| `frequent` | 8 | FuzzyCaml finds them within seconds |
 | `match-in-match` | 5 | bugs of `-flambda2-match-in-match` |
 
 OCaml has three groups:
 
 | group | bugs | |
 |---|---|---|
-| `newer` | 38 | fixed in 2021 or later |
-| `older` | 16 | fixed before 2021 |
-| `frequent` | 3 | FuzzyCaml finds them within seconds |
+| `newer` | 37 | fixed in 2024 or later |
+| `older` | 44 | fixed before 2024 |
+| `frequent` | 6 | FuzzyCaml finds them within seconds |
 
 The control compiler has none of the bugs. `patches/fixes.patch` also fixes bugs that were still open as of the commit in `settings.py`.
 

@@ -1,0 +1,20 @@
+diff --git a/runtime/floats.c b/runtime/floats.c
+index ad1fc66..396a9b0 100644
+--- a/runtime/floats.c
++++ b/runtime/floats.c
+@@ -394,14 +394,7 @@ static int caml_float_of_hex(const char * s, const char * end, double * res)
+          Mind that INT_MIN/INT_MAX are included in the test so as to capture
+          the overflow case of strtol on Win64 -- long and int have the same
+          size there. */
+-      if (e <= INT_MIN) {
+-        *res = 0.;
+-        return 0;
+-      }
+-      else if (e >= INT_MAX) {
+-        *res = m == 0 ? 0. : HUGE_VAL;
+-        return 0;
+-      }
++      if (e < INT_MIN || e > INT_MAX) return -1; /* unreasonable exponent */
+       /* regular exponent value */
+       exp = e;
+       s = p;                    /* stop at next loop iteration */

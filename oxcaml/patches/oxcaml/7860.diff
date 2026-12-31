@@ -1,0 +1,273 @@
+diff --git a/lambda/translprim.ml b/lambda/translprim.ml
+index 149082b..fca47e1 100644
+--- a/lambda/translprim.ml
++++ b/lambda/translprim.ml
+@@ -1864,7 +1864,7 @@ let layout_of_ty_for_idx_set env loc ty =
+      respectively.
+ 
+      We should consider tracking primitives' sort variables in the typedtree
+-     itself, similar to what the comment above [get_representable_layout_opt]
++     itself, similar to what the comment above [type_representable_layout]
+      in [Typeopt] suggests. *)
+   let jkind = Ctype.type_jkind env ty in
+   let layout =
+diff --git a/typing/primitive.ml b/typing/primitive.ml
+index d54e28b..1241dce 100644
+--- a/typing/primitive.ml
++++ b/typing/primitive.ml
+@@ -1410,17 +1410,7 @@ let prim_has_valid_reprs ~loc prim =
+ let prim_can_contain_layout_any prim =
+   match prim.prim_name with
+   | "%array_length"
+-  | "%arrayblit"
+-  | "%arrayblit_src_immut"
+-  | "%array_element_size_in_bytes"
+-  | "%makearray_dynamic"
+-  | "%makearray_dynamic_uninit"
+-  | "%unsafe_array_idx"
+-  | "%unsafe_array_idx_indexed_by_int8#"
+-  | "%unsafe_array_idx_indexed_by_int16#"
+-  | "%unsafe_array_idx_indexed_by_int32#"
+-  | "%unsafe_array_idx_indexed_by_int64#"
+-  | "%unsafe_array_idx_indexed_by_nativeint#"
++  | "%array_blit"
+   | "%array_safe_get"
+   | "%array_safe_set"
+   | "%array_unsafe_get"
+@@ -1433,14 +1423,6 @@ let prim_can_contain_layout_any prim =
+   | "%array_safe_set_indexed_by_int32#"
+   | "%array_unsafe_get_indexed_by_int32#"
+   | "%array_unsafe_set_indexed_by_int32#"
+-  | "%array_safe_get_indexed_by_int16#"
+-  | "%array_safe_set_indexed_by_int16#"
+-  | "%array_unsafe_get_indexed_by_int16#"
+-  | "%array_unsafe_set_indexed_by_int16#"
+-  | "%array_safe_get_indexed_by_int8#"
+-  | "%array_safe_set_indexed_by_int8#"
+-  | "%array_unsafe_get_indexed_by_int8#"
+-  | "%array_unsafe_set_indexed_by_int8#"
+   | "%array_safe_get_indexed_by_nativeint#"
+   | "%array_safe_set_indexed_by_nativeint#"
+   | "%array_unsafe_get_indexed_by_nativeint#"
+diff --git a/typing/primitive.mli b/typing/primitive.mli
+index 513eb36..19d33e7 100644
+--- a/typing/primitive.mli
++++ b/typing/primitive.mli
+@@ -167,9 +167,7 @@ val prim_has_valid_reprs : loc:Location.t -> description -> unit
+ 
+ (** Check if a primitive can have layout [any] anywhere within its type
+     declaration. Returns [false] for built-in primitives that inspect
+-    the layout of type parameters ([%array_length] for example). Missing such
+-    a primitive here is unsound; see [Note regarding jkind checks on external
+-    declarations] in [typedecl.ml]. *)
++    the layout of type parameters ([%array_length] for example). *)
+ val prim_can_contain_layout_any : description -> bool
+ 
+ type wrong_repr_error =
+diff --git a/typing/typedecl.ml b/typing/typedecl.ml
+index e907a6b..b548498 100644
+--- a/typing/typedecl.ml
++++ b/typing/typedecl.ml
+@@ -4763,33 +4763,14 @@ let check_unboxable env loc ty =
+     all_unboxable_types
+     ()
+ 
+-(* Unlike other similar functions, we care about [any] specifically, not just
+-   unrepresentable layouts. Abstract kinds should pass this check; if they did
+-   not, we would report an error with an inaccurate suggestion. *)
+-let has_ty_var_containing_layout_any env ty =
+-  (* Look through products but not [box], since we know how to represent
+-     [any box]. Basically checks representability, just not abstract kinds. *)
+-  let rec needs_to_represent_any : _ Jkind.Layout.t -> bool = function
+-    | Any _ -> true
+-    | Addressable l -> needs_to_represent_any l
+-    | Product ls -> List.exists needs_to_represent_any ls
+-    | Sort _ | Box _ -> false
+-  in
+-  Ctype.exists_free_variable
+-    (fun _ jkind ->
+-       match Jkind.extract_layout env jkind with
+-       | Ok l -> needs_to_represent_any l
+-       | Error _ -> false)
+-    ty
++let has_ty_var_with_layout_any env ty =
++  Ctype.exists_free_variable (fun _ jkind -> Jkind.has_layout_any env jkind) ty
+ 
+ let unexpected_layout_any_check env prim cty ty =
+   if Primitive.prim_can_contain_layout_any prim ||
+      prim.prim_is_layout_poly then ()
+   else
+-  (* Slightly conservative: doesn't check where these types containing [any]
+-     occur, meaning we might reject an ['a : any] that only appears in
+-     acceptable positions. But that seems fine. *)
+-  if has_ty_var_containing_layout_any env ty then
++  if has_ty_var_with_layout_any env ty then
+     Error.log_and_raise cty.ctyp_loc
+       (Unexpected_layout_any_in_primitive(prim.prim_name))
+ 
+@@ -4822,7 +4803,7 @@ let unexpected_layout_any_check env prim cty ty =
+       See comment in [prim_has_valid_reprs] about what it could miss.
+ 
+    3. Built-in primitives that inspect the jkind of type parameters cannot have
+-      type variables containing jkind [any] anywhere within their types.
++      type variables with jkind [any] anywhere within their types.
+ 
+       This check is here to prevent someone from writing:
+ 
+@@ -4833,14 +4814,15 @@ let unexpected_layout_any_check env prim cty ty =
+ 
+       [let f x = len x]
+ 
+-      [x] here will have type ['a array] where the jkind of ['a] is [any].
+-      Specialization of the length primitive requires this be representable, and
+-      will generate code based on the default, [value]. This disagrees with the
+-      type of [f], which will still contain [any].
++      [x] here will have type ['a array] where the jkind of ['a] is [any]. The
++      array kind function in [typeopt] will look at ['a] expecting it to be
++      representable and fail. This produces a bad error message that doesn't
++      point to the source of the mistake which is, in fact, the external
++      declaration.
+ 
+-      [unexpected_layout_any_check] rules this out by rejecting the external
+-      declaration and suggesting [@layout_poly], which instead picks a sort
+-      for ['a] at each use during type checking (not just during transl).
++      For this reason, we have [unexpected_layout_any_check].  It's here to
++      point out this type of mistake early and suggest the use of
++      [@layout_poly].
+ 
+       An exception is raised if any of these checks fails. *)
+ (* CR layouts v7.1: additionally, we do not allow externals to have unboxed
+@@ -5012,7 +4994,7 @@ let transl_value_decl env loc ~modal ~why valdecl =
+         Builtin_attributes.has_layout_poly valdecl.pval_attributes
+       in
+       if is_layout_poly &&
+-         not (has_ty_var_containing_layout_any env ty) then
++         not (has_ty_var_with_layout_any env ty) then
+         Error.log_and_raise valdecl.pval_type.ptyp_loc Useless_layout_poly;
+       let native_repr_args, native_repr_res =
+         parse_native_repr_attributes
+diff --git a/typing/typeopt.ml b/typing/typeopt.ml
+index d2aaac2..17708a3 100644
+--- a/typing/typeopt.ml
++++ b/typing/typeopt.ml
+@@ -125,29 +125,38 @@ let rec layout_is_representable : Jkind.Layout.Const.t -> bool = function
+ 
+ (* CR layouts-scannable: calling [type_jkind] here in [typeopt] is not ideal.
+    Removing this function requires more careful tracking of representable
+-   layouts in the typedtree (see [Sort] comment in [jkind_intf.ml]). *)
+-let get_representable_layout_opt env ty =
++   layouts in the typedtree (see [Sort] comment in [jkind_intf.ml]).
++
++   This function also may mutate [ty] to constrain its jkind (see below);
++   this is yet another reason why this function could use some attention.
++   Internal ticket 5093 (which references the former name, [type_sort]). *)
++(* CR layouts v3.0: have a better error message
++   for nullable jkinds.*)
++let type_representable_layout ~why env loc ty =
+   let jkind = Ctype.type_jkind env ty in
+-  match Jkind.get_layout_defaulting_to_scannable env jkind with
+-  | Some layout when layout_is_representable layout -> Some layout
+-  | Some _ | None -> None
+-
+-(* This function also may mutate [ty] to constrain its jkind to be representable
+-   which makes it different from the helper above. See internal ticket 5093
+-   (which references the former name, [type_sort]). *)
+-(* CR layouts v3.0: have a better error message for nullable jkinds.*)
+-let type_layout_and_make_representable ~why env loc ty =
+-  match get_representable_layout_opt env ty with
+-  | Some layout -> layout
+-  | None ->
+-    (* When [ty]'s kind is abstract, we end up here. Additionally, it is
+-       possible to reach this branch for external array primitives. See
+-       (3) in [Note regarding jkind checks on external declarations] as well
+-       as the [array_element_representability.ml] test.
++  let layout =
++    match Jkind.get_layout_defaulting_to_scannable env jkind with
++    | Some layout -> layout
++    | None ->
++      Misc.fatal_error
++        "Typeopt.type_representable_layout: unexpected missing layout (1)"
++  in
++  if layout_is_representable layout then
++    layout
++  else
++    (* Surprisingly, it is possible to reach this branch; for example, when
++       translating [f] in the following example:
++
++       external foo : ('a : any mod separable). 'a array -> int = "%identity"
++       let f x = foo x
++
++       See also (3) in [Note regarding jkind checks on external declarations].
+ 
+        In this case (at least for now), we want to constrain [ty]'s jkind to
+        be representable, which is achieved by [type_sort]. Recomputing the jkind
+        will then yield one with the new, representable (defaulted) layout. *)
++    (* We postpone calling [type_sort] until this branch to make the common case
++       faster, even though it means that [type_jkind] must be called twice. *)
+     (match Ctype.type_sort ~why ~allow_mutation:true env ty with
+     | Ok _sort ->
+       let jkind = Ctype.type_jkind env ty in
+@@ -156,13 +165,13 @@ let type_layout_and_make_representable ~why env loc ty =
+         | Some layout -> layout
+         | None ->
+           Misc.fatal_error
+-            "Typeopt.type_layout_and_make_representable: \
+-             unexpected missing layout"
++            "Typeopt.type_representable_layout: unexpected missing layout (2)"
+       in
+       (match Jkind_types.Layout.Const.get_sort layout with
+       | None -> Misc.fatal_error
+                    "called type_sort but didn't get a representable layout"
+       | Some _ -> layout)
++    (* CR layouts: It seems as if this is unreachable (see ticket above). *)
+     | Error err -> raise (Error (loc, Not_a_sort (env, ty, err))))
+ 
+ (* [classification]s are used for two things: things in arrays, and things in
+@@ -364,9 +373,10 @@ let ignorable_product_array_kind loc (sorts : Jkind.Layout.Const.t list) =
+       Punboxedvector_ignorable Unboxed_vec128 ]
+   | _ -> List.map (sort_to_ignorable_product_element_kind loc) sorts
+ 
+-let array_kind_of_representable_elt env loc elt_ty elt_layout =
+-  let elt_ty_for_error = elt_ty in (* report the un-scraped ty in errors *)
+-  let ty = match scrape_ty env elt_ty with Some ty -> ty | None -> elt_ty in
++let array_kind_of_elt env loc ty =
++  let ty = match scrape_ty env ty with Some ty -> ty | None -> ty in
++  let elt_layout = type_representable_layout ~why:Array_element env loc ty in
++  let elt_ty_for_error = ty in (* report the un-scraped ty in errors *)
+   let classify_product ty sorts =
+     if Ctype.is_always_gc_ignorable env ty then
+       Pgcignorableproductarray (ignorable_product_array_kind loc sorts)
+@@ -400,11 +410,6 @@ let array_kind_of_representable_elt env loc elt_ty elt_layout =
+   | Void ->
+     raise (Error (loc, Unsupported_void_in_array))
+ 
+-(* Potentially mutates [elt_ty] it to make it representable. *)
+-let array_kind_of_elt env loc elt_ty =
+-  array_kind_of_representable_elt env loc elt_ty
+-    (type_layout_and_make_representable ~why:Array_element env loc elt_ty)
+-
+ let array_type_kind ~elt_ty env loc ty =
+   match scrape_poly env ty with
+   | Some (Tconstr(p, [elt_ty], _))
+@@ -731,19 +736,8 @@ let rec value_kind env ~loc ~visited ~depth ~num_nodes_visited (ty : type_expr)
+   | Tconstr(p, [arg], _)
+     when (Path.same p Predef.path_array
+           || Path.same p Predef.path_iarray) ->
+-    (* We don't eagerly check for representability here (e.g. we allow abstract
+-       kinds), and instead fall back when we don't know. Any functions that
+-       create/access/etc array elements instead enforce representability. *)
+-    let raw_kind =
+-      match get_representable_layout_opt env arg with
+-      | Some layout ->
+-        (* Representable elements that can't be stored in arrays (such as
+-           mixed products) are still rejected here. Such arrays can never be
+-           constructed, so this only rejects unusable code. *)
+-        Parrayval (array_kind_of_representable_elt env loc arg layout)
+-      | None -> Pgenval
+-    in
+-    num_nodes_visited, non_nullable raw_kind
++    let ak = array_type_kind ~elt_ty:(Some arg) env loc ty in
++    num_nodes_visited, non_nullable (Parrayval ak)
+   | Tconstr(p, args, _) -> begin
+       (* CR layouts v2.8: The uses of [decl.type_jkind] here are suspect:
+          with with-kinds, [decl.type_jkind] will mention variables bound

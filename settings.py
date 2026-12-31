@@ -77,7 +77,7 @@ def add_target_option(parser):
 
 
 def environment(**extra):
-    """The environment without variables that point the compiler to another OCaml."""
-    foreign = ("OCAML", "CAML", "OPAM")
+    """The environment without variables that point the compiler to another OCaml or turn on other bugs."""
+    foreign = ("OCAML", "CAML", "OPAM", SWITCH)
     kept = {name: value for name, value in os.environ.items() if not name.startswith(foreign)}
     return {**kept, **{name: str(value) for name, value in extra.items()}}

@@ -1,0 +1,14 @@
+diff --git a/middle_end/closure/closure.ml b/middle_end/closure/closure.ml
+index 0d2f709..72afa1e 100644
+--- a/middle_end/closure/closure.ml
++++ b/middle_end/closure/closure.ml
+@@ -734,7 +734,8 @@ let bind_params { backend; mutable_vars; _ } loc fdesc params args funct body =
+   let rec aux subst pl al body =
+     match (pl, al) with
+       ([], []) -> substitute (Debuginfo.from_location loc) (backend, fpc)
+-                    subst (Some Int.Map.empty) body
++                    subst
++                    (if Misc.bug "ocaml/1553" then None else Some Int.Map.empty) body
+     | (p1 :: pl, a1 :: al) ->
+         if is_substituable ~mutable_vars a1 then
+           aux (V.Map.add (VP.var p1) a1 subst) pl al body

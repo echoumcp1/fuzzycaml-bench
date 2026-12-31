@@ -1,0 +1,17 @@
+diff --git a/asmcomp/cmm_helpers.ml b/asmcomp/cmm_helpers.ml
+index efabb2d..ed87bc5 100644
+--- a/asmcomp/cmm_helpers.ml
++++ b/asmcomp/cmm_helpers.ml
+@@ -496,7 +496,12 @@ let rec div_int c1 c2 is_safe dbg =
+                       dbg)))
+ 
+ let mod_int c1 c2 is_safe dbg =
++  let is_zero = function Cconst_int (0, _) -> true | _ -> false in
+   match (c1, c2) with
++  | (Cconst_int ((1 | (-1)), _), c2)
++    when Misc.bug "ocaml/8b6be46ff" && not (is_zero c2) ->
++      Csequence(c2, c1)
++  |
+     (c1, Cconst_int (0, _)) ->
+       Csequence(c1, raise_symbol dbg "caml_exn_Division_by_zero")
+   | (c1, Cconst_int ((1 | (-1)), _)) ->

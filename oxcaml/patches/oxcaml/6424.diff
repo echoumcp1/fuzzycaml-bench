@@ -1,0 +1,29 @@
+diff --git a/backend/peephole/peephole_rules.ml b/backend/peephole/peephole_rules.ml
+index 328424ad..42968e18 100644
+--- a/backend/peephole/peephole_rules.ml
++++ b/backend/peephole/peephole_rules.ml
+@@ -131,10 +131,22 @@ let are_compatible op1 op2 imm1 imm2 :
+     else U.sub_immediates Iadd imm2 imm1
+   | Ilsl, Imul ->
+     (* [(x lsl imm1) * imm2] is [x * (imm2 lsl imm1)]. *)
+-    U.lsl_immediates Imul imm2 imm1
++    if Misc.bug "oxcaml/6424"
++    then
++      let imm1 = 1 lsl imm1 in
++      if U.is_immediate_for_intop Imul imm1
++      then U.mul_immediates Imul imm1 imm2
++      else None
++    else U.lsl_immediates Imul imm2 imm1
+   | Imul, Ilsl ->
+     (* [(x * imm1) lsl imm2] is [x * (imm1 lsl imm2)]. *)
+-    U.lsl_immediates Imul imm1 imm2
++    if Misc.bug "oxcaml/6424"
++    then
++      let imm2 = 1 lsl imm2 in
++      if U.is_immediate_for_intop Imul imm2
++      then U.mul_immediates Imul imm1 imm2
++      else None
++    else U.lsl_immediates Imul imm1 imm2
+   | Imul, Imul -> U.mul_immediates op1 imm1 imm2
+   (* CR-soon gtulba-lecu: check this last case | Imod, Imod -> if imm1 mod imm2
+      = 0 then Some (Imod, imm2) else None

@@ -1,0 +1,36 @@
+diff --git a/runtime/interp.c b/runtime/interp.c
+index d8ea08d..eadbedc 100644
+--- a/runtime/interp.c
++++ b/runtime/interp.c
+@@ -1547,15 +1547,8 @@ do_resume: {
+       sp[1] = Val_long(extra_args);
+ 
+       if (Stack_handle_effect(self) == Val_unit) {
+-        /* Save cont across the allocation in caml_make_unhandled_effect_exn */
+-        sp -= 1;
+-        sp[0] = cont;
+         Setup_for_c_call;
+         resume_arg = caml_make_unhandled_effect_exn(eff);
+-        Restore_after_c_call;
+-        cont = sp[0];
+-        sp += 1;
+-        Setup_for_c_call;
+         accu = caml_continuation_use(cont);
+         Restore_after_c_call;
+         /* Deliver Effect.Unhandled by raising it at the perform site on
+diff --git a/runtime/weak.c b/runtime/weak.c
+index 6012281..b6afe3d 100644
+--- a/runtime/weak.c
++++ b/runtime/weak.c
+@@ -392,9 +392,8 @@ static value ephe_get_field_copy (value e, mlsize_t offset)
+       goto some;
+     }
+ 
+-    /* Don't copy, but do darken, custom blocks #7279
+-       or continuations #14988 */
+-    if (Tag_val(val) == Custom_tag || Tag_val(val) == Cont_tag) {
++    /* Don't copy, but do darken, custom blocks #7279 */
++    if (Tag_val(val) == Custom_tag) {
+       if (caml_marking_started())
+         caml_darken (Caml_state, val, 0);
+       copy = val;

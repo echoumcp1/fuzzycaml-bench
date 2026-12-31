@@ -1,0 +1,23 @@
+diff --git a/bytecomp/blambda_of_lambda.ml b/bytecomp/blambda_of_lambda.ml
+index e6651084..e88b5708 100644
+--- a/bytecomp/blambda_of_lambda.ml
++++ b/bytecomp/blambda_of_lambda.ml
+@@ -976,7 +976,7 @@ let rec comp_expr ~machine_width (exp : Lambda.lambda) : Blambda.blambda =
+       | [] -> overwrite_singleton_product shape ~block value)
+     | Pduprecord (repres, _) -> (
+       match repres with
+-      | Record_mixed shape ->
++      | Record_mixed shape when not (Misc.bug "oxcaml/7533") ->
+         let arg =
+           match args with
+           | [arg] -> comp_expr arg
+@@ -986,7 +986,8 @@ let rec comp_expr ~machine_width (exp : Lambda.lambda) : Blambda.blambda =
+       | Record_inlined _
+       (* Aliased products in inline records can't be observed, as block indices
+          into inline records are disallowed. *)
+-      | Record_boxed | Record_float | Record_ufloat | Record_unboxed ->
++      | Record_boxed | Record_float | Record_ufloat | Record_unboxed
++      | Record_mixed _ ->
+         unary (Ccall "caml_obj_dup"))
+     | Pccall p -> n_ary (Ccall p.prim_name) ~arity:p.prim_apply_arity
+     | Pperform -> context_switch Perform ~arity:1

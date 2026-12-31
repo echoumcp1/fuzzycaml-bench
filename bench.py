@@ -33,6 +33,7 @@ def run(arguments):
     if arguments.group not in target.groups:
         raise SystemExit(f"{target.name} has the groups {', '.join(target.groups)}")
     bugs = target.bugs_in(arguments.group)
+    switched = [bug for bug in bugs if bug in target.switched]
     target.require_compilers([CONTROL, arguments.group, *bugs])
     mode = arguments.mode or ("ox" if target.name == "oxcaml" else "ocaml")
     if (mode == "ocaml") != (target.name == "ocaml"):
@@ -59,7 +60,7 @@ def run(arguments):
             for start in failed:
                 scripts = list((logs / start["folder"]).glob("failure*.sh"))
                 script = scripts[0].read_text(encoding="latin-1") if scripts else ""
-                start["bugs"] = blame(script, folders, arguments.group, bugs, explained, pool) if script else []
+                start["bugs"] = blame(script, folders, arguments.group, bugs, switched, explained, pool) if script else []
                 start["bytes"] = program_size(script) if script else None
         with lock:
             starts.extend(new)

@@ -1,0 +1,58 @@
+diff --git a/lambda/value_rec_compiler.ml b/lambda/value_rec_compiler.ml
+index 2384e87..108adb2 100644
+--- a/lambda/value_rec_compiler.ml
++++ b/lambda/value_rec_compiler.ml
+@@ -416,9 +416,7 @@ let compute_static_size lam =
+     | Pmakearray (kind, _, _) ->
+         let size = List.length args in
+         begin match kind with
+-        | Pgenarray ->
+-            dynamic_size lam
+-        | Paddrarray | Pgcignorableaddrarray | Pintarray ->
++        | Pgenarray | Paddrarray | Pgcignorableaddrarray | Pintarray ->
+             Block (Regular_block size)
+         | Pfloatarray ->
+             Block (Float_record size)
+diff --git a/runtime/obj.c b/runtime/obj.c
+index 8fc20d6..caf2b85 100644
+--- a/runtime/obj.c
++++ b/runtime/obj.c
+@@ -485,15 +481,14 @@ CAMLprim value caml_update_dummy(value dummy, value newval)
+       CAMLassert(Tag_val(dummy) == Tag_val(newval));
+   } else if (tag == Double_array_tag){
+     CAMLassert (Wosize_val(newval) == Wosize_val(dummy));
+-    /* The dummy was created by [caml_alloc_dummy_float]. */
+-    CAMLassert (Tag_val(dummy) == Double_array_tag);
++    CAMLassert (Tag_val(dummy) != Infix_tag);
++    Unsafe_store_tag_val(dummy, Double_array_tag);
+     size = Wosize_val (newval) / Double_wosize;
+     for (mlsize_t i = 0; i < size; i++) {
+       Store_double_flat_field (dummy, i, Double_flat_field (newval, i));
+     }
+   } else {
+     CAMLassert (Scannable_tag(tag));
+-    CAMLassert (Scannable_val(dummy));
+     CAMLassert (Tag_val(dummy) != Infix_tag);
+     CAMLassert (Reserved_val(dummy) == Reserved_val(newval));
+     Unsafe_store_tag_val(dummy, tag);
+diff --git a/typing/value_rec_check.ml b/typing/value_rec_check.ml
+index 61ad00a..0ebb6c5 100644
+--- a/typing/value_rec_check.ml
++++ b/typing/value_rec_check.ml
+@@ -241,15 +241,7 @@ let classify_expression : Typedtree.expression -> sd =
+     | Texp_apply _ ->
+         Dynamic
+ 
+-    | Texp_array _ ->
+-       begin match Typeopt.array_kind e with
+-       | Pgenarray -> Dynamic
+-       | Pfloatarray | Paddrarray | Pgcignorableaddrarray | Pintarray
+-       | Punboxedfloatarray _ | Punboxedoruntaggedintarray _
+-       | Punboxedvectorarray _ | Punboxedmaskarray
+-       | Pgcscannableproductarray _ | Pgcignorableproductarray _
+-       | Punspecializedarray -> Static
+-       end
++    | Texp_array _
+     | Texp_idx _ ->
+         Static
+     | Texp_pack mexp ->

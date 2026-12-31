@@ -1,0 +1,40 @@
+diff --git a/asmcomp/cmm_helpers.ml b/asmcomp/cmm_helpers.ml
+index efabb2d..45eaf5d 100644
+--- a/asmcomp/cmm_helpers.ml
++++ b/asmcomp/cmm_helpers.ml
+@@ -2479,6 +2479,8 @@ let arrayset_unsafe kind arg1 arg2 arg3 dbg =
+   )
+ 
+ let arrayset_safe kind arg1 arg2 arg3 dbg =
++  let bind_newval bind name arg fn =
++    if Misc.bug "ocaml/5914913c1" then fn arg else bind name arg fn in
+   return_unit dbg (match (kind: Lambda.array_kind) with
+   | Pgenarray ->
+       bind "newval" arg3 (fun newval ->
+@@ -2510,7 +2512,7 @@ let arrayset_safe kind arg1 arg2 arg3 dbg =
+                 (unbox_float dbg newval) dbg),
+             dbg)))))
+   | Paddrarray ->
+-      bind "newval" arg3 (fun newval ->
++      bind_newval bind "newval" arg3 (fun newval ->
+       bind "index" arg2 (fun idx ->
+       bind "arr" arg1 (fun arr ->
+         Csequence(
+@@ -2520,7 +2522,7 @@ let arrayset_safe kind arg1 arg2 arg3 dbg =
+             idx],
+           addr_array_set arr idx newval dbg))))
+   | Pintarray ->
+-      bind "newval" arg3 (fun newval ->
++      bind_newval bind "newval" arg3 (fun newval ->
+       bind "index" arg2 (fun idx ->
+       bind "arr" arg1 (fun arr ->
+         Csequence(
+@@ -2530,7 +2532,7 @@ let arrayset_safe kind arg1 arg2 arg3 dbg =
+             idx],
+           int_array_set arr idx newval dbg))))
+   | Pfloatarray ->
+-      bind_load "newval" arg3 (fun newval ->
++      bind_newval bind_load "newval" arg3 (fun newval ->
+       bind "index" arg2 (fun idx ->
+       bind "arr" arg1 (fun arr ->
+         Csequence(

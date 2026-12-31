@@ -11,16 +11,12 @@ def write_script(path, text):
 
 def replaced_files(build, compiler):
     """The files that [compiler] has in place of those of the control compiler: {name: path}."""
-    place = build.compilers / compiler
-    if place.is_dir():
-        return {path.name: path for path in place.iterdir()}
-    # For OxCaml, a compiler is only an ocamlopt.
-    return {"ocamlopt.opt": place}
+    return {path.name: path for path in (build.compilers / compiler).iterdir()}
 
 
 def make_switch(switch, build, compiler, turned_on):
     """Makes the folder [switch]: the installation of [build] with the files of [compiler], and with the bugs
-    [turned_on]."""
+    [turned_on]. The variable SWITCH replaces this list if it is set."""
     replaced = replaced_files(build, compiler)
     library = build.install / "lib/ocaml"
     (switch / "bin").mkdir(parents=True)
@@ -36,7 +32,7 @@ def make_switch(switch, build, compiler, turned_on):
         if re.fullmatch(r"ocaml|ocamlc(\..*)?|ocamlopt(\..*)?", tool.name):
             # The toplevel is bytecode, and its first line names the ocamlrun of the installation.
             runtime = f'"{replaced["ocamlrun"]}" ' if tool.name == "ocaml" and "ocamlrun" in replaced else ""
-            write_script(switch / "bin" / tool.name, f'{SWITCH}="{" ".join(turned_on)}" OCAMLLIB="{library}" exec {runtime}"{real}" "$@"\n')
+            write_script(switch / "bin" / tool.name, f'{SWITCH}="${{{SWITCH}-{" ".join(turned_on)}}}" OCAMLLIB="{library}" exec {runtime}"{real}" "$@"\n')
         else:
             (switch / "bin" / tool.name).symlink_to(real)
     return switch

@@ -1,0 +1,13 @@
+diff --git a/backend/cmm_helpers.ml b/backend/cmm_helpers.ml
+index 3a1156d5..5e05046b 100644
+--- a/backend/cmm_helpers.ml
++++ b/backend/cmm_helpers.ml
+@@ -2050,7 +2050,7 @@ let array_indexing ?typ log2size ptr ofs dbg =
+        directly. When [log2size = 0], [c] must be sign-extended; [untag_int]
+        takes care of this (and omits the extension when it can prove it
+        unnecessary). *)
+-    if log2size = 0
++    if log2size = 0 && not (Misc.bug "oxcaml/7059")
+     then Cop (add, [ptr; untag_int ofs dbg], dbg')
+     else Cop (add, [ptr; lsl_const c log2size dbg], dbg')
+   | Cop (Caddi, [c; Cconst_int (n, _)], dbg') when log2size = 0 ->

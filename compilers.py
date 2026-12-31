@@ -45,12 +45,23 @@ def setup(target, build):
     shutil.rmtree(build.source / "_install", ignore_errors=True)
 
 
+# The files that replace those of the installation, and where the build puts them.
+OXCAML_FILES = {"ocamlopt.opt": "boot_ocamlopt.exe", "ocamlc.opt": "main_native.exe"}
+OXCAML_RUNTIME = ["ocamlrun", "ocamlrund", *(f"lib{kind}run{variant}.a" for kind in ("asm", "caml") for variant in ("", "d", "_pic"))]
+
+
 def oxcaml_files(build):
-    """Builds ocamlopt. Returns (what went wrong, the path of the new compiler)."""
+    """Builds ocamlc, ocamlopt and the runtime, if the bug changes them. Returns (what went wrong, {name: new file})."""
     # Without ARCH, dune builds a compiler for amd64.
     architecture = re.search(r"^ARCH=(\w+)", (build.source / "Makefile.config").read_text(), re.M)[1]
-    built = run(build, "dune", "build", "--root", ".", "./boot_ocamlopt.exe", env=dict(ARCH=architecture), capture_output=True, text=True)
-    return (built.stderr[-2000:], None) if built.returncode else (None, build.source / "_build/default/boot_ocamlopt.exe")
+    changed = run(build, "git", "diff", "--name-only", capture_output=True, text=True, check=True).stdout.split()
+    files = {}
+    if not changed or any(not path.startswith("runtime/") for path in changed):
+        files |= OXCAML_FILES
+    if any(path.startswith("runtime/") for path in changed):
+        files |= {name: f"runtime/{name}" for name in OXCAML_RUNTIME}
+    built = run(build, "dune", "build", "--root", ".", *(f"./{path}" for path in files.values()), env=dict(ARCH=architecture), capture_output=True, text=True)
+    return (built.stderr[-2000:], None) if built.returncode else (None, {name: build.source / "_build/default" / path for name, path in files.items()})
 
 
 def make(build, *targets):
@@ -60,7 +71,7 @@ def make(build, *targets):
 
 
 def ocaml_files(build):
-    """Builds ocamlc, ocamlopt and the runtime, if the bug changes them. Returns (what went wrong, the new files)."""
+    """Builds ocamlc, ocamlopt and the runtime, if the bug changes them. Returns (what went wrong, {name: new file})."""
     runtime = run(build, "git", "diff", "--", "runtime", capture_output=True, check=True).stdout
     # A compiler with a bug in its own runtime would fail for programs that do not show the bug.
     run(build, "git", "checkout", "-q", "--", "runtime", check=True)
@@ -79,7 +90,7 @@ def ocaml_files(build):
         if built.returncode:
             return built.stderr[-2000:], None
         files += [path for pattern in ("lib*run*.a", "ocamlrun", "ocamlrund") for path in (build.source / "runtime").glob(pattern)]
-    return None, files
+    return None, {path.name: path for path in files}
 
 
 def changed_files(patch):
@@ -114,12 +125,9 @@ def build_one(target, build, name):
         if result.is_dir():
             shutil.rmtree(result)
         result.unlink(missing_ok=True)
-        if isinstance(files, list):
-            result.mkdir()
-            for file in files:
-                shutil.copy(file, result)
-        else:
-            shutil.copy(files, result)
+        result.mkdir()
+        for file_name, file in files.items():
+            shutil.copy(file, result / file_name)
     finally:
         run(build, "git", "checkout", "-q", "--", ".", check=True)
         if touched:

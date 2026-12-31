@@ -9,14 +9,15 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from settings import CONTROL, environment
+from settings import CONTROL, SWITCH, environment
 
-# Some failures do not repeat each time.
-TRIES = 3
+# Some failures do not repeat each time. Others depend on where values are in memory, which changes with the length of the
+# path of the program. Each try uses a path of another length.
+PATH_LENGTHS = (1, 20, 40, 60)
 SECONDS_PER_SCRIPT = 300
 
 
-def output(script, fuzzed, switches, folder):
+def output(script, fuzzed, switches, folder, **variables):
     """What the script prints with [switches] in place of the switches [fuzzed], without what differs from run to run.
     None after a timeout."""
     script = script.replace(f"{fuzzed}/", f"{switches}/")
@@ -24,7 +25,7 @@ def output(script, fuzzed, switches, folder):
     path = place / "failure.sh"
     path.write_text(script, encoding="latin-1")
     try:
-        done = subprocess.run(["bash", path], env=environment(TMPDIR=place), stdout=subprocess.PIPE,
+        done = subprocess.run(["bash", path], env=environment(TMPDIR=place, **variables), stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, timeout=SECONDS_PER_SCRIPT)
     except subprocess.TimeoutExpired:
         return None
@@ -40,12 +41,15 @@ def program_size(script):
     return max(len(source) for source in re.findall(r"\.ml\" <<'END_OF_FILE'\n(.*?)\nEND_OF_FILE", script, re.S))
 
 
-def blame(script, switches, fuzzed, bugs, explained, pool):
+def blame(script, switches, fuzzed, bugs, switched, explained, pool):
     """The bugs that explain the failure. [explained] maps what the script printed to the bugs that were behind it
-    before. They are tried first, because a run can have hundreds of failures of one bug."""
-    with tempfile.TemporaryDirectory() as folder:
-        control = output(script, switches[fuzzed], switches[CONTROL], folder)
-        for _ in range(TRIES):
+    before. They are tried first, because a run can have hundreds of failures of one bug. [switched] are the bugs of
+    [bugs] that have a switch."""
+    with tempfile.TemporaryDirectory() as root:
+        for length in PATH_LENGTHS:
+            folder = Path(root) / ("x" * length)
+            folder.mkdir()
+            control = output(script, switches[fuzzed], switches[CONTROL], folder)
             observed = output(script, switches[fuzzed], switches[fuzzed], folder)
             if observed != control:
                 break
@@ -61,4 +65,10 @@ def blame(script, switches, fuzzed, bugs, explained, pool):
             if same or (differ and candidates is bugs):
                 explained[happened] |= set(same or differ)
                 return sorted(same or differ)
-    return []
+
+        # The failure needs several bugs together. Those with a switch can be turned off one at a time.
+        def without(bug):
+            others = " ".join(other for other in switched if other != bug)
+            return output(script, switches[fuzzed], switches[fuzzed], folder, **{SWITCH: others})
+
+        return sorted(bug for bug, result in zip(switched, pool.map(without, switched)) if result == control)

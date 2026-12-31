@@ -1,0 +1,14 @@
+diff --git a/middle_end/flambda/simple_value_approx.ml b/middle_end/flambda/simple_value_approx.ml
+index defba18..e5bcd41 100644
+--- a/middle_end/flambda/simple_value_approx.ml
++++ b/middle_end/flambda/simple_value_approx.ml
+@@ -672,7 +672,8 @@ let rec meet_descr ~really_import_approx d1 d2 = match d1, d2 with
+       d1
+   | Value_extern e1, Value_extern e2 when Export_id.equal e1 e2 ->
+       d1
+-  | Value_float i, Value_float j when equal_floats i j ->
++  | Value_float i, Value_float j
++    when equal_floats i j || (Misc.bug "ocaml/1810" && Stdlib.( = ) i j) ->
+       d1
+   | Value_boxed_int (bi1, i1), Value_boxed_int (bi2, i2) when
+       equal_boxed_int bi1 i1 bi2 i2 ->

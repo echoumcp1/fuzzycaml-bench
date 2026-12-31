@@ -1,0 +1,41 @@
+diff --git a/backend/cfg/vectorize.ml b/backend/cfg/vectorize.ml
+index 55b54210..b1253d4a 100644
+--- a/backend/cfg/vectorize.ml
++++ b/backend/cfg/vectorize.ml
+@@ -1078,7 +1078,8 @@ end = struct
+           | Const_vec256 _ | Const_vec512 _ | Const_mask _ | Stackoffset _
+           | Intop _ | Int128op _ | Intop_imm _ | Floatop _ | Csel _ ->
+             None
+-          | Alloc _ -> create Memory_access.Alloc)
++          | Alloc _ ->
++            if Misc.bug "oxcaml/8515" then None else create Memory_access.Alloc)
+ 
+       let create (instruction : Instruction.t) reaching_definitions : t option =
+         match memory_access instruction with
+@@ -1495,7 +1496,7 @@ end = struct
+ 
+       let may_access_partitions t op =
+         let addr_args = Operation.address_args op in
+-        if Array.length addr_args = 0
++        if Array.length addr_args = 0 && not (Misc.bug "oxcaml/8515")
+         then
+           (* The address of a symbol. *)
+           Partition.Set.unknown
+@@ -1509,7 +1510,7 @@ end = struct
+           else may_access_partitions t op
+         in
+         let value_to_store =
+-          if may_access_any_partition
++          if may_access_any_partition && not (Misc.bug "oxcaml/8515")
+           then
+             (* Any argument may be stored, or be the result. *)
+             Instruction.arguments instruction
+@@ -1534,7 +1535,7 @@ end = struct
+              partition. *)
+           let arguments = Instruction.arguments instruction in
+           let args_may_point_to_partitions =
+-            if Array.length arguments = 0
++            if Array.length arguments = 0 && not (Misc.bug "oxcaml/8515")
+             then Partition.Set.unknown
+             else Aliases.get_regs arguments t.aliases
+           in

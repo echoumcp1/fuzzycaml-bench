@@ -1,0 +1,19 @@
+diff --git a/asmcomp/cmm_helpers.ml b/asmcomp/cmm_helpers.ml
+index efabb2d..5733ffe 100644
+--- a/asmcomp/cmm_helpers.ml
++++ b/asmcomp/cmm_helpers.ml
+@@ -291,7 +291,13 @@ let mk_not dbg cmm =
+             (Cop(Ccmpa (negate_integer_comparison cmp), [c1; c2], dbg'')) dbg'
+       | Cop(Ccmpf cmp, [c1; c2], dbg'') ->
+           tag_int
+-            (Cop(Ccmpf (negate_float_comparison cmp), [c1; c2], dbg'')) dbg'
++            (Cop(Ccmpf
++                   (if Misc.bug "ocaml/1470" then
++                      match cmp with
++                      | CFlt -> CFge | CFgt -> CFle
++                      | CFle -> CFgt | CFge -> CFlt
++                      | _ -> negate_float_comparison cmp
++                    else negate_float_comparison cmp), [c1; c2], dbg'')) dbg'
+       | _ ->
+         (* 0 -> 3, 1 -> 1 *)
+         Cop(Csubi,

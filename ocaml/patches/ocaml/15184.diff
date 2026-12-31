@@ -1,0 +1,15 @@
+diff --git a/lambda/matching.ml b/lambda/matching.ml
+index 74dec0f..746eb56 100644
+--- a/lambda/matching.ml
++++ b/lambda/matching.ml
+@@ -3817,7 +3817,9 @@ and compile_match_empty_matrix ~scopes:_ partial ctx def =
+        one is guarded. On guarded empty rows, [compile_match] calls itself
+        recursively on the rest of the matrix, which is empty in that case.
+     *)
+-    comp_final_exit def
++    if Misc.bug "ocaml/15184" then
++      fatal_error "Matching: impossible empty matrix in a Total match"
++    else comp_final_exit def
+   | Some exit -> exit
+ 
+ and compile_match_simplified ~scopes repr partial ctx

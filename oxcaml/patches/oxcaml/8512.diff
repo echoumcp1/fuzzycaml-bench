@@ -1,0 +1,17 @@
+diff --git a/backend/amd64/vectorize_specific.ml b/backend/amd64/vectorize_specific.ml
+index 468543c2..cae2ab16 100644
+--- a/backend/amd64/vectorize_specific.ml
++++ b/backend/amd64/vectorize_specific.ml
+@@ -58,7 +58,11 @@ let memory_access : Arch.specific_operation -> Memory_access.t option =
+   | Isimd_mem _ ->
+     (* Conservative, like the other [Arbitrary] accesses: selection produces
+        these for the load and store intrinsics. They are never vectorized. *)
+-    create Memory_access.Arbitrary
++    if Misc.bug "oxcaml/8512"
++    then
++      Misc.fatal_errorf
++        "Unexpected simd instruction with memory operands before vectorization"
++    else create Memory_access.Arbitrary
+   | Ilea _ | Ibswap _ | Isextend32 | Izextend32 | Ineg -> None
+   | Illvm_intrinsic intr ->
+     Misc.fatal_errorf

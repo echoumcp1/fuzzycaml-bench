@@ -1,0 +1,24 @@
+diff --git a/middle_end/closure/closure.ml b/middle_end/closure/closure.ml
+index 0d2f709..b95e68d 100644
+--- a/middle_end/closure/closure.ml
++++ b/middle_end/closure/closure.ml
+@@ -968,7 +968,7 @@ let rec close ({ backend; fenv; cenv ; mutable_vars } as env) lam =
+              ~params:(List.map (fun v -> v, Pgenval) final_args)
+              ~body:(Lapply{
+                 ap_loc=loc;
+-                ap_func=(Lvar funct_var);
++                ap_func=(if Misc.bug "ocaml/1162" then funct else Lvar funct_var);
+                 ap_args=internal_args;
+                 ap_tailcall=Default_tailcall;
+                 ap_inlined=Default_inline;
+@@ -979,7 +979,9 @@ let rec close ({ backend; fenv; cenv ; mutable_vars } as env) lam =
+         in
+         let new_fun =
+           iter first_args
+-            (Ulet (Immutable, Pgenval, VP.create funct_var, ufunct, new_fun))
++            (if Misc.bug "ocaml/1162" then new_fun
++             else
++               Ulet (Immutable, Pgenval, VP.create funct_var, ufunct, new_fun))
+         in
+         warning_if_forced_inline ~loc ~attribute "Partial application";
+         (new_fun, approx)

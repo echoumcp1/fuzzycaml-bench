@@ -1,0 +1,14 @@
+diff --git a/middle_end/flambda2/types/env/join_env.ml b/middle_end/flambda2/types/env/join_env.ml
+index 88ac64fd..16360f59 100644
+--- a/middle_end/flambda2/types/env/join_env.ml
++++ b/middle_end/flambda2/types/env/join_env.ml
+@@ -1476,7 +1476,8 @@ let inverse_relation_is_valid_in_all_joined_envs ?scrutinee_shape t var relation
+ let add_to_inverse_relations_if_valid_in_all_joined_envs t inverse_relations var
+     relation ~scrutinee ~meet_expanded_head =
+   if
+-    not
++    (not (Misc.bug "oxcaml/8191"))
++    && not
+       (inverse_relation_is_valid_in_all_joined_envs t var relation ~scrutinee
+          ~meet_expanded_head)
+   then inverse_relations

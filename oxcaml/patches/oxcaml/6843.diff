@@ -1,0 +1,20 @@
+diff --git a/lambda/value_rec_compiler.ml b/lambda/value_rec_compiler.ml
+index 2384e874..d00dfd25 100644
+--- a/lambda/value_rec_compiler.ml
++++ b/lambda/value_rec_compiler.ml
+@@ -201,7 +201,14 @@ let compute_mixed_block_size shape =
+   if Clflags.target_is_native () then
+     let bytes = Mixed_product_bytes.count (Product shape) in
+     let value_prefix_len = Mixed_product_bytes.value_prefix_len bytes in
+-    let size = Mixed_product_bytes.size_in_words bytes in
++    let size =
++      if Misc.bug "oxcaml/6843"
++      then
++        Mixed_block_shape.new_block_length
++          (Mixed_block_shape.of_mixed_block_elements shape
++             ~print_locality:(fun ppf () -> Format.pp_print_string ppf "()"))
++      else Mixed_product_bytes.size_in_words bytes
++    in
+     { size; value_prefix_len }
+   else
+     let size = non_native_block_size shape in
