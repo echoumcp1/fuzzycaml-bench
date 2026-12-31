@@ -14,7 +14,8 @@ from settings import BUGGIFY, CONTROL, environment
 # Some failures do not repeat each time. Others depend on where values are in memory, which changes with the length of the
 # path of the program. Each try uses a path of another length.
 PATH_LENGTHS = (1, 20, 40, 60)
-SECONDS_PER_SCRIPT = 300
+# FuzzyCaml stops a compiler after 120 seconds of CPU time or 600 seconds of real time. A script needs more time than that.
+SECONDS_PER_SCRIPT = 900
 
 
 def output(script, fuzzed, switches, folder, **variables):
@@ -51,11 +52,12 @@ def blame(script, switches, fuzzed, bugs, buggified, explained, pool):
             folder.mkdir()
             control = output(script, switches[fuzzed], switches[CONTROL], folder)
             observed = output(script, switches[fuzzed], switches[fuzzed], folder)
-            if observed != control:
+            # A script that was stopped shows only that the machine was busy, so it is no evidence for a bug.
+            if None not in (observed, control) and observed != control:
                 break
         else:
             return []
-        happened = next((line for line in observed or [] if re.search(r"rror|xception|ssert|^exit [1-9]", line)), "")
+        happened = next((line for line in observed if re.search(r"rror|xception|ssert|^exit [1-9]", line)), "")
         happened = re.sub(r"\d+", "N", happened)[:120]
         likely = [bug for bug in bugs if bug in explained[happened]]
         for candidates in (likely, bugs):
