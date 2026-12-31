@@ -8,6 +8,7 @@ WORK = Path(os.environ.get("FUZZYCAML_BENCH_WORK", ROOT / "work")).resolve()
 SOURCE = WORK / "oxcaml"
 INSTALL = WORK / "install"
 COMPILERS = WORK / "compilers"
+SWITCH = WORK / "switch"
 
 OXCAML = "https://github.com/oxcaml/oxcaml"
 OXCAML_COMMIT = "a0f4c610e3eaa9612c29b199023697f573ade1a0"

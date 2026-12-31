@@ -19,7 +19,7 @@ The control compiler has none of them. `patches/fixes.patch` also fixes bugs tha
 
 ## Setup
 
-Python 3 with SciPy 1.15 or newer, autoconf, and OCaml 5.4 with dune and menhir 20231231 in `PATH` is required. We have only checked this benchmark on macOS with arm64.
+Python 3 with SciPy, autoconf, and OCaml 5.4 with dune and menhir 20231231 in `PATH` is required. We have only checked this benchmark on macOS with arm64.
 
 ```
 python3 compilers.py setup   # downloads OxCaml, builds and installs it in work/
@@ -36,9 +36,7 @@ python3 bench.py run fuzzycaml.exe results/new.json --group newer
 python3 bench.py compare --old results/old.json --new results/new.json
 ```
 
-`run` does five runs with different seeds. `--runs N` does N of them and `--parallel N` does N in parallel. Each run fuzzes the compiler of the group with three workers, until each worker has used 1600 seconds of CPU time.
-
-One run uses ~5 cores, so `--parallel` should be at most a fifth of the number of cores.
+`run` does five runs with different seeds. Each one fuzzes the compiler of the group with three workers, until each worker has used 1600 seconds of CPU time. That is about 15 minutes on an idle machine. Then every failure is repeated with the compilers of the single bugs to see which one was behind it.
 
 `--mode props` runs FuzzyCaml with `--props`, which also compares with an upstream OCaml. Give the `bin` folder of an OCaml installation with `--plain-ocaml`.
 
@@ -46,6 +44,6 @@ One run uses ~5 cores, so `--parallel` should be at most a fifth of the number o
 
 ## Tools
 
-`tools/expr_coverage.py` measures what portion of expressions are run and how many parameters are used in a generated program.
+`tools/coverage.py` measures the expression, decision and condition coverage of generated programs, and how many of their parameters are used. A decision such as `a && b` is covered if it is both true and false while the program runs, and so are its conditions `a` and `b`.
 
 To make a failing program smaller, try FuzzyCaml's `--shrink` first, then [Chamelon](https://github.com/oxcaml/oxcaml/tree/main/chamelon) for compiler crashes, or [Shrink Ray](https://github.com/DRMacIver/shrinkray) for any failure that a script can check.
