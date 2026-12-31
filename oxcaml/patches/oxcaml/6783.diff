@@ -1,26 +1,29 @@
 diff --git a/middle_end/flambda2/simplify/simplify_let_cont_expr.ml b/middle_end/flambda2/simplify/simplify_let_cont_expr.ml
-index 72e506ce49..422bd2fc47 100644
+index 72e506ce..5390660c 100644
 --- a/middle_end/flambda2/simplify/simplify_let_cont_expr.ml
 +++ b/middle_end/flambda2/simplify/simplify_let_cont_expr.ml
-@@ -408,10 +408,6 @@ let add_lets_around_handler ~bound_params cont uacc handler =
+@@ -408,10 +408,14 @@ let add_lets_around_handler ~bound_params cont uacc handler =
       scope of the alias. Otherwise, the lifted constant can keep alive some
       parameters that the Flow analysis aliased and has thus marked as
       deleted. *)
 -  let handler, uacc =
--    Simplify_common.place_required_lifted_constants handler uacc
--      ~bound_names:bound_params
--  in
++  let bug = Misc.bug "oxcaml/6783" in
++  let place_constants (handler, uacc) =
+     Simplify_common.place_required_lifted_constants handler uacc
+       ~bound_names:bound_params
+   in
++  let handler, uacc =
++    if bug then handler, uacc else place_constants (handler, uacc)
++  in
    let Flow_types.Alias_result.{ continuation_parameters; _ } =
      UA.continuation_param_aliases uacc
    in
-@@ -430,7 +426,10 @@ let add_lets_around_handler ~bound_params cont uacc handler =
+@@ -430,7 +434,8 @@ let add_lets_around_handler ~bound_params cont uacc handler =
       defining expression is the parameter's canonical dominator, which must be
       in scope at the continuation's use sites, so it cannot be bound by the
       lifted constants placed inside. *)
 -  Variable.Lmap.fold
-+  (fun (handler, uacc) ->
-+    Simplify_common.place_required_lifted_constants handler uacc
-+      ~bound_names:bound_params)
++  (fun result -> if bug then place_constants result else result)
 +  @@ Variable.Lmap.fold
      (fun var bound_to (handler, uacc) ->
        let var_duid = Flambda_debug_uid.none in

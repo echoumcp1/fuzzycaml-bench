@@ -1,15 +1,20 @@
 diff --git a/backend/cfg_selectgen.ml b/backend/cfg_selectgen.ml
-index 5bf37c1ddc..7370b9cb94 100644
+index 5bf37c1d..627ee7db 100644
 --- a/backend/cfg_selectgen.ml
 +++ b/backend/cfg_selectgen.ml
-@@ -1558,8 +1558,8 @@ module Make (Target : Cfg_selectgen_target_intf.S) = struct
+@@ -1558,8 +1558,13 @@ module Make (Target : Cfg_selectgen_target_intf.S) = struct
          | None -> ()
          | Some label ->
            Sub_cfg.add_never_block sub_cfg ~label;
 -          SU.insert_move_results env sub_cfg loc_res rd stack_ofs;
 -          insert_return env sub_cfg (Ok rd) (SU.pop_all_traps env)))
-+          SU.insert env sub_cfg (Op (Stackoffset (-stack_ofs))) [||] [||];
-+          insert_return env sub_cfg (Ok loc_res) (SU.pop_all_traps env)))
++          let bug = Misc.bug "oxcaml/5591" in
++          if bug
++          then SU.insert env sub_cfg (Op (Stackoffset (-stack_ofs))) [||] [||]
++          else SU.insert_move_results env sub_cfg loc_res rd stack_ofs;
++          insert_return env sub_cfg
++            (Ok (if bug then loc_res else rd))
++            (SU.pop_all_traps env)))
  
    and emit_tail_ifthenelse env sub_cfg econd (ifso_dbg : Debuginfo.t) ifso_a eif
        (ifnot_dbg : Debuginfo.t) ifnot_a eelse (dbg : Debuginfo.t) =

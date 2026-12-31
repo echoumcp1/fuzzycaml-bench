@@ -1,14 +1,13 @@
 diff --git a/backend/cfg/cfg.ml b/backend/cfg/cfg.ml
-index b330ea9937..bb5731f66d 100644
+index b330ea99..b5e5126c 100644
 --- a/backend/cfg/cfg.ml
 +++ b/backend/cfg/cfg.ml
-@@ -389,8 +389,7 @@ let can_raise_terminator (i : terminator) =
+@@ -389,7 +389,7 @@ let can_raise_terminator (i : terminator) =
        (* Even if going via [caml_c_call], if there are no effects, the function
           cannot raise an exception. (Example: [caml_obj_dup].) *)
        match effects with
 -      | No_effects -> false
--      | Arbitrary_effects -> true)
-+      | No_effects | Arbitrary_effects -> true)
++      | No_effects -> Misc.bug "oxcaml/3766"
+       | Arbitrary_effects -> true)
    | Never | Always _ | Parity_test _ | Truth_test _ | Float_test _ | Int_test _
    | Switch _ | Return | Tailcall_self _ | Invalid _ ->
-     false

@@ -1,15 +1,12 @@
 diff --git a/asmcomp/cmm_helpers.ml b/asmcomp/cmm_helpers.ml
-index efabb2d..976d721 100644
+index efabb2d..42e478d 100644
 --- a/asmcomp/cmm_helpers.ml
 +++ b/asmcomp/cmm_helpers.ml
-@@ -585,9 +585,7 @@ let box_float dbg c = Cop(Calloc, [alloc_float_header dbg; c], dbg)
+@@ -585,6 +585,7 @@ let box_float dbg c = Cop(Calloc, [alloc_float_header dbg; c], dbg)
  let unbox_float dbg =
    map_tail
      (function
--      | Cop(Calloc, [Cconst_natint (hdr, _); c], _)
--        when Nativeint.equal hdr float_header ->
--          c
-+      | Cop(Calloc, [_header; c], _) -> c
-       | Cconst_symbol (s, _dbg) as cmm ->
-           begin match Cmmgen_state.structured_constant_of_sym s with
-           | Some (Uconst_float x) ->
++      | Cop(Calloc, [_header; c], _) when Misc.bug "ocaml/2083" -> c
+       | Cop(Calloc, [Cconst_natint (hdr, _); c], _)
+         when Nativeint.equal hdr float_header ->
+           c

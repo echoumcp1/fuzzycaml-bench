@@ -1,5 +1,5 @@
 diff --git a/lambda/translmod.ml b/lambda/translmod.ml
-index f887611d78..4ee2277eaf 100644
+index f887611d..08e37f9b 100644
 --- a/lambda/translmod.ml
 +++ b/lambda/translmod.ml
 @@ -338,7 +338,7 @@ and wrap_id_pos_list loc id_pos_list get_field get_layout lam =
@@ -7,7 +7,7 @@ index f887611d78..4ee2277eaf 100644
          let fv_rhs = free_variables rhs in
          (Llet(Alias, rhs_layout, id'', id''_duid, rhs, lam),
 -         Ident.Set.union fv fv_rhs,
-+         (ignore fv_rhs; fv),
++         (if Misc.bug "ocaml/11188" then fv else Ident.Set.union fv fv_rhs),
           Ident.Map.add id' id'' s)
        else (lam, fv, s))
        (lam, fv, Ident.Map.empty) id_pos_list
@@ -16,7 +16,7 @@ index f887611d78..4ee2277eaf 100644
        let ids1 =
          List.map (fun (id,pos1,c1) ->
 -            if pos1 < 0 then (id, pos1, c1)
-+            if false then (id, pos1, c1)
++            if pos1 < 0 && not (Misc.bug "ocaml/11188") then (id, pos1, c1)
              else
                let (pos2,c2) = v2.(pos1) in
                (id, pos2, compose_coercions c1 c2))

@@ -1,5 +1,5 @@
 diff --git a/lambda/matching.ml b/lambda/matching.ml
-index 78e4d994ce..de706bd979 100644
+index 78e4d994..24e8397c 100644
 --- a/lambda/matching.ml
 +++ b/lambda/matching.ml
 @@ -2956,10 +2956,15 @@ let get_expr_args_array ~scopes kind head { arg; mut; _ } rem =
@@ -12,7 +12,7 @@ index 78e4d994ce..de706bd979 100644
 -           loc);
 +      { arg =
 +          (match kind with
-+           | Pgenarray | Pfloatarray ->
++           | (Pgenarray | Pfloatarray) when Misc.bug "ocaml/44ece46b4" ->
 +             Lprim (Pfield (pos, Pointer, Reads_vary), [ arg ], loc)
 +           | _ ->
 +             Lprim

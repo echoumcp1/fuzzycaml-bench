@@ -1,17 +1,13 @@
 diff --git a/lambda/value_rec_compiler.ml b/lambda/value_rec_compiler.ml
-index 2384e8748e..0273c2ac72 100644
+index 2384e874..1bad3cdf 100644
 --- a/lambda/value_rec_compiler.ml
 +++ b/lambda/value_rec_compiler.ml
-@@ -176,12 +176,6 @@ let find_size_of_alloc_prim prim args =
+@@ -176,7 +176,7 @@ let find_size_of_alloc_prim prim args =
      Option.map (fun n -> Float_record n) int_arg
    else if same_as alloc_lazy_prim then
      Some Lazy_block
 -  else if same_as alloc_mixed_record_prim then
--    match args with
--    | [Lconst (Const_base (Const_int size));
--       Lconst (Const_base (Const_int value_prefix_len))] ->
--      Some (Mixed_block { size; value_prefix_len })
--    | _ -> None
-   else None
- 
- let non_native_block_size shape =
++  else if same_as alloc_mixed_record_prim && not (Misc.bug "oxcaml/6844") then
+     match args with
+     | [Lconst (Const_base (Const_int size));
+        Lconst (Const_base (Const_int value_prefix_len))] ->

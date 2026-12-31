@@ -1,13 +1,14 @@
 diff --git a/backend/cmm_helpers.ml b/backend/cmm_helpers.ml
-index 3a1156d5c5..01c152f5e1 100644
+index 3a1156d5..752025c9 100644
 --- a/backend/cmm_helpers.ml
 +++ b/backend/cmm_helpers.ml
-@@ -6011,7 +6011,7 @@ let perform ~dbg ~returns eff =
+@@ -6011,7 +6011,8 @@ let perform ~dbg ~returns eff =
    bind "eff" eff (fun eff ->
        let cont =
          make_alloc dbg ~tag:Runtimetags.cont_tag
 -          [int_const dbg 0; int_const dbg 0]
-+          [int_const dbg 0]
++          (int_const dbg 0
++          :: (if Misc.bug "oxcaml/3362" then [] else [int_const dbg 0]))
            ~mode:Cmm.Alloc_mode.Heap ~strict_init:false
        in
        (* Rc_normal means "allow tailcalls". Preventing them here by using

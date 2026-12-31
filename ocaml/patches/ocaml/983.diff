@@ -1,8 +1,8 @@
 diff --git a/middle_end/closure/closure.ml b/middle_end/closure/closure.ml
-index 0d2f709..e5d846d 100644
+index 0d2f709..450f8d9 100644
 --- a/middle_end/closure/closure.ml
 +++ b/middle_end/closure/closure.ml
-@@ -204,6 +204,12 @@ let lambda_smaller lam threshold =
+@@ -204,6 +204,13 @@ let lambda_smaller lam threshold =
  
  let is_pure_prim p =
    let open Semantics_of_primitives in
@@ -10,19 +10,18 @@ index 0d2f709..e5d846d 100644
 +  | P.Pdivint _ | P.Pmodint _ | P.Pdivbint _ | P.Pmodbint _
 +  | P.Parrayrefs _ | P.Pstringrefs | P.Pbytesrefs
 +  | P.Pstring_load _ | P.Pbytes_load _ | P.Pbigstring_load _
-+  | P.Pbigarrayref _ | P.Pbytes_set _ | P.Pbigstring_set _ -> true
++  | P.Pbigarrayref _ | P.Pbytes_set _ | P.Pbigstring_set _
++    when Misc.bug "ocaml/983" -> true
 +  | _ ->
    match Semantics_of_primitives.for_primitive p with
    | (No_effects | Only_generative_effects), _ -> true
    | Arbitrary_effects, _ -> false
-@@ -726,8 +732,8 @@ let rec is_substituable ~mutable_vars = function
- 
+@@ -727,6 +734,8 @@ let rec is_substituable ~mutable_vars = function
  (* Approximates "only generative effects" *)
  let is_erasable = function
--  | Uclosure _ -> true
--  | u -> is_pure u
-+  | Uclosure _ | Uvar _ | Uconst _ -> true
-+  | _ -> false
+   | Uclosure _ -> true
++  | Uvar _ | Uconst _ when Misc.bug "ocaml/983" -> true
++  | _ when Misc.bug "ocaml/983" -> false
+   | u -> is_pure u
  
  let bind_params { backend; mutable_vars; _ } loc fdesc params args funct body =
-   let fpc = fdesc.fun_float_const_prop in

@@ -1,5 +1,5 @@
 diff --git a/backend/cfg/cfg_polling.ml b/backend/cfg/cfg_polling.ml
-index 5a47356837..16d72e3e76 100644
+index 5a473568..21d43fc9 100644
 --- a/backend/cfg/cfg_polling.ml
 +++ b/backend/cfg/cfg_polling.ml
 @@ -367,7 +367,7 @@ let instr_cfg_with_layout :
@@ -7,7 +7,7 @@ index 5a47356837..16d72e3e76 100644
            | Prim { op = Probe _; _ } ->
              true
 -          | Call _ | Prim { op = External _; _ } -> false
-+          | Call _ | Prim { op = External _; _ } -> true
++          | Call _ | Prim { op = External _; _ } -> Misc.bug "oxcaml/7768"
            | Tailcall_func _ | Return | Invalid _ ->
              unexpected "the source block is safe"
            | Tailcall_self _ ->

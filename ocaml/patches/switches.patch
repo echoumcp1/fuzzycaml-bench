@@ -1,0 +1,34 @@
+diff --git a/utils/misc.ml b/utils/misc.ml
+index bde2d5e..42e1c90 100644
+--- a/utils/misc.ml
++++ b/utils/misc.ml
+@@ -15,6 +15,15 @@
+ 
+ (* Errors *)
+ 
++(* Bugs that the benchmark turns on *)
++
++let bugs =
++  match Sys.getenv_opt "BENCH_BUGS" with
++  | None -> []
++  | Some names -> String.split_on_char ' ' names
++
++let bug name = List.mem name bugs
++
+ exception Fatal_error
+ 
+ let fatal_errorf fmt =
+diff --git a/utils/misc.mli b/utils/misc.mli
+index 76ef724..27a032d 100644
+--- a/utils/misc.mli
++++ b/utils/misc.mli
+@@ -22,6 +22,9 @@
+ 
+ (** {1 Reporting fatal errors} *)
+ 
++val bug : string -> bool
++(** Whether the environment variable [BENCH_BUGS] turns the bug [name] on. *)
++
+ val fatal_error: string -> 'a
+   (** Raise the [Fatal_error] exception with the given string. *)
+ 

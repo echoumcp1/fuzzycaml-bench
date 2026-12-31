@@ -1,26 +1,32 @@
 diff --git a/backend/arm64/emit.ml b/backend/arm64/emit.ml
-index 03311cff6b..c037e54bf1 100644
+index 03311cff..35354d78 100644
 --- a/backend/arm64/emit.ml
 +++ b/backend/arm64/emit.ml
-@@ -1732,7 +1732,9 @@ let emit_instr env i =
+@@ -1732,7 +1732,12 @@ let emit_instr env i =
        (match addressing_mode with
        | Iindexed v ->
          let n = Validated_mem_offset.offset v in
 -        emit_addimm reg_x_tmp1 (H.reg_x i.arg.(0)) n
-+        A.ins4 ADD_immediate reg_x_tmp1
-+          (H.reg_x i.arg.(0))
-+          (O.imm n) O.optional_none
++        if Misc.bug "oxcaml/6388"
++        then
++          A.ins4 ADD_immediate reg_x_tmp1
++            (H.reg_x i.arg.(0))
++            (O.imm n) O.optional_none
++        else emit_addimm reg_x_tmp1 (H.reg_x i.arg.(0)) n
        | Ibased (s, offset) ->
          assert (not !Clflags.dlcode);
          (* see selection_utils.ml *)
-@@ -1780,7 +1782,9 @@ let emit_instr env i =
+@@ -1780,7 +1785,12 @@ let emit_instr env i =
        match addr with
        | Iindexed v ->
          let n = Validated_mem_offset.offset v in
 -        emit_addimm reg_x_tmp1 (H.reg_x i.arg.(1)) n;
-+        A.ins4 ADD_immediate reg_x_tmp1
-+          (H.reg_x i.arg.(1))
-+          (O.imm n) O.optional_none;
++        if Misc.bug "oxcaml/6388"
++        then
++          A.ins4 ADD_immediate reg_x_tmp1
++            (H.reg_x i.arg.(1))
++            (O.imm n) O.optional_none
++        else emit_addimm reg_x_tmp1 (H.reg_x i.arg.(1)) n;
          A.ins2 STR_simd_and_fp (H.reg_q src) (H.mem reg_tmp1_base)
        | Ibased (s, offset) ->
          assert (not !Clflags.dlcode);

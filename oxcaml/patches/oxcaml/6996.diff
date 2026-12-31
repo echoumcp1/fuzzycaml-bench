@@ -1,22 +1,28 @@
 diff --git a/lambda/translcore.ml b/lambda/translcore.ml
-index c55e9e8076..13322c5430 100644
+index c55e9e80..1f1b5084 100644
 --- a/lambda/translcore.ml
 +++ b/lambda/translcore.ml
-@@ -988,7 +988,7 @@ and transl_exp0 ~in_new_scope ~scopes (layout : Lambda.layout) e =
+@@ -988,7 +988,11 @@ and transl_exp0 ~in_new_scope ~scopes (layout : Lambda.layout) e =
        begin match arg with
          None -> (tagged_immediate tag)
        | Some (arg, locality_mode) ->
 -          let lam = transl_exp ~scopes Lambda.layout_variant_arg arg in
-+          let lam = transl_exp ~scopes Lambda.layout_poly_variant arg in
++          let layout =
++            if Misc.bug "oxcaml/6996" then Lambda.layout_poly_variant
++            else Lambda.layout_variant_arg
++          in
++          let lam = transl_exp ~scopes layout arg in
            try
              Lconst(Const_block(0, [const_int tag;
                                     extract_constant lam]))
-@@ -3003,7 +3003,7 @@ and transl_record ~scopes loc env mode fields repres opt_init_expr =
+@@ -3003,7 +3007,9 @@ and transl_record ~scopes loc env mode fields repres opt_init_expr =
            Jkind.Sort.default_for_transl_and_get init_expr_sort
          in
          let init_expr_layout = layout_exp init_expr_sort init_expr in
 -        Llet(Strict, init_expr_layout, init_id, init_id_duid,
-+        Llet(Strict, Lambda.layout_block, init_id, init_id_duid,
++        Llet(Strict,
++             (if Misc.bug "oxcaml/6996" then Lambda.layout_block else init_expr_layout),
++             init_id, init_id_duid,
               transl_exp ~scopes init_expr_layout init_expr, lam)
      end
  

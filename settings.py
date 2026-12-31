@@ -9,6 +9,9 @@ WORK = Path(os.environ.get("FUZZYCAML_BENCH_WORK", ROOT / "work")).resolve()
 
 # The compiler that has none of the bugs.
 CONTROL = "control"
+# The compiler that has every bug with a switch. The environment variable SWITCH turns bugs on, by their IDs.
+SWITCHED = "switched"
+SWITCH = "BENCH_BUGS"
 
 
 @dataclass(frozen=True)
@@ -30,15 +33,26 @@ class Target:
         bugs = self.folder / "bugs.json"
         self.bugs = json.loads(bugs.read_text()) if bugs.exists() else []
         self.groups = list(dict.fromkeys(bug["group"] for bug in self.bugs))
+        # The patch of such a bug keeps the fixed code and adds the old code behind `Misc.bug "<ID>"`.
+        self.switched = [bug["id"] for bug in self.bugs if f'bug "{bug["id"]}"' in self.patch(bug["id"]).read_text()]
 
-    def bugs_in(self, group):
-        return [bug["id"] for bug in self.bugs if bug["group"] == group]
+    def patch(self, bug):
+        return self.folder / f"patches/{bug}.diff"
+
+    def bugs_in(self, name):
+        """The bugs of a group, or the bug [name] itself. The control compiler has none."""
+        return [bug["id"] for bug in self.bugs if name in (bug["id"], bug["group"])]
+
+    def compiler(self, name):
+        """The folder in work/ of the compiler that has the bugs of [name]."""
+        return SWITCHED if name in self.switched else name
 
     def require_compilers(self, names):
         for build in self.builds:
             if not build.install.exists():
                 raise SystemExit(f"{build.install} does not exist. Run compilers.py setup first.")
-            missing = [name for name in names if not (build.compilers / name).exists()]
+            needed = dict.fromkeys(self.compiler(name) for name in names)
+            missing = [name for name in needed if not (build.compilers / name).exists()]
             if missing:
                 raise SystemExit(f"not in {build.compilers}: {' '.join(missing)}. Run compilers.py build first.")
 

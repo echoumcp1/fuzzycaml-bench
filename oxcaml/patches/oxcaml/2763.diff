@@ -1,13 +1,13 @@
 diff --git a/middle_end/flambda2/to_cmm/to_cmm_shared.ml b/middle_end/flambda2/to_cmm/to_cmm_shared.ml
-index f39f691905..a9a184eab5 100644
+index f39f6919..de817831 100644
 --- a/middle_end/flambda2/to_cmm/to_cmm_shared.ml
 +++ b/middle_end/flambda2/to_cmm/to_cmm_shared.ml
-@@ -287,7 +287,7 @@ let rec const_static cst : Cmm.data_item list =
-        add the padding otherwise subsequent values will be misaligned. If this
-        code is ever used on big-endian systems (which seems unlikely), this
-        needs checking. (It should be fine so long as a 32-bit load is used.) *)
--    [cfloat32 (Numeric_types.Float32_by_bit_pattern.to_bits f); cint32 0l]
+@@ -275,6 +275,8 @@ let name_static res name =
+ 
+ let rec const_static cst : Cmm.data_item list =
+   match Reg_width_const.descr cst with
++  | Naked_float32 f when Misc.bug "oxcaml/2763" ->
 +    [cfloat32 (Numeric_types.Float32_by_bit_pattern.to_bits f)]
-   | Naked_int32 i ->
-     (* Just in case of future big endian support, this is also written
-        explicitly in two halves. *)
+   | Naked_immediate i ->
+     [cint (nativeint_of_targetint (Target_ocaml_int.to_targetint Sixty_four i))]
+   | Tagged_immediate i ->

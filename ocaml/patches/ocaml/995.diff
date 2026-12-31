@@ -1,5 +1,5 @@
 diff --git a/lambda/value_rec_compiler.ml b/lambda/value_rec_compiler.ml
-index 2be91c0..02d4e73 100644
+index 2be91c0..030194e 100644
 --- a/lambda/value_rec_compiler.ml
 +++ b/lambda/value_rec_compiler.ml
 @@ -165,7 +165,7 @@ let compute_static_size lam =
@@ -7,21 +7,15 @@ index 2be91c0..02d4e73 100644
        begin match Ident.Map.find_opt v env with
        | None ->
 -        dynamic_size ()
-+        Constant
++        if Misc.bug "ocaml/995" then Constant else dynamic_size ()
        | Some binding_size ->
          Lazy_backtrack.force
            (fun { lambda; env } -> compute_expression_size env lambda)
-@@ -182,12 +182,7 @@ let compute_static_size lam =
+@@ -184,6 +184,7 @@ let compute_static_size lam =
        compute_expression_size env body
-     | Lmutlet(_, _, _, body) ->
-       compute_expression_size env body
--    | Lletrec (bindings, body) ->
--      let env =
--        List.fold_left (fun env_acc { id; def = _ } ->
--            Ident.Map.add id (Lazy_backtrack.create_forced Function) env_acc)
--          env bindings
--      in
-+    | Lletrec (_, body) ->
-       compute_expression_size env body
-     | Lprim (p, args, _) ->
-       size_of_primitive env p args
+     | Lletrec (bindings, body) ->
+       let env =
++        if Misc.bug "ocaml/995" then env else
+         List.fold_left (fun env_acc { id; def = _ } ->
+             Ident.Map.add id (Lazy_backtrack.create_forced Function) env_acc)
+           env bindings

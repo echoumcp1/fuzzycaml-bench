@@ -1,7 +1,8 @@
 """Builds the compilers of the benchmark.
 
   compilers.py setup              get the compiler, apply patches/fixes.patch, build and install it in work/
-  compilers.py build              build the control compiler, one compiler for each bug, and one for each group
+  compilers.py build              build the control compiler, one compiler for all bugs with a switch, one for each
+                                  other bug, and one for each group
   compilers.py build NAME...      build only these bugs or groups
 
 `--compiler ocaml` does this for OCaml in place of OxCaml.
@@ -12,7 +13,7 @@ import re
 import shutil
 import subprocess
 
-from settings import CONTROL, TARGETS, add_target_option, environment
+from settings import CONTROL, SWITCHED, TARGETS, add_target_option, environment
 
 
 def run(build, *command, **options):
@@ -65,7 +66,10 @@ def ocaml_files(build):
     run(build, "git", "checkout", "-q", "--", "runtime", check=True)
     files = []
     if run(build, "git", "diff", "--quiet").returncode:
-        built = make(build, "ocamlc.opt", "ocamlopt.opt")
+        # A patch can use a module that the file did not use before, and .depend is a file of the repository.
+        built = make(build, "depend")
+        if not built.returncode:
+            built = make(build, "ocamlc.opt", "ocamlopt.opt")
         if built.returncode:
             return built.stderr[-2000:], None
         files += [build.source / "ocamlc.opt", build.source / "ocamlopt.opt"]
@@ -82,14 +86,24 @@ def changed_files(patch):
     return re.findall(r"^\+\+\+ b/(\S+)|^--- a/(\S+)", patch.read_text(), re.M)
 
 
-def build_one(target, build, name, bugs):
-    """Builds the control sources with [bugs] put back. Returns what went wrong, or None."""
-    patches = [target.folder / f"patches/{bug}.diff" for bug in bugs]
+def patches_of(target, name):
+    if name == CONTROL:
+        return []
+    # A group has all switches, and turns on its own bugs. So it differs from SWITCHED only by the bugs without a switch.
+    switched = target.switched if name == SWITCHED or name in target.groups else []
+    others = [bug for bug in target.bugs_in(name) if bug not in target.switched]
+    switches = [target.folder / "patches/switches.patch"] if switched else []
+    return switches + [target.patch(bug) for bug in [*switched, *others]]
+
+
+def build_one(target, build, name):
+    """Builds the compiler [name] from the control sources. Returns what went wrong, or None."""
+    patches = patches_of(target, name)
     touched = sorted({path for patch in patches for paths in changed_files(patch) for path in paths if path})
     result = build.compilers / name
     try:
         for patch in patches:
-            # Two bugs of a group can change neighbouring lines, which `git apply` refuses.
+            # Two bugs can change neighbouring lines, which `git apply` refuses.
             applied = run(build, "patch", "-p1", "-F3", "-s", "-f", "--no-backup-if-mismatch", "-r", "-", "-i", patch, capture_output=True)
             if applied.returncode:
                 return f"{patch.name} does not apply"
@@ -114,16 +128,15 @@ def build_one(target, build, name, bugs):
 
 def build_all(target, names):
     bugs = [bug["id"] for bug in target.bugs]
-    unknown = set(names) - {CONTROL, *bugs, *target.groups}
+    unknown = set(names) - {CONTROL, SWITCHED, *bugs, *target.groups}
     if unknown:
         raise SystemExit(f"unknown: {', '.join(sorted(unknown))}")
     failed = []
     for build in target.builds:
         if run(build, "git", "diff", "--quiet").returncode:
             raise SystemExit(f"{build.source} has changes that are not from patches/fixes.patch")
-        for name in names or [CONTROL, *bugs, *target.groups]:
-            put_back = [] if name == CONTROL else target.bugs_in(name) if name in target.groups else [name]
-            problem = build_one(target, build, name, put_back)
+        for name in dict.fromkeys(target.compiler(name) for name in names or [CONTROL, *bugs, *target.groups]):
+            problem = build_one(target, build, name)
             print(f"{build.switch} {name}:", problem or "built", flush=True)
             failed += [name] if problem else []
     if failed:

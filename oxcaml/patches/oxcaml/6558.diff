@@ -1,5 +1,5 @@
 diff --git a/middle_end/flambda2/from_lambda/closure_conversion.ml b/middle_end/flambda2/from_lambda/closure_conversion.ml
-index 2f7e25624a..296440dc60 100644
+index 2f7e2562..137048dd 100644
 --- a/middle_end/flambda2/from_lambda/closure_conversion.ml
 +++ b/middle_end/flambda2/from_lambda/closure_conversion.ml
 @@ -3219,8 +3219,8 @@ let close_one_function acc ~code_id ~external_env ~by_function_slot
@@ -8,8 +8,8 @@ index 2f7e25624a..296440dc60 100644
      match Function_decl.result_mode decl with
 -    | Not_alloc_stack -> true
 -    | Maybe_alloc_stack -> false
-+    | Not_alloc_stack -> false
-+    | Maybe_alloc_stack -> true
++    | Not_alloc_stack -> not (Misc.bug "oxcaml/6558")
++    | Maybe_alloc_stack -> Misc.bug "oxcaml/6558"
    in
    let main_code =
      Code.create main_code_id ~params_and_body

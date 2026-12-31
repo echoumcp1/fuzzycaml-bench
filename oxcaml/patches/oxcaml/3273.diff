@@ -1,13 +1,16 @@
 diff --git a/lambda/translcore.ml b/lambda/translcore.ml
-index c55e9e8076..cc04fe2bed 100644
+index c55e9e80..32acdc52 100644
 --- a/lambda/translcore.ml
 +++ b/lambda/translcore.ml
-@@ -2051,7 +2051,7 @@ and transl_apply ~scopes
+@@ -2051,7 +2051,10 @@ and transl_apply ~scopes
            let ret_mode = transl_ret_mode mode_ret in
            let sort_arg = Jkind.Sort.default_for_transl_and_get sort_arg in
            let sort_ret = Jkind.Sort.default_for_transl_and_get sort_ret in
 -          let result_layout = layout_of_sort (to_location loc) sort_ret in
-+          ignore sort_ret;
++          let result_layout =
++            if Misc.bug "oxcaml/3273" then result_layout
++            else layout_of_sort (to_location loc) sort_ret
++          in
            let body =
              build_apply ~in_stub:true handle [Lvar id_arg] loc Rc_normal
                ret_mode result_layout l

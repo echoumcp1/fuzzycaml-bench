@@ -1,8 +1,8 @@
 diff --git a/middle_end/flambda2/simplify/simplify_let_cont_expr.ml b/middle_end/flambda2/simplify/simplify_let_cont_expr.ml
-index 72e506ce49..2cb30e75e5 100644
+index 72e506ce..cb089332 100644
 --- a/middle_end/flambda2/simplify/simplify_let_cont_expr.ml
 +++ b/middle_end/flambda2/simplify/simplify_let_cont_expr.ml
-@@ -1841,6 +1841,19 @@ and down_to_up_for_lifted_continuations ~simplify_expr ~denv_for_join
+@@ -1841,6 +1841,22 @@ and down_to_up_for_lifted_continuations ~simplify_expr ~denv_for_join
      (* The handlers of k' can use the lifted continuations that were in scope
         where k' was defined: the ones lifted from the let conts around it, which
         precede it in the list, and its own continuations if it is recursive. *)
@@ -15,9 +15,12 @@ index 72e506ce49..2cb30e75e5 100644
 +      | Recursive _ -> false
 +    in
 +    let outer_lifted_conts =
-+      List.filter
-+        (fun handlers -> not (is_after_over_application handlers))
-+        outer_lifted_conts
++      if Misc.bug "oxcaml/5689"
++      then
++        List.filter
++          (fun handlers -> not (is_after_over_application handlers))
++          outer_lifted_conts
++      else outer_lifted_conts
 +    in
      let lifted_conts_in_scope = handlers :: outer_lifted_conts in
      let actual_denv =

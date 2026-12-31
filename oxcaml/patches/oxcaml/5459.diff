@@ -1,26 +1,28 @@
 diff --git a/middle_end/flambda2/from_lambda/lambda_to_lambda_transforms.ml b/middle_end/flambda2/from_lambda/lambda_to_lambda_transforms.ml
-index 947fa546c0..a9bf435711 100644
+index 947fa546..555b399a 100644
 --- a/middle_end/flambda2/from_lambda/lambda_to_lambda_transforms.ml
 +++ b/middle_end/flambda2/from_lambda/lambda_to_lambda_transforms.ml
-@@ -729,14 +729,14 @@ let makearray_dynamic env (lambda_array_kind : L.array_kind)
+@@ -729,10 +729,21 @@ let makearray_dynamic env (lambda_array_kind : L.array_kind)
      | Transformed body -> body
      | Primitive (prim, args, loc) -> L.Lprim (prim, args, loc)
    in
--  (* Preserve right-to-left evaluation order. *)
--  let body = bind Strict (length, length_duid, L.layout_int) length_expr body in
--  let body =
--    match init_binding with
--    | Some (init, init_duid, element_layout, init_expr) ->
--      bind Strict (init, init_duid, element_layout) init_expr body
--    | None -> body
-+  ignore (bind, length_duid);
++  let bug = Misc.bug "oxcaml/5459" in
 +  let rec subst (lam : L.lambda) : L.lambda =
 +    match[@ocaml.warning "-4"] lam, init_binding with
 +    | Lvar id, _ when Ident.same id length -> length_expr
 +    | Lvar id, Some (init, _, _, init_expr) when Ident.same id init -> init_expr
 +    | _ -> L.shallow_map ~tail:subst ~non_tail:subst lam
-   in
-+  let body = subst body in
-   env, Transformed body
- 
- let wrong_arity_for_arrayblit loc =
++  in
+   (* Preserve right-to-left evaluation order. *)
+-  let body = bind Strict (length, length_duid, L.layout_int) length_expr body in
+   let body =
+-    match init_binding with
++    if bug
++    then subst body
++    else bind Strict (length, length_duid, L.layout_int) length_expr body
++  in
++  let body =
++    match if bug then None else init_binding with
+     | Some (init, init_duid, element_layout, init_expr) ->
+       bind Strict (init, init_duid, element_layout) init_expr body
+     | None -> body

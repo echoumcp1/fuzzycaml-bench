@@ -1,25 +1,22 @@
 diff --git a/backend/cmm_helpers.ml b/backend/cmm_helpers.ml
-index 3a1156d5c5..1393a804dc 100644
+index 3a1156d5..95fc7e98 100644
 --- a/backend/cmm_helpers.ml
 +++ b/backend/cmm_helpers.ml
-@@ -1518,13 +1518,14 @@ let divide_by_zero_message = "Division by zero after check"
+@@ -1518,8 +1518,16 @@ let divide_by_zero_message = "Division by zero after check"
  let divide_by_zero_message_symbol =
    global_symbol ~ty:typ_static_block "caml_divide_by_zero_uncaught"
  
 -let divide_by_zero dividend ~dbg:_ =
 +let divide_by_zero dividend ~dbg =
    bind "dividend" dividend (fun _ ->
--      (* Unreachable code (since Flambda already introduces a check). *)
--      Cinvalid
--        { message = divide_by_zero_message;
--          symbol = divide_by_zero_message_symbol
--        })
-+      ignore (divide_by_zero_message, divide_by_zero_message_symbol);
-+      Cop
-+        ( Craise Lambda.Raise_regular,
-+          [ Cconst_symbol
-+              (global_symbol ~ty:typ_val "caml_exn_Division_by_zero", dbg) ],
-+          dbg ))
- 
- let div_int ?dividend_cannot_be_min_int c1 c2 dbg =
-   let if_divisor_is_negative_one ~dividend ~dbg = neg_int dividend dbg in
++      if Misc.bug "oxcaml/7669"
++      then
++        Cop
++          ( Craise Lambda.Raise_regular,
++            [ Cconst_symbol
++                (global_symbol ~ty:typ_val "caml_exn_Division_by_zero", dbg) ],
++            dbg )
++      else
+       (* Unreachable code (since Flambda already introduces a check). *)
+       Cinvalid
+         { message = divide_by_zero_message;

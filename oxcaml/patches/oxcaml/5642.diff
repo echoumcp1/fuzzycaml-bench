@@ -1,13 +1,13 @@
 diff --git a/middle_end/flambda2/types/meet_and_n_way_join.ml b/middle_end/flambda2/types/meet_and_n_way_join.ml
-index 03fd06ab93..2513d7bc2b 100644
+index 03fd06ab..c0dc556f 100644
 --- a/middle_end/flambda2/types/meet_and_n_way_join.ml
 +++ b/middle_end/flambda2/types/meet_and_n_way_join.ml
-@@ -2117,7 +2117,7 @@ and n_way_join_head_of_kind_value env
+@@ -2117,6 +2117,8 @@ and n_way_join_head_of_kind_value env
        List.map
          (fun ((id, head) : TG.head_of_kind_value Join_env.join_arg) ->
            match head.is_null with
--          | Not_null -> id, Simple.untagged_const_false machine_width
-+          | Not_null -> id, Simple.const_false machine_width
++          | Not_null when Misc.bug "oxcaml/5642" ->
++            id, Simple.const_false machine_width
+           | Not_null -> id, Simple.untagged_const_false machine_width
            | Maybe_null { is_null = None } -> raise_notrace Cannot_track
            | Maybe_null { is_null = Some is_null } -> id, Simple.var is_null)
-         heads

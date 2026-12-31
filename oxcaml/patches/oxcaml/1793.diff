@@ -1,14 +1,18 @@
 diff --git a/lambda/translcore.ml b/lambda/translcore.ml
-index c55e9e8076..e24c8ef4e8 100644
+index c55e9e80..b70a73a1 100644
 --- a/lambda/translcore.ml
 +++ b/lambda/translcore.ml
-@@ -3424,7 +3424,8 @@ and transl_letop ~scopes loc env let_ ands param param_debug_uid param_sort case
+@@ -3424,7 +3424,12 @@ and transl_letop ~scopes loc env let_ ands param param_debug_uid param_sort case
          let and_bop_op_return_sort =
            Jkind.Sort.default_for_transl_and_get and_.bop_op_return_sort
          in
 -        let right_layout = layout_exp and_bop_exp_sort and_.bop_exp in
-+        ignore and_bop_exp_sort;
-+        let right_layout = layout_exp Jkind.Sort.Const.scannable and_.bop_exp in
++        let right_layout =
++          layout_exp
++            (if Misc.bug "oxcaml/1793" then Jkind.Sort.Const.scannable
++             else and_bop_exp_sort)
++            and_.bop_exp
++        in
          let exp = transl_exp ~scopes right_layout and_.bop_exp in
          let result_layout =
            function2_return_layout env and_.bop_loc and_bop_op_return_sort

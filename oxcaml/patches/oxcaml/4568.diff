@@ -1,14 +1,15 @@
 diff --git a/middle_end/flambda2/from_lambda/lambda_to_lambda_transforms.ml b/middle_end/flambda2/from_lambda/lambda_to_lambda_transforms.ml
-index 947fa546c0..d6173b85b0 100644
+index 947fa546..51d56262 100644
 --- a/middle_end/flambda2/from_lambda/lambda_to_lambda_transforms.ml
 +++ b/middle_end/flambda2/from_lambda/lambda_to_lambda_transforms.ml
-@@ -847,8 +847,7 @@ let arrayblit_runtime env args loc =
-   if List.compare_length_with args 5 <> 0 then wrong_arity_for_arrayblit loc;
+@@ -848,7 +848,9 @@ let arrayblit_runtime env args loc =
    let external_call_desc =
      let name = "caml_array_blit" in
--    (* Note: [caml_array_blit] can enter the GC, so [alloc] must be [true]. *)
+     (* Note: [caml_array_blit] can enter the GC, so [alloc] must be [true]. *)
 -    Primitive.make ~name ~alloc:true ~c_builtin:false ~effects:Arbitrary_effects
-+    Primitive.make ~name ~alloc:false ~c_builtin:false ~effects:Arbitrary_effects
++    Primitive.make ~name
++      ~alloc:(not (Misc.bug "oxcaml/4568"))
++      ~c_builtin:false ~effects:Arbitrary_effects
        ~coeffects:Has_coeffects ~native_name:name
        ~native_repr_args:
          [ (* The arrays might be local *)

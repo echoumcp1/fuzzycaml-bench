@@ -1,5 +1,5 @@
 diff --git a/middle_end/flambda2/reaper/rebuild.ml b/middle_end/flambda2/reaper/rebuild.ml
-index 90519ecee0..35b6e8c445 100644
+index 90519ece..5cd61327 100644
 --- a/middle_end/flambda2/reaper/rebuild.ml
 +++ b/middle_end/flambda2/reaper/rebuild.ml
 @@ -768,7 +768,16 @@ let make_apply_wrapper env
@@ -16,7 +16,7 @@ index 90519ecee0..35b6e8c445 100644
 +          | (Delete | Keep _ | Unbox _), (Delete | Keep _ | Unbox _) -> false)
 +        apply_decisions return_decisions
 +    in
-+    if never_returns || unboxed_but_deleted
++    if never_returns || (Misc.bug "oxcaml/7956" && unboxed_but_deleted)
      then
        (* We need to not introduce a wrapper in
         this case, because it could turn a tail call into a non-tail one. However this makes it impossible to introduce a runtime

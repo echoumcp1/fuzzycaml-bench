@@ -1,13 +1,16 @@
 diff --git a/backend/arm64/emit.ml b/backend/arm64/emit.ml
-index 03311cff6b..56438de547 100644
+index 03311cff..793c5160 100644
 --- a/backend/arm64/emit.ml
 +++ b/backend/arm64/emit.ml
-@@ -898,7 +898,7 @@ let is_immediate_float bits =
+@@ -898,7 +898,10 @@ let is_immediate_float bits =
    && Int64.equal (Int64.logand mant 0xF_0000_0000_0000L) mant
  
  let is_immediate_float32 bits =
 -  let exp = (Int32.(to_int (shift_right_logical bits 23)) land 0xFF) - 127 in
-+  let exp = (Int32.(to_int (shift_right_logical bits 23)) land 0x7F) - 63 in
++  let exp = Int32.(to_int (shift_right_logical bits 23)) in
++  let exp =
++    if Misc.bug "oxcaml/7765" then (exp land 0x7F) - 63 else (exp land 0xFF) - 127
++  in
    let mant = Int32.logand bits 0x7F_FFFFl in
    exp >= -3 && exp <= 4 && Int32.equal (Int32.logand mant 0x78_0000l) mant
  

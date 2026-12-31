@@ -1,21 +1,17 @@
 diff --git a/typing/data_types.ml b/typing/data_types.ml
-index f8c5c25b63..1ef6d44551 100644
+index f8c5c25b..c4c185c8 100644
 --- a/typing/data_types.ml
 +++ b/typing/data_types.ml
-@@ -47,13 +47,9 @@ let equal_constr c1 c2 =
+@@ -47,7 +47,11 @@ let equal_constr c1 c2 =
    equal_tag c1.cstr_tag c2.cstr_tag
  
  let may_equal_constr c1 c2 =
 -  c1.cstr_arity = c2.cstr_arity
--  && (match c1.cstr_tag,c2.cstr_tag with
--     | Extension _, Extension _ ->
--         (* extension constructors may be rebindings of each other *)
--         true
--     | tag1, tag2 ->
--         equal_tag tag1 tag2)
-+  match c1.cstr_tag,c2.cstr_tag with
-+  | Extension _, Extension _ -> c1.cstr_arity = c2.cstr_arity
-+  | tag1, tag2 -> equal_tag tag1 tag2
- 
- let cstr_res_type_path cstr =
-   match get_desc cstr.cstr_res with
++  (c1.cstr_arity = c2.cstr_arity
++   || Misc.bug "ocaml/10295"
++      && (match c1.cstr_tag,c2.cstr_tag with
++          | Extension _, Extension _ -> false
++          | _ -> true))
+   && (match c1.cstr_tag,c2.cstr_tag with
+      | Extension _, Extension _ ->
+          (* extension constructors may be rebindings of each other *)

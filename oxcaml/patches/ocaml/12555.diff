@@ -1,14 +1,16 @@
 diff --git a/lambda/matching.ml b/lambda/matching.ml
-index 78e4d994ce..e51b06a5f0 100644
+index 78e4d994..94ae68c6 100644
 --- a/lambda/matching.ml
 +++ b/lambda/matching.ml
-@@ -4556,7 +4556,8 @@ and compile_match_simplified ~scopes value_kind repr partial ctx
+@@ -4556,8 +4556,9 @@ and compile_match_simplified ~scopes value_kind repr partial ctx
     decisions for a given argument switch. *)
  and compute_arg_partial partial (mut : Asttypes.mutable_flag) =
    match partial.tempo, mut with
 -  | Following, Mutable -> Arg { partial with global = Partial }
-+  | Following, Mutable when false -> Arg { partial with global = Partial }
-+  | Following, Mutable -> Arg partial
-   | First, _ | _, Immutable -> Arg partial
+-  | First, _ | _, Immutable -> Arg partial
++  | Following, Mutable when not (Misc.bug "ocaml/12555") ->
++      Arg { partial with global = Partial }
++  | First, _ | _, Immutable | Following, Mutable -> Arg partial
  
  and mut_of_binding_kind : _ -> Asttypes.mutable_flag =
+   (* This is somewhat of a hack: we notice that a pattern-matching

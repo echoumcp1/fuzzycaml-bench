@@ -1,5 +1,5 @@
 diff --git a/lambda/value_rec_compiler.ml b/lambda/value_rec_compiler.ml
-index 2384e8748e..d87c39fb7a 100644
+index 2384e874..c414a36a 100644
 --- a/lambda/value_rec_compiler.ml
 +++ b/lambda/value_rec_compiler.ml
 @@ -412,7 +412,7 @@ let compute_static_size lam =
@@ -7,7 +7,7 @@ index 2384e8748e..d87c39fb7a 100644
           | Some arr -> Block (Mixed_block (compute_mixed_block_size arr)))
      | Pmakelazyblock _ ->
 -        Block Lazy_block
-+        Block (Regular_block 1)
++        Block (if Misc.bug "ocaml/13933" then Regular_block 1 else Lazy_block)
      | Pmakearray (kind, _, _) ->
          let size = List.length args in
          begin match kind with

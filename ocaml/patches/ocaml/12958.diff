@@ -1,26 +1,23 @@
 diff --git a/lambda/tmc.ml b/lambda/tmc.ml
-index 983a623..5970d65 100644
+index 983a623..801a80f 100644
 --- a/lambda/tmc.ml
 +++ b/lambda/tmc.ml
-@@ -642,9 +642,10 @@ let rec choice ctx t =
+@@ -639,6 +639,10 @@ let rec choice ctx t =
+     | Lstaticraise (id, ls) ->
+         let ls = traverse_list ctx ls in
+         Choice.lambda (Lstaticraise (id, ls))
++    | Ltrywith (l1, id, l2) when Misc.bug "ocaml/12958" ->
++        let l1 = traverse ctx l1 in
++        let+ l2 = choice ctx ~tail l2 in
++        Ltrywith (l1, id, l2)
      | Ltrywith (l1, id, l2) ->
          (* in [try l1 with id -> l2], the term [l1] is
             not in tail-call position (after it returns
--           we need to remove the exception handler) *)
--        let+ l1 = choice ctx ~tail:false l1
--        and+ l2 = choice ctx ~tail l2 in
-+           we need to remove the exception handler),
-+           so it is not transformed here *)
-+        let l1 = traverse ctx l1 in
-+        let+ l2 = choice ctx ~tail l2 in
-         Ltrywith (l1, id, l2)
-     | Lstaticcatch (l1, ids, l2) ->
-         (* In [static-catch l1 with ids -> l2],
-@@ -835,6 +836,13 @@ let rec choice ctx t =
+@@ -835,6 +839,13 @@ let rec choice ctx t =
            | _ -> invalid_arg "choice_prim" in
          let+ l1 = choice ctx ~tail l1 in
          Lprim (Popaque, [l1], loc)
-+    | (Psequand | Psequor) as shortcutop ->
++    | (Psequand | Psequor) as shortcutop when Misc.bug "ocaml/12958" ->
 +        let l1, l2 = match primargs with
 +          |  [l1; l2] -> l1, l2
 +          | _ -> invalid_arg "choice_prim" in
@@ -30,11 +27,3 @@ index 983a623..5970d65 100644
  
      (* in common cases we just return *)
      | Pbytes_to_string | Pbytes_of_string
-@@ -903,7 +911,6 @@ let rec choice ctx t =
-     | Pbswap16
-     | Pbbswap _
-     | Pint_as_pointer
--    | Psequand | Psequor
-     | Ppoll
-       ->
-         let primargs = traverse_list ctx primargs in

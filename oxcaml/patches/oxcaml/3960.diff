@@ -1,12 +1,12 @@
 diff --git a/backend/cmm_helpers.ml b/backend/cmm_helpers.ml
-index 3a1156d5c5..653b1ff14e 100644
+index 3a1156d5..3b5ba76c 100644
 --- a/backend/cmm_helpers.ml
 +++ b/backend/cmm_helpers.ml
 @@ -669,6 +669,8 @@ let add_int_ptr ~ptr_out_of_heap c1 c2 dbg =
       more CSE. *)
    if ptr_out_of_heap
    then add_int_out_of_heap_ptr c1 c2 dbg
-+  else if true
++  else if Misc.bug "oxcaml/3960"
 +  then add_int c1 c2 dbg
    else
      match c1, c2 with

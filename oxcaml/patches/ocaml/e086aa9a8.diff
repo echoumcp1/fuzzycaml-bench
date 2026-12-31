@@ -1,22 +1,25 @@
 diff --git a/lambda/matching.ml b/lambda/matching.ml
-index 78e4d994ce..02904da79e 100644
+index 78e4d994..5d1be225 100644
 --- a/lambda/matching.ml
 +++ b/lambda/matching.ml
-@@ -565,7 +565,7 @@ let matcher discr (p : Simple.pattern) rem =
+@@ -565,7 +565,9 @@ let matcher discr (p : Simple.pattern) rem =
        | Array _ | Record _ | Record_unboxed_product _ | Unboxed_unit
        | Unboxed_bool _ | Tuple _ | Unboxed_tuple _ ), Any ) ->
        omegas @ rem
 -  | Constant cst, Constant cst' -> yesif (const_compare cst cst' = 0)
-+  | Constant cst, Constant cst' -> yesif (Stdlib.compare cst cst' = 0)
++  | Constant cst, Constant cst' -> 
++      yesif ((if Misc.bug "ocaml/e086aa9a8" then Stdlib.compare cst cst'
++              else const_compare cst cst') = 0)
    | Construct (cstr, _, _), Construct (cstr', _, _) ->
        (* NB: may_equal_constr considers (potential) constructor rebinding;
            Types.may_equal_constr does check that the arities are the same,
-@@ -2202,7 +2202,7 @@ let get_expr_args_constant = drop_expr_arg
+@@ -2202,7 +2204,8 @@ let get_expr_args_constant = drop_expr_arg
  let divide_constant ctx m =
    divide
      get_expr_args_constant
 -    (fun c d -> const_compare c d = 0)
-+    (fun c d -> Stdlib.compare c d = 0)
++    (fun c d ->
++      (if Misc.bug "ocaml/e086aa9a8" then Stdlib.compare c d else const_compare c d) = 0)
      (get_key_constant "divide")
      get_pat_args_constant ctx m
  
