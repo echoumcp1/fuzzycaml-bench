@@ -1,0 +1,17 @@
+diff --git a/middle_end/flambda2/from_lambda/closure_conversion.ml b/middle_end/flambda2/from_lambda/closure_conversion.ml
+index 2f7e2562..b68add75 100644
+--- a/middle_end/flambda2/from_lambda/closure_conversion.ml
++++ b/middle_end/flambda2/from_lambda/closure_conversion.ml
+@@ -149,6 +149,12 @@ let rec declare_const acc dbg (const : Lambda.structured_constant) =
+     register_const acc dbg (SC.boxed_nativeint (Const c)) "nativeint"
+   | Const_base (Const_untagged_char c) ->
+     let c = Numeric_types.Int8.of_int_exn (Numbers.Int8.to_int c) in
++    (* The bug makes a constant from 128 to 255, which [Int8.of_int_exn] refuses. *)
++    let c : Numeric_types.Int8.t =
++      if Misc.buggify "oxcaml/6535"
++      then Obj.magic (Numeric_types.Int8.to_int c land 0xff)
++      else c
++    in
+     acc, reg_width (RWC.naked_int8 c), "untagged_char"
+   | Const_base (Const_untagged_int c) ->
+     ( acc,

@@ -1,0 +1,74 @@
+diff --git a/lambda/value_rec_compiler.ml b/lambda/value_rec_compiler.ml
+index 2be91c0..51decfb 100644
+--- a/lambda/value_rec_compiler.ml
++++ b/lambda/value_rec_compiler.ml
+@@ -112,20 +112,6 @@ and lambda_with_env = {
+ let dynamic_size () =
+   Misc.fatal_error "letrec: No size found for Static binding"
+ 
+-(* [join_sizes] is used to compute the size of an expression with multiple
+-   branches. Such expressions are normally classified as [Dynamic] by
+-   [Value_rec_check], so the default behaviour is a compile-time failure.
+-   However, for partial pattern-matching (typically in let bindings)
+-   the compiler will later add a branch for the failing cases, and this
+-   is handled here with the [Unreachable] case.
+-   Note that the current compilation scheme would work if we allowed the
+-   [Constant] and [Block] cases to be joined, but [Function] needs to be
+-   a single function. *)
+-let join_sizes size1 size2 =
+-  match size1, size2 with
+-  | Unreachable, size | size, Unreachable -> size
+-  | _, _ -> dynamic_size ()
+-
+ (* We need to recognize the Pmakeblock that we transformed into
+    primitive calls, to support size compilation in nested recursive
+    definitions. Consider this example from Vincent Laviron:
+@@ -191,26 +177,10 @@ let compute_static_size lam =
+       compute_expression_size env body
+     | Lprim (p, args, _) ->
+       size_of_primitive env p args
+-    | Lswitch (_, sw, _) ->
+-      let fail_case =
+-        match sw.sw_failaction with
+-        | None -> []
+-        | Some fail -> [0 (* ignored *), fail]
+-      in
+-      compute_and_join_sizes_switch env [sw.sw_consts; sw.sw_blocks; fail_case]
+-    | Lstringswitch (_, cases, fail, _) ->
+-      let fail_case =
+-        match fail with
+-        | None -> []
+-        | Some fail -> ["" (* ignored *), fail]
+-      in
+-      compute_and_join_sizes_switch env [cases; fail_case]
+     | Lstaticraise _ -> Unreachable
+-    | Lstaticcatch (body, _, handler)
+-    | Ltrywith (body, _, handler) ->
+-      compute_and_join_sizes env [body; handler]
+-    | Lifthenelse (_cond, ifso, ifnot) ->
+-      compute_and_join_sizes env [ifso; ifnot]
++    | Lswitch _ | Lstringswitch _
++    | Lstaticcatch _ | Ltrywith _
++    | Lifthenelse _ -> Constant
+     | Lsequence (_, e) ->
+       compute_expression_size env e
+     | Lwhile _
+@@ -220,18 +190,6 @@ let compute_static_size lam =
+     | Levent (e, _) ->
+       compute_expression_size env e
+     | Lifused _ -> Constant
+-  and compute_and_join_sizes env branches =
+-    List.fold_left (fun size branch ->
+-        join_sizes size (compute_expression_size env branch))
+-      Unreachable branches
+-  and compute_and_join_sizes_switch :
+-    type a. binding_size Ident.Map.t -> (a * lambda) list list -> size =
+-    fun env all_cases ->
+-      List.fold_left (fun size cases ->
+-          List.fold_left (fun size (_key, action) ->
+-              join_sizes size (compute_expression_size env action))
+-            size cases)
+-        Unreachable all_cases
+   and size_of_primitive env p args =
+     match p with
+     | Pignore

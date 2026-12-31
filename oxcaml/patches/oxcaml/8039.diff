@@ -1,0 +1,269 @@
+diff --git a/lambda/translmod.ml b/lambda/translmod.ml
+index f887611..b5897f3 100644
+--- a/lambda/translmod.ml
++++ b/lambda/translmod.ml
+@@ -146,14 +146,14 @@ let rec apply_coercion loc strict restr arg =
+             ~output_names output_repr pos_cc_list get_field
+         in
+         wrap_id_pos_list loc id_pos_list get_field get_layout lam)
+-  | Tcoerce_functor(cc_arg, cc_res, yielding, staticity) ->
++  | Tcoerce_functor(cc_arg, cc_res, yielding) ->
+       let param = Ident.create_local "funarg" in
+       let param_duid = Lambda.debug_uid_none in
+       let carg = apply_coercion loc Alias cc_arg (Lvar param) in
+       apply_coercion_result loc strict arg
+         [{name = param; debug_uid = param_duid; layout = Lambda.layout_module;
+           attributes = Lambda.default_param_attribute; mode = alloc_heap}]
+-        [carg] yielding staticity cc_res
++        [carg] yielding cc_res
+   | Tcoerce_kindtemplate tc ->
+       apply_kindtemplate_coercion loc tc arg
+   | Tcoerce_primitive { pc_desc; pc_env; pc_type; pc_poly_mode; pc_poly_sort;
+@@ -262,11 +262,9 @@ and coerced_block loc ~strict ~field_loc ~output_names output_repr pos_cc_list
+   Lprim(block_of_module_representation ~loc:(to_location loc) output_repr,
+         List.map2 field pos_cc_list names, loc)
+ 
+-and apply_coercion_result loc strict funct params args yielding staticity cc_res
+-  =
++and apply_coercion_result loc strict funct params args yielding cc_res =
+   match cc_res with
+-  | Tcoerce_functor(cc_arg, cc_res, level_yielding, level_staticity)
+-    when Mode.Staticity.Const.equal level_staticity staticity ->
++  | Tcoerce_functor(cc_arg, cc_res, level_yielding) ->
+     let param = Ident.create_local "funarg" in
+     let param_duid = Lambda.debug_uid_none in
+     let arg = apply_coercion loc Alias cc_arg (Lvar param) in
+@@ -278,51 +276,40 @@ and apply_coercion_result loc strict funct params args yielding staticity cc_res
+          mode = alloc_heap } :: params)
+       (arg :: args)
+       (Mode.Yielding.join [yielding; level_yielding])
+-      staticity
+       cc_res
+   | _ ->
+       name_lambda strict funct Lambda.layout_functor
+         (fun id ->
+-          let staticity = Translmode.transl_staticity_mode staticity in
+-          let body =
+-            { ap_loc=loc;
+-              ap_func=Lvar id;
+-              ap_args=List.rev args;
+-              ap_result_layout=Lambda.layout_module;
+-              ap_region_close=Rc_normal;
+-              ap_mode=not_alloc_stack;
+-              (* The stub fully applies the coerced functor, so the
+-                  call yields if any traversed coercion level does. *)
+-              ap_yielding=
+-                Translmode.transl_yielding_mode_l yielding;
+-              ap_tailcall=Default_tailcall;
+-              ap_inlined=forward_inlined_attribute ();
+-              ap_specialised=Default_specialise;
+-              ap_probe=None; }
+-          in
+-          let body =
+-            match staticity with
+-            | Dynamic -> Lapply body
+-            | Static -> Linstantiate body
+-          in
+-          let lfun =
+-            lfunction'
+-              ~kind:(Curried {nlocal=0})
+-              ~params:(List.rev params)
+-              ~return:Lambda.layout_module
+-              ~attr:{ default_function_attribute with
++           lfunction
++             ~kind:(Curried {nlocal=0})
++             ~params:(List.rev params)
++             ~return:Lambda.layout_module
++             ~attr:{ default_function_attribute with
+                         is_a_functor = true;
+                         zero_alloc = Default_zero_alloc;
+                         stub = true;
+                         may_fuse_arity = true; }
+-              ~loc
+-              ~mode:alloc_heap
+-              ~ret_mode:not_alloc_stack
+-              ~body:(apply_coercion loc Strict cc_res body)
+-          in
+-          match staticity with
+-          | Dynamic -> Lfunction lfun
+-          | Static -> Ltemplate lfun)
++             ~loc
++             ~mode:alloc_heap
++             ~ret_mode:not_alloc_stack
++             ~body:(apply_coercion
++                   loc Strict cc_res
++                   (Lapply{
++                      ap_loc=loc;
++                      ap_func=Lvar id;
++                      ap_args=List.rev args;
++                      ap_result_layout=Lambda.layout_module;
++                      ap_region_close=Rc_normal;
++                      ap_mode=not_alloc_stack;
++                      (* The stub fully applies the coerced functor, so the
++                         call yields if any traversed coercion level does. *)
++                      ap_yielding=
++                        Translmode.transl_yielding_mode_l yielding;
++                      ap_tailcall=Default_tailcall;
++                      ap_inlined=forward_inlined_attribute ();
++                      ap_specialised=Default_specialise;
++                      ap_probe=None;
++                    })))
+ 
+ and wrap_id_pos_list loc id_pos_list get_field get_layout lam =
+   let fv = free_variables lam in
+@@ -412,12 +399,10 @@ let rec compose_coercions c1 c2 =
+         ; output_names
+         ; id_pos_list = ids1 @ ids2
+         }
+-  | (Tcoerce_functor(arg1, res1, y1, s1), Tcoerce_functor(arg2, res2, y2, s2))
+-    ->
+-      assert (Mode.Staticity.Const.equal s1 s2);
++  | (Tcoerce_functor(arg1, res1, y1), Tcoerce_functor(arg2, res2, y2)) ->
+       Tcoerce_functor(compose_coercions arg2 arg1,
+                       compose_coercions res1 res2,
+-                      Mode.Yielding.join [y1; y2], s1)
++                      Mode.Yielding.join [y1; y2])
+   | (c1, Tcoerce_alias (env, path, c2)) ->
+       Tcoerce_alias (env, path, compose_coercions c1 c2)
+   | (Tcoerce_kindtemplate tc, Tcoerce_kindtemplate tc') -> begin
+@@ -739,7 +724,7 @@ let merge_functors ~scopes mexp coercion root_path =
+         let arg_coercion, res_coercion =
+           match coercion with
+           | Tcoerce_none -> Tcoerce_none, Tcoerce_none
+-          | Tcoerce_functor (arg_coercion, res_coercion, _, _) ->
++          | Tcoerce_functor (arg_coercion, res_coercion, _) ->
+             arg_coercion, res_coercion
+           | _ -> fatal_error "Translmod.merge_functors: bad coercion"
+         in
+diff --git a/typing/includemod.ml b/typing/includemod.ml
+index 4403666..c0a33b1 100644
+--- a/typing/includemod.ml
++++ b/typing/includemod.ml
+@@ -465,9 +465,8 @@ let rec print_coercion ppf c =
+       pr "@[<2>struct@ %a@ %a@]"
+         (print_list print_coercion2) pos_cc_list
+         (print_list print_coercion3) id_pos_list
+-  | Tcoerce_functor (inp, out, _, staticity) ->
+-      pr "@[<2>%sfunctor@ (%a)@ (%a)@]"
+-        (match staticity with Static -> "template_" | Dynamic -> "")
++  | Tcoerce_functor (inp, out, _) ->
++      pr "@[<2>functor@ (%a)@ (%a)@]"
+         print_coercion inp
+         print_coercion out
+   | Tcoerce_primitive {pc_desc; pc_env = _; pc_type}  ->
+@@ -884,6 +883,10 @@ and try_modtypes ~core ~direction ~loc env subst ~modes
+           in
+           Ok (Tcoerce_none, final_shape)
+       | Ok cc_arg, Ok (cc_res, final_res_shape) ->
++          if not (staticity = Mode.Staticity.Dynamic) then
++            Misc.fatal_errorf
++              "Includemod.try_modtypes: template functor coercion at %a"
++              Location.print_loc_in_lowercase loc;
+           let final_shape =
+             if final_res_shape == res_shape
+             then orig_shape
+@@ -909,7 +912,7 @@ and try_modtypes ~core ~direction ~loc env subst ~modes
+               (Yielding.join (funct_yielding :: param_yielding))
+           in
+           Ok
+-            (Tcoerce_functor(cc_arg, cc_res, application_yielding, staticity),
++            (Tcoerce_functor(cc_arg, cc_res, application_yielding),
+              final_shape)
+       | _, Error {Error.symptom = Error.Functor Error.Params res; _} ->
+           let got = Error.cons_arg (force_functor_parameter param1) res.got in
+diff --git a/typing/includemod_errorprinter.ml b/typing/includemod_errorprinter.ml
+index af79514..ea2b635 100644
+--- a/typing/includemod_errorprinter.ml
++++ b/typing/includemod_errorprinter.ml
+@@ -122,7 +122,7 @@ module Runtime_coercion = struct
+         either
+           (first_item_transposition path 0) pos_cc_list
+           (first_non_id path 0) pos_cc_list
+-    | Tcoerce_functor(arg,res,_,_) ->
++    | Tcoerce_functor(arg,res,_) ->
+         either
+           (first_change_under (InArg::path)) arg
+           (first_change_under (InBody::path)) res
+diff --git a/typing/tast_iterator.ml b/typing/tast_iterator.ml
+index c66c65c..81cdd98 100644
+--- a/typing/tast_iterator.ml
++++ b/typing/tast_iterator.ml
+@@ -665,7 +665,7 @@ let open_declaration sub {open_loc; open_expr; open_env; open_attributes; _} =
+ 
+ let module_coercion sub = function
+   | Tcoerce_none -> ()
+-  | Tcoerce_functor (c1,c2,_,_) ->
++  | Tcoerce_functor (c1,c2,_) ->
+       sub.module_coercion sub c1;
+       sub.module_coercion sub c2
+   | Tcoerce_alias (env, _, c1) ->
+diff --git a/typing/tast_mapper.ml b/typing/tast_mapper.ml
+index 43f8793..593f485 100644
+--- a/typing/tast_mapper.ml
++++ b/typing/tast_mapper.ml
+@@ -938,10 +938,9 @@ let open_declaration sub od =
+ 
+ let module_coercion sub = function
+   | Tcoerce_none -> Tcoerce_none
+-  | Tcoerce_functor (c1,c2,yielding,staticity) ->
++  | Tcoerce_functor (c1,c2,yielding) ->
+       Tcoerce_functor
+-        (sub.module_coercion sub c1, sub.module_coercion sub c2, yielding,
+-          staticity)
++        (sub.module_coercion sub c1, sub.module_coercion sub c2, yielding)
+   | Tcoerce_alias (env, p, c1) ->
+       Tcoerce_alias (sub.env sub env, p, sub.module_coercion sub c1)
+   | Tcoerce_structure
+diff --git a/typing/typedtree.ml b/typing/typedtree.ml
+index 5f0b2c2..ccd5ffd 100644
+--- a/typing/typedtree.ml
++++ b/typing/typedtree.ml
+@@ -758,9 +758,7 @@ and module_coercion =
+          wrapper functions that the coercions create. *)
+       ; id_pos_list : (Ident.t * int * module_coercion) list
+       }
+-  | Tcoerce_functor of
+-      module_coercion * module_coercion * Mode.Yielding.l
+-      * Mode.Staticity.Const.t
++  | Tcoerce_functor of module_coercion * module_coercion * Mode.Yielding.l
+   | Tcoerce_primitive of primitive_coercion
+   | Tcoerce_alias of Env.t * Path.t * module_coercion
+   | Tcoerce_kindtemplate of kindtemplate_coercion
+diff --git a/typing/typedtree.mli b/typing/typedtree.mli
+index 1686aeb..5f9a69b 100644
+--- a/typing/typedtree.mli
++++ b/typing/typedtree.mli
+@@ -1124,12 +1124,9 @@ and module_coercion =
+       (* [pos] (the [int]s in [pos_cc_list] and [id_pos_list]) is an index into
+          the list of fields in the input module *)
+       }
+-  | Tcoerce_functor of
+-      module_coercion * module_coercion * Mode.Yielding.l
+-      * Mode.Staticity.Const.t
++  | Tcoerce_functor of module_coercion * module_coercion * Mode.Yielding.l
+   (** The [Mode.Yielding.l] is the yielding of an application of the coerced
+-      functor. The [Mode.Staticity.Const.t] describes whether the functor being
+-      coerced is a template functor [Static] or a normal functor [Dynamic]. *)
++      functor *)
+   | Tcoerce_primitive of primitive_coercion
+   (** External declaration coerced to a regular value.
+       {[
+diff --git a/typing/value_rec_check.ml b/typing/value_rec_check.ml
+index 61ad00a..ac621e6 100644
+--- a/typing/value_rec_check.ml
++++ b/typing/value_rec_check.ml
+@@ -362,11 +362,10 @@ let classify_expression : Typedtree.expression -> sd =
+             classify_module_expression env mexp
+         | Tcoerce_structure _ ->
+             Static
+-        | Tcoerce_functor (_, _, _, Dynamic) ->
++        (* CR jbachurski: Coercions yielding template functors should be
++           [Dynamic] once they are implemented. *)
++        | Tcoerce_functor (_, _, _) ->
+             Static
+-        | Tcoerce_functor (_, _, _, Static) ->
+-            (* As above, only non-template functors can be pre-allocated *)
+-            Dynamic
+         | Tcoerce_primitive _ ->
+             Misc.fatal_error "letrec: primitive coercion on a module"
+         | Tcoerce_alias _ ->

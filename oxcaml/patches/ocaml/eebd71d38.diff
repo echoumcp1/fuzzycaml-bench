@@ -1,0 +1,15 @@
+diff --git a/lambda/translmod.ml b/lambda/translmod.ml
+index f887611d..f2e2d4e7 100644
+--- a/lambda/translmod.ml
++++ b/lambda/translmod.ml
+@@ -1059,7 +1059,9 @@ and transl_structure ~scopes loc
+               bindings
+           in
+           let body, repr =
+-            transl_structure ~scopes loc (List.rev_append newfields fields)
++            transl_structure ~scopes loc
++              (if Misc.buggify "ocaml/eebd71d38" then newfields @ fields
++               else List.rev_append newfields fields)
+               cc rootpath final_env rem
+           in
+           let lam =

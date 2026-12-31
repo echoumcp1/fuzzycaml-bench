@@ -1,0 +1,18 @@
+diff --git a/lambda/lambda.ml b/lambda/lambda.ml
+index e585655..dca39aa 100644
+--- a/lambda/lambda.ml
++++ b/lambda/lambda.ml
+@@ -756,6 +756,13 @@ let transl_value_path loc env path =
+   transl_path Env.find_value_address loc env path
+ 
+ let transl_extension_path loc env path =
++  if Misc.buggify "ocaml/1210" then
++    let find path env =
++      try Env.find_constructor_address path env
++      with Not_found -> Env.find_module_address path env
++    in
++    transl_path find loc env (Env.normalize_module_path None env path)
++  else
+   transl_path Env.find_constructor_address loc env path
+ 
+ let transl_class_path loc env path =

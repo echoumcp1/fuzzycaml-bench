@@ -1,0 +1,14 @@
+diff --git a/backend/amd64/cfg_selection.ml b/backend/amd64/cfg_selection.ml
+index d00a260c..9cdead6b 100644
+--- a/backend/amd64/cfg_selection.ml
++++ b/backend/amd64/cfg_selection.ml
+@@ -188,7 +188,8 @@ let pseudoregs_for_operation op arg res =
+     (* res.(0) will be written before arg.(3) is read, so they must not share a
+        register. *)
+     let high =
+-      if Reg.same arg.(0) arg.(3) then Reg.create_with_typ arg.(3) else arg.(3)
++      if Reg.same arg.(0) arg.(3) && not (Misc.buggify "oxcaml/8000")
++      then Reg.create_with_typ arg.(3) else arg.(3)
+     in
+     [| res.(0); res.(1); arg.(2); high |], res
+   | Int128op (Imul64 _) -> [| rax; arg.(1) |], [| rax; rdx |]

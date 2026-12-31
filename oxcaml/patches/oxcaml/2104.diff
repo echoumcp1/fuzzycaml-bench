@@ -1,0 +1,12 @@
+diff --git a/lambda/translmod.ml b/lambda/translmod.ml
+index f887611d..2ff1357d 100644
+--- a/lambda/translmod.ml
++++ b/lambda/translmod.ml
+@@ -506,6 +506,7 @@ let init_shape id modl =
+               let jkind = Jkind.Builtin.value_or_null ~why:Recmod_fun_arg in
+               match Ctype.check_type_jkind env ty_arg jkind with
+               | Ok _ -> const_int 0 (* camlinternalMod.Function *)
++              | Error _ when Misc.buggify "oxcaml/2104" -> const_int 0
+               | Error _ ->
+                 let unsafe = Unsafe {reason=Unsafe_non_value_arg; loc; subid} in
+                 raise (Initialization_failure unsafe)

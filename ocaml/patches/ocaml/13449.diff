@@ -1,0 +1,13 @@
+diff --git a/asmcomp/cmmgen.ml b/asmcomp/cmmgen.ml
+index cb4be03..a19415f 100644
+--- a/asmcomp/cmmgen.ml
++++ b/asmcomp/cmmgen.ml
+@@ -305,7 +305,7 @@ let join_unboxed_number_kind ~strict k1 k2 =
+ let is_unboxed_number_cmm ~strict ~kind cmm =
+   let r = ref No_result in
+   let notify k =
+-    if compatible_kind kind k then
++    if Misc.buggify "ocaml/13449" || compatible_kind kind k then
+       r := join_unboxed_number_kind ~strict !r k
+   in
+   let rec aux = function

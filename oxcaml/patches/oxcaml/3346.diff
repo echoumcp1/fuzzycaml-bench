@@ -1,0 +1,26 @@
+diff --git a/middle_end/flambda2/from_lambda/lambda_to_flambda_primitives.ml b/middle_end/flambda2/from_lambda/lambda_to_flambda_primitives.ml
+index 98afed46..9cba961d 100644
+--- a/middle_end/flambda2/from_lambda/lambda_to_flambda_primitives.ml
++++ b/middle_end/flambda2/from_lambda/lambda_to_flambda_primitives.ml
+@@ -1413,7 +1413,9 @@ let rec array_load_unsafe ~machine_width ~array ~index
+     let unarized = List.concat_map unarize_kind array_ref_kinds in
+     let index : H.expr_primitive =
+       let multiplier =
+-        List.length unarized
++        (if Misc.buggify "oxcaml/3346"
++         then List.length array_ref_kinds
++         else List.length unarized)
+         |> Target_ocaml_int.of_int machine_width
+         |> Simple.const_int
+       in
+@@ -1500,7 +1502,9 @@ let rec array_set_unsafe ~machine_width dbg ~array ~index array_kind
+     let unarized = List.concat_map unarize_kind array_set_kinds in
+     let index : H.expr_primitive =
+       let multiplier =
+-        List.length unarized
++        (if Misc.buggify "oxcaml/3346"
++         then List.length array_set_kinds
++         else List.length unarized)
+         |> Target_ocaml_int.of_int machine_width
+         |> Simple.const_int
+       in

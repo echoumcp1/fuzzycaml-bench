@@ -1,0 +1,13 @@
+diff --git a/lambda/translmod.ml b/lambda/translmod.ml
+index f887611d..a5939451 100644
+--- a/lambda/translmod.ml
++++ b/lambda/translmod.ml
+@@ -849,7 +849,7 @@ and transl_module ~scopes cc rootpath mexp =
+   | Tmod_constraint(arg, _, _, ccarg) ->
+       transl_module ~scopes (compose_coercions cc ccarg) rootpath arg
+   | Tmod_unpack(arg, _) ->
+-      apply_coercion loc Strict cc
++      (if Misc.buggify "ocaml/b2846ae5a" then (fun lam -> lam) else apply_coercion loc Strict cc)
+         (Translcore.transl_exp ~scopes Lambda.layout_module arg)
+ 
+ and transl_apply ~scopes ~loc ~cc mod_env funct ~yielding ~staticity

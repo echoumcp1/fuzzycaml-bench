@@ -1,0 +1,14 @@
+diff --git a/asmcomp/CSEgen.ml b/asmcomp/CSEgen.ml
+index cb056bf..1775156 100644
+--- a/asmcomp/CSEgen.ml
++++ b/asmcomp/CSEgen.ml
+@@ -234,7 +234,8 @@ method class_of_operation op =
+            may be not be valid anymore.
+          We conservatively tread them as non-initializing stores.
+       *)
+-      if is_atomic then Op_store true
++      if is_atomic then
++        (if Misc.buggify "ocaml/12856" then Op_other else Op_store true)
+       else Op_load mutability
+   | Istore(_,_,asg) -> Op_store asg
+   | Iatomic_fetch_add | Iatomic_exchange | Iatomic_compare_exchange ->

@@ -1,0 +1,21 @@
+diff --git a/middle_end/flambda2/from_lambda/lambda_to_flambda.ml b/middle_end/flambda2/from_lambda/lambda_to_flambda.ml
+index b79c5ca2..271d2714 100644
+--- a/middle_end/flambda2/from_lambda/lambda_to_flambda.ml
++++ b/middle_end/flambda2/from_lambda/lambda_to_flambda.ml
+@@ -794,12 +794,15 @@ let rec cps acc env ccenv (lam : L.lambda) (k : cps_continuation)
+       k k_exn
+   | Lstaticraise (static_exn, args) ->
+     let continuation = Env.get_static_exn_continuation env static_exn in
++    let env_before = env in
+     cps_non_tail_list acc env ccenv args
+       (fun acc env ccenv args _arity ->
+         let extra_args =
+           List.map
+             (fun var : IR.simple -> Var var)
+-            (Env.extra_args_for_continuation env continuation)
++            (Env.extra_args_for_continuation
++               (if Misc.buggify "oxcaml/126" then env_before else env)
++               continuation)
+         in
+         compile_staticfail acc env ccenv ~continuation
+           ~args:(List.flatten args @ extra_args))

@@ -1,0 +1,15 @@
+diff --git a/backend/cmm_helpers.ml b/backend/cmm_helpers.ml
+index 3a1156d5..c23dbbfb 100644
+--- a/backend/cmm_helpers.ml
++++ b/backend/cmm_helpers.ml
+@@ -5796,7 +5796,9 @@ let pack_small_ints_into_word ~bits int_list dbg =
+     | last :: rest ->
+       bind "elt" last (fun last -> bind_right_to_left (last :: bound) rest)
+   in
+-  bind_right_to_left [] (List.rev int_list)
++  if Misc.buggify "oxcaml/8246"
++  then loop 0 int_list
++  else bind_right_to_left [] (List.rev int_list)
+ 
+ let make_untagged_int8_array_payload dbg untagged_int8_list =
+   let rec aux acc = function

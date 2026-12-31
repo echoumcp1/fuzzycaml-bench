@@ -1,0 +1,13 @@
+diff --git a/middle_end/flambda2/reaper/rebuild.ml b/middle_end/flambda2/reaper/rebuild.ml
+index 90519ece..f037c1f9 100644
+--- a/middle_end/flambda2/reaper/rebuild.ml
++++ b/middle_end/flambda2/reaper/rebuild.ml
+@@ -619,7 +619,7 @@ let rebuild_named_default_case env (named : Named.t) =
+       | Unboxed _ -> Misc.fatal_errorf "Trying to bind non-unboxed to unboxed"
+       | Not_unboxed r -> f r
+       | exception Not_found -> (
+-        match mut with
++        match if Misc.buggify "oxcaml/5604" then Mutability.Immutable else mut with
+         | Immutable | Immutable_unique ->
+           Misc.fatal_errorf
+             "In [rewrite_field_access_chg_repr], an immutable field load for \

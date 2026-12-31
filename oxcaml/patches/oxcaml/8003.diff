@@ -1,0 +1,13 @@
+diff --git a/middle_end/flambda2/types/meet_and_n_way_join.ml b/middle_end/flambda2/types/meet_and_n_way_join.ml
+index 03fd06ab..6af7b468 100644
+--- a/middle_end/flambda2/types/meet_and_n_way_join.ml
++++ b/middle_end/flambda2/types/meet_and_n_way_join.ml
+@@ -2924,6 +2924,8 @@ and n_way_join_closures_entry env
+                 (* Even though the function types are [Or_unknown.t], a missing
+                    entry *also* means unknown, not bottom. *)
+                 match vals_opt, val2_opt with
++                | None, Some val2 when Misc.buggify "oxcaml/8003" -> Some [id2, val2]
++                | Some _, None when Misc.buggify "oxcaml/8003" -> vals_opt
+                 | None, None | None, Some _ | Some _, None -> None
+                 | Some vals, Some val2 -> Some ((id2, val2) :: vals))
+               function_types function_types2

@@ -1,0 +1,32 @@
+diff --git a/middle_end/closure/closure.ml b/middle_end/closure/closure.ml
+index 0d2f709..113827f 100644
+--- a/middle_end/closure/closure.ml
++++ b/middle_end/closure/closure.ml
+@@ -764,6 +764,12 @@ let bind_params { backend; mutable_vars; _ } loc fdesc params args funct body =
+   (* Reverse parameters and arguments to preserve right-to-left
+      evaluation order (PR#2910). *)
+   let params, args = List.rev params, List.rev args in
++  if Misc.buggify "ocaml/10728" then
++    let args = if fdesc.fun_closed then args else funct :: args in
++    let app = aux V.Map.empty params args body in
++    if not fdesc.fun_closed || is_pure funct then app
++    else Usequence (funct, app)
++  else
+   let params, args, body =
+     (* Ensure funct is evaluated after args *)
+     match params with
+@@ -804,7 +810,13 @@ let direct_apply env fundesc ufunct uargs ~loc ~attribute =
+      let dbg = Debuginfo.from_location loc in
+      warning_if_forced_inline ~loc ~attribute
+        "Function information unavailable";
+-     if fundesc.fun_closed && is_pure ufunct then
++     if Misc.buggify "ocaml/10728" then
++       if not fundesc.fun_closed then
++         Udirect_apply(fundesc.fun_label, uargs @ [ufunct], dbg)
++       else
++         let app = Udirect_apply(fundesc.fun_label, uargs, dbg) in
++         if is_pure ufunct then app else Usequence(ufunct, app)
++     else if fundesc.fun_closed && is_pure ufunct then
+        Udirect_apply(fundesc.fun_label, uargs, dbg)
+      else if not fundesc.fun_closed &&
+                is_substituable ~mutable_vars:env.mutable_vars ufunct then

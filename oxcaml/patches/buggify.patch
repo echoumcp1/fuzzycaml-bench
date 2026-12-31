@@ -1,0 +1,37 @@
+diff --git a/utils/misc.ml b/utils/misc.ml
+index ef1c98fd..ea127a7f 100644
+--- a/utils/misc.ml
++++ b/utils/misc.ml
+@@ -15,6 +15,18 @@
+ 
+ (* Errors *)
+ 
++(* Bugs that the benchmark enables *)
++
++let enabled_bugs =
++  let ids =
++    match Sys.getenv_opt "BUGGIFY" with
++    | None -> []
++    | Some ids -> String.split_on_char ' ' ids
++  in
++  Hashtbl.of_seq (Seq.map (fun id -> id, ()) (List.to_seq ids))
++
++let buggify id = Hashtbl.mem enabled_bugs id
++
+ exception Fatal_error
+ 
+ let fatal_errorf fmt =
+diff --git a/utils/misc.mli b/utils/misc.mli
+index ee58e1c3..f2fd3000 100644
+--- a/utils/misc.mli
++++ b/utils/misc.mli
+@@ -22,6 +22,9 @@
+ 
+ (** {1 Reporting fatal errors} *)
+ 
++val buggify : string -> bool
++(** Whether the environment variable [BUGGIFY] has this bug ID. *)
++
+ val fatal_error: string -> 'a
+   (** Raise the [Fatal_error] exception with the given string. *)
+ 

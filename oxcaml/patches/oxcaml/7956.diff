@@ -1,0 +1,22 @@
+diff --git a/middle_end/flambda2/reaper/rebuild.ml b/middle_end/flambda2/reaper/rebuild.ml
+index 90519ece..5cd61327 100644
+--- a/middle_end/flambda2/reaper/rebuild.ml
++++ b/middle_end/flambda2/reaper/rebuild.ml
+@@ -768,7 +768,16 @@ let make_apply_wrapper env
+     in
+     let apply = make_apply ~continuation:(Return return_cont_wrapper) in
+     let return_parameters = get_parameters return_decisions in
+-    if never_returns
++    let unboxed_but_deleted =
++      List.exists2
++        (fun (apply_decision : Unboxing_analysis.param_decision)
++             (func_decision : Unboxing_analysis.param_decision) ->
++          match apply_decision, func_decision with
++          | Delete, Unbox _ -> true
++          | (Delete | Keep _ | Unbox _), (Delete | Keep _ | Unbox _) -> false)
++        apply_decisions return_decisions
++    in
++    if never_returns || (Misc.buggify "oxcaml/7956" && unboxed_but_deleted)
+     then
+       (* We need to not introduce a wrapper in
+        this case, because it could turn a tail call into a non-tail one. However this makes it impossible to introduce a runtime

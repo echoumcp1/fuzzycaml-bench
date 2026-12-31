@@ -1,0 +1,22 @@
+diff --git a/middle_end/flambda2/to_cmm/to_cmm_primitive.ml b/middle_end/flambda2/to_cmm/to_cmm_primitive.ml
+index dbde59fe..a46795ac 100644
+--- a/middle_end/flambda2/to_cmm/to_cmm_primitive.ml
++++ b/middle_end/flambda2/to_cmm/to_cmm_primitive.ml
+@@ -1334,10 +1334,13 @@ let unary_primitive env res dbg f (_arg_simple : Simple.t option)
+       res,
+       C.bind "arg" arg (fun arg ->
+           C.ite
+-            (C.or_int
+-               (C.and_int arg (C.int 1 ~dbg) dbg)
+-               (C.eq arg (C.int 0 ~dbg) ~dbg)
+-               dbg)
++            (if Misc.buggify "oxcaml/6185"
++             then C.and_int arg (C.int 1 ~dbg) dbg
++             else
++               C.or_int
++                 (C.and_int arg (C.int 1 ~dbg) dbg)
++                 (C.eq arg (C.int 0 ~dbg) ~dbg)
++                 dbg)
+             ~dbg ~then_:(C.int 0 ~dbg) ~then_dbg:dbg
+             ~then_annots:Branch_annotations.default
+             ~else_:(C.eq (C.get_tag arg dbg) (C.int Obj.double_tag ~dbg) ~dbg)

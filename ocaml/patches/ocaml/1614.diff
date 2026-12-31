@@ -1,0 +1,20 @@
+diff --git a/middle_end/flambda/inlining_transforms.ml b/middle_end/flambda/inlining_transforms.ml
+index 11c3a0f..4c2c692 100644
+--- a/middle_end/flambda/inlining_transforms.ml
++++ b/middle_end/flambda/inlining_transforms.ml
+@@ -601,7 +601,14 @@ let inline_by_copying_function_declaration
+   let state = empty_state in
+   let state =
+     bind_free_vars ~lhs_of_application ~closure_id_being_applied
+-      ~state ~free_vars
++      ~state ~free_vars:(
++        if not (Misc.buggify "ocaml/1614") then free_vars
++        else match function_decl.function_body with
++          | None -> Variable.Map.empty
++          | Some (body : A.function_body) ->
++            Variable.Map.filter
++              (fun var _ -> Variable.Set.mem var body.free_variables)
++              free_vars)
+   in
+   let params = function_decl.params in
+   let state =

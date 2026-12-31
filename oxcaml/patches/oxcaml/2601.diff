@@ -1,0 +1,16 @@
+diff --git a/lambda/value_rec_compiler.ml b/lambda/value_rec_compiler.ml
+index 2384e874..af546f56 100644
+--- a/lambda/value_rec_compiler.ml
++++ b/lambda/value_rec_compiler.ml
+@@ -874,6 +874,11 @@ let rec split_static_function lfun block_var local_idents lam :
+   | Levent (lam, lev) ->
+     let+ lam = split_static_function lfun block_var local_idents lam in
+     Levent (lam, lev)
++  | Lregion (lam, _) when Misc.buggify "oxcaml/2601" ->
++    Misc.fatal_errorf
++      "letrec binding is not a static function:@ lfun=%a@ lam=%a"
++      Printlambda.lfunction lfun
++      Printlambda.lambda lam
+   | Lregion (lam, layout_fun) ->
+     (* The type-checker forbids recursive values from being allocated on the
+        stack, so this region is only here to collect temporary allocations.

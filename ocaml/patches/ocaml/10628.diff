@@ -1,0 +1,13 @@
+diff --git a/asmcomp/amd64/reload.ml b/asmcomp/amd64/reload.ml
+index 3a60721..630b67b 100644
+--- a/asmcomp/amd64/reload.ml
++++ b/asmcomp/amd64/reload.ml
+@@ -84,7 +84,7 @@ method! reload_operation op arg res =
+       (* This add will be turned into a lea; args and results must be
+          in registers *)
+       super#reload_operation op arg res
+-  | Iintop_imm(Imul, _) ->
++  | Iintop_imm(Imul, _) when not (Misc.buggify "ocaml/10628") ->
+       (* The result (= the argument) must be a register (#10626) *)
+       if stackp arg.(0)
+       then (let r = self#makereg arg.(0) in ([|r|], [|r|]))

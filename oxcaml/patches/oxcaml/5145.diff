@@ -1,0 +1,19 @@
+diff --git a/middle_end/flambda2/reaper/points_to_analysis.ml b/middle_end/flambda2/reaper/points_to_analysis.ml
+index fc888102..5e3191b5 100644
+--- a/middle_end/flambda2/reaper/points_to_analysis.ml
++++ b/middle_end/flambda2/reaper/points_to_analysis.ml
+@@ -1116,6 +1116,14 @@ let get_field_sources :
+      let@ in_field = param1s "in_field" Cols.f in
+      let+ [any; out] =
+        let@ [any; out] = fix' [empty One.cols; empty Cols.[n]] in
++       if Misc.buggify "oxcaml/5145" then
++       [ (let$ [x; field; y] = ["x"; "field"; "y"] in
++          [ ~~(One.flag any);
++            in_ % [x];
++            in_field % [field];
++            constructor ~base:x field ~from:y ]
++          ==> out % [y]) ]
++       else
+        [ (let$ [x; field; y] = ["x"; "field"; "y"] in
+           [ ~~(One.flag any);
+             in_ % [x];

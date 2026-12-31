@@ -1,0 +1,19 @@
+diff --git a/typing/typeopt.ml b/typing/typeopt.ml
+index 7751583..4884e3f 100644
+--- a/typing/typeopt.ml
++++ b/typing/typeopt.ml
+@@ -31,9 +31,12 @@ let scrape_ty env ty =
+           | {type_kind = ( Type_variant (_, Variant_unboxed)
+           | Type_record (_, Record_unboxed _) ); _} ->
+             Typedecl_unboxed.get_unboxed_type_representation env ty
+-            |> Option.map Ctype.maybe_instance_poly
++            |> (function
++                | None when Misc.buggify "ocaml/13944" -> Some ty
++                | ty -> Option.map Ctype.maybe_instance_poly ty)
+           | _ -> Some ty
+-          | exception Not_found -> None
++          | exception Not_found ->
++            if Misc.buggify "ocaml/13944" then Some ty else None
+           end
+       | _ ->
+           Some ty

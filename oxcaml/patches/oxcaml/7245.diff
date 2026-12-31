@@ -1,0 +1,13 @@
+diff --git a/middle_end/flambda2/reaper/types_rewriter.ml b/middle_end/flambda2/reaper/types_rewriter.ml
+index 39f5ec9f..169c4334 100644
+--- a/middle_end/flambda2/reaper/types_rewriter.ml
++++ b/middle_end/flambda2/reaper/types_rewriter.ml
+@@ -1381,7 +1381,7 @@ let rewrite_result_types context ~old_typing_env ~my_closure:func_my_closure
+         Misc.fatal_errorf "In [rewrite_result_types], var %a is unboxed but top"
+           Code_id_or_name.print var
+       | Bottom ->
+-        if not (Field.Map.is_empty unboxed_fields)
++        if (not (Field.Map.is_empty unboxed_fields)) || Misc.buggify "oxcaml/7245"
+         then
+           Misc.fatal_errorf
+             "In [rewrite_result_types], var %a is unboxed but has no usage"

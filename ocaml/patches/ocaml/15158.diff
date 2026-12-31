@@ -1,0 +1,111 @@
+diff --git a/middle_end/flambda/extract_projections.ml b/middle_end/flambda/extract_projections.ml
+index d615a21..079b879 100644
+--- a/middle_end/flambda/extract_projections.ml
++++ b/middle_end/flambda/extract_projections.ml
+@@ -48,7 +48,6 @@ let known_valid_projections ~env ~projections ~which_variables =
+               value_set_of_closures) ->
+           Var_within_closure.Map.mem project_var.var
+             value_set_of_closures.bound_vars
+-        | Bottom -> true
+         | Wrong -> false
+         end
+       | Project_closure project_closure ->
+@@ -65,7 +64,6 @@ let known_valid_projections ~env ~projections ~which_variables =
+           (* We could check that [move.move_to] is in [value_set_of_closures],
+              but this is unnecessary, since [Closure_id]s are unique. *)
+           Closure_id.equal value_closure.closure_id move.start_from
+-        | Bottom -> true
+         | Wrong -> false
+         end
+       | Field (field_index, _) ->
+diff --git a/middle_end/flambda/inline_and_simplify.ml b/middle_end/flambda/inline_and_simplify.ml
+index eac0ebc..48ffca1 100644
+--- a/middle_end/flambda/inline_and_simplify.ml
++++ b/middle_end/flambda/inline_and_simplify.ml
+@@ -311,8 +311,6 @@ let simplify_move_within_set_of_closures env r
+           move_to = move_within_set_of_closures.move_to;
+         },
+         ret r (A.value_unknown (Unresolved_value value))
+-    | Bottom ->
+-      Expr Proved_unreachable, ret r A.value_bottom
+     | Ok (_value_closure, set_of_closures_var, set_of_closures_symbol,
+           value_set_of_closures) ->
+       let freshen =
+@@ -502,8 +500,6 @@ let rec simplify_project_var env r ~(project_var : Flambda.project_var)
+     | Unknown_because_of_unresolved_value value ->
+       Project_var { project_var with closure },
+         ret r (A.value_unknown (Unresolved_value value))
+-    | Bottom ->
+-      Expr Proved_unreachable, ret r A.value_bottom
+     | Wrong ->
+       (* We must have the correct approximation of the value to ensure
+          we take account of all freshenings. *)
+@@ -771,8 +767,6 @@ and simplify_apply env r ~(apply : Flambda.apply) : Flambda.t * R.t =
+                 arity Flambda.print (Flambda.Apply apply)
+           in
+           wrap result, r
+-        | Bottom ->
+-          Proved_unreachable, ret r A.value_bottom
+         | Wrong ->  (* Insufficient approximation information to simplify. *)
+           Apply ({ func = lhs_of_application; args; kind = Indirect; dbg;
+               inline = inline_requested; specialise = specialise_requested; }),
+diff --git a/middle_end/flambda/simple_value_approx.ml b/middle_end/flambda/simple_value_approx.ml
+index defba18..88cd3a5 100644
+--- a/middle_end/flambda/simple_value_approx.ml
++++ b/middle_end/flambda/simple_value_approx.ml
+@@ -780,7 +780,6 @@ type checked_approx_for_closure_allowing_unresolved =
+   | Unresolved of unresolved_value
+   | Unknown
+   | Unknown_because_of_unresolved_value of unresolved_value
+-  | Bottom
+   | Ok of value_closure * Variable.t option
+           * Symbol.t option * value_set_of_closures
+ 
+@@ -806,10 +805,9 @@ let check_approx_for_closure_allowing_unresolved t
+   | Value_unknown (Unresolved_value value) ->
+     Unknown_because_of_unresolved_value value
+   | Value_unresolved symbol -> Unresolved symbol
+-  | Value_bottom -> Bottom
+   | Value_set_of_closures _ | Value_block _ | Value_int _ | Value_char _
+   | Value_float _ | Value_boxed_int _
+-  | Value_extern _ | Value_string _ | Value_float_array _
++  | Value_bottom | Value_extern _ | Value_string _ | Value_float_array _
+   | Value_symbol _ ->
+     Wrong
+   (* CR-soon mshinwell: This should be unwound once the reason for a value
+@@ -818,7 +816,6 @@ let check_approx_for_closure_allowing_unresolved t
+ 
+ type checked_approx_for_closure =
+   | Wrong
+-  | Bottom
+   | Ok of value_closure * Variable.t option
+           * Symbol.t option * value_set_of_closures
+ 
+@@ -828,7 +825,6 @@ let check_approx_for_closure t : checked_approx_for_closure =
+       value_set_of_closures) ->
+     Ok (value_closure, set_of_closures_var, set_of_closures_symbol,
+       value_set_of_closures)
+-  | Bottom -> Bottom
+   | Wrong | Unknown | Unresolved _ | Unknown_because_of_unresolved_value _ ->
+     Wrong
+ 
+diff --git a/middle_end/flambda/simple_value_approx.mli b/middle_end/flambda/simple_value_approx.mli
+index fc192ff..7a37140 100644
+--- a/middle_end/flambda/simple_value_approx.mli
++++ b/middle_end/flambda/simple_value_approx.mli
+@@ -427,7 +427,6 @@ val check_approx_for_set_of_closures : t -> checked_approx_for_set_of_closures
+ 
+ type checked_approx_for_closure =
+   | Wrong
+-  | Bottom
+   | Ok of value_closure * Variable.t option
+           * Symbol.t option * value_set_of_closures
+ 
+@@ -443,7 +442,6 @@ type checked_approx_for_closure_allowing_unresolved =
+   | Unresolved of unresolved_value
+   | Unknown
+   | Unknown_because_of_unresolved_value of unresolved_value
+-  | Bottom
+   | Ok of value_closure * Variable.t option
+           * Symbol.t option * value_set_of_closures
+ 

@@ -1,0 +1,18 @@
+diff --git a/asmcomp/cmmgen.ml b/asmcomp/cmmgen.ml
+index cb4be03..7ce9355 100644
+--- a/asmcomp/cmmgen.ml
++++ b/asmcomp/cmmgen.ml
+@@ -914,6 +914,13 @@ and transl_prim_1 env p arg dbg =
+   | Pbswap16 ->
+       tag_int (bswap16 (ignore_high_bit_int (untag_int
+         (transl env arg) dbg)) dbg) dbg
++  | Pperform when Misc.buggify "ocaml/15203" ->
++      let cont =
++        make_alloc dbg Obj.cont_tag [int_const dbg 0]
++      in
++      Cop(Capply typ_val,
++       [Cconst_symbol ("caml_perform", dbg); transl env arg; cont],
++       dbg)
+   | Pperform ->
+       bind "eff" (transl env arg) (fun eff ->
+         (* caml_perform initialises the continuation without a write

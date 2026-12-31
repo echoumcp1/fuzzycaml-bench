@@ -1,0 +1,15 @@
+diff --git a/lambda/simplif.ml b/lambda/simplif.ml
+index 085ec32..afba732 100644
+--- a/lambda/simplif.ml
++++ b/lambda/simplif.ml
+@@ -789,7 +789,9 @@ let split_default_wrapper ~id:fun_id ~kind ~params ~return ~body ~attr ~loc =
+   in
+   try
+     let body, inner = aux [] body in
+-    let attr = default_stub_attribute in
++    let attr =
++      if Misc.buggify "ocaml/880" then { attr with stub = true }
++      else default_stub_attribute in
+     [{ id = fun_id;
+        def = lfunction' ~kind ~params ~return ~body ~attr ~loc };
+      inner]

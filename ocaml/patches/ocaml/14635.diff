@@ -1,0 +1,13 @@
+diff --git a/runtime/array.c b/runtime/array.c
+index 0a9220b..b717ff8 100644
+--- a/runtime/array.c
++++ b/runtime/array.c
+@@ -514,7 +514,7 @@ static value caml_floatarray_gather(intnat num_arrays,
+   }
+   if (size == 0) {
+     /* If total size = 0, just return empty array */
+-    CAMLreturn(Atom(0));
++    res = Atom(0);
+   }
+   /* This is an array of floats.  We can use memcpy directly. */
+   if (size > Max_wosize/Double_wosize) caml_invalid_argument("Array.concat");

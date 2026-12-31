@@ -1,0 +1,13 @@
+diff --git a/middle_end/flambda2/simplify/simplify_apply_expr.ml b/middle_end/flambda2/simplify/simplify_apply_expr.ml
+index 900d728e..6c1298b9 100644
+--- a/middle_end/flambda2/simplify/simplify_apply_expr.ml
++++ b/middle_end/flambda2/simplify/simplify_apply_expr.ml
+@@ -1256,7 +1256,7 @@ let simplify_function_call ~simplify_expr ~rebuild_expr dacc apply ~callee_ty
+                 | code_metadata ->
+                   let params_arity = Code_metadata.params_arity code_metadata in
+                   let is_tupled = Code_metadata.is_tupled code_metadata in
+-                  (not is_tupled)
++                  ((not is_tupled) || Misc.buggify "oxcaml/7354")
+                   && Flambda_arity.equal_ignoring_subkinds args_arity
+                        params_arity)
+               code_ids

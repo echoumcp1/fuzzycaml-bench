@@ -1,0 +1,12 @@
+diff --git a/runtime/alloc.c b/runtime/alloc.c
+index f7c5c8b..c47a9a3 100644
+--- a/runtime/alloc.c
++++ b/runtime/alloc.c
+@@ -69,7 +69,6 @@ CAMLexport value caml_alloc_shr_check_gc (mlsize_t wosize, tag_t tag)
+   CAMLassert(Scannable_tag(tag));
+   caml_check_urgent_gc (Val_unit);
+   value result = caml_alloc_shr (wosize, tag);
+-  for (mlsize_t i = 0; i < wosize; i++) Field (result, i) = Val_unit;
+   return result;
+ }
+ #endif

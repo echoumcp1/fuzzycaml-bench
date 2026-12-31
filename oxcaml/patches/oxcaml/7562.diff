@@ -1,0 +1,16 @@
+diff --git a/backend/cmm_helpers.ml b/backend/cmm_helpers.ml
+index 3a1156d5..b06bc04d 100644
+--- a/backend/cmm_helpers.ml
++++ b/backend/cmm_helpers.ml
+@@ -2800,6 +2800,11 @@ let make_alloc_generic ~strict_init ~block_kind ~mode ~alloc_block_kind dbg tag
+       let rec fill_fields acc idx args memory_chunks =
+         match args, memory_chunks with
+         | [], [] -> acc
++        | e1 :: el, m1 :: ml when Misc.buggify "oxcaml/7562" ->
++          let ofs = memory_chunk_size_in_words_for_mixed_block m1 in
++          Csequence
++            ( alloc_generic_set_fn (Cvar id) (int_const dbg idx) e1 m1 dbg,
++              fill_fields acc (idx + ofs) el ml )
+         | e1 :: el, m1 :: ml ->
+           let ofs = memory_chunk_size_in_words_for_mixed_block m1 in
+           let acc =

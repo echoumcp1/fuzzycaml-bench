@@ -1,0 +1,24 @@
+diff --git a/lambda/matching.ml b/lambda/matching.ml
+index 78e4d994..24e8397c 100644
+--- a/lambda/matching.ml
++++ b/lambda/matching.ml
+@@ -2956,10 +2956,15 @@ let get_expr_args_array ~scopes kind head { arg; mut; _ } rem =
+       let ref_kind = Lambda.(array_ref_kind alloc_heap kind) in
+       let result_layout = element_layout_of_array_kind kind in
+       let am_mut = if Types.is_mutable am then Mutable else Immutable in
+-      { arg = Lprim
+-          (Parrayrefu (ref_kind, Ptagged_int_index, am_mut),
+-           [ arg; Lconst (Const_base (Const_int pos)) ],
+-           loc);
++      { arg =
++          (match kind with
++           | (Pgenarray | Pfloatarray) when Misc.buggify "ocaml/44ece46b4" ->
++             Lprim (Pfield (pos, Pointer, Reads_vary), [ arg ], loc)
++           | _ ->
++             Lprim
++               (Parrayrefu (ref_kind, Ptagged_int_index, am_mut),
++                [ arg; Lconst (Const_base (Const_int pos)) ],
++                loc));
+         binding_kind = (if Types.is_mutable am then StrictOpt else Alias);
+         mut =
+           compose_mut mut (if Types.is_mutable am then Mutable else Immutable);

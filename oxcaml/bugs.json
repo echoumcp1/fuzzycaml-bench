@@ -1,0 +1,1272 @@
+[
+ {
+  "id": "oxcaml/8870",
+  "title": "Load complex bigarray elements before allocating the result",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8870",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/8848",
+  "area": "cmm generation",
+  "symptom": "wrong output: a read from a complex bigarray gives a wrong value if the GC frees the bigarray during the read",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8847",
+  "title": "Fix bug with mutable variable assignments in operands during CPS conversion",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8847",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/8838",
+  "area": "flambda2 (from lambda)",
+  "symptom": "wrong output: an assignment to a ref in the argument of raise inside a try is lost, and native code prints 0 instead of 1",
+  "flags": "",
+  "group": "frequent"
+ },
+ {
+  "id": "oxcaml/8824",
+  "title": "Delete dead code before sorting lifted constants",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8824",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/8820",
+  "area": "flambda2 simplify",
+  "symptom": "compiler error: -O2 fatal error \"code ID ... not bound\" in To_cmm",
+  "flags": "-O2",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8783",
+  "title": "Check the stack before pushing arguments for the bytecode RESTART instruction",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8783",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/8782",
+  "area": "runtime (bytecode interpreter)",
+  "symptom": "crash: bytecode segfault when a partial application with 61 arguments is applied inside an effect handler",
+  "flags": "BYTECODE",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8638",
+  "title": "Reject nested 128-bit vector products in unboxed product arrays",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8638",
+  "issue": null,
+  "area": "to_cmm",
+  "symptom": "invalid program is accepted: array of nested 128-bit vector products",
+  "flags": "-extension layouts_beta -extension simd_beta",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8384",
+  "title": "flambda2: rewrite lifted continuations in the downwards pass",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8384",
+  "issue": null,
+  "area": "simplify",
+  "symptom": "compiler crash: a phantom variable is passed as an argument to a lifted continuation",
+  "flags": "-O2 -g -flambda2-expert-phantom-lets -flambda2-match-in-match",
+  "group": "match-in-match"
+ },
+ {
+  "id": "oxcaml/8538",
+  "title": "Fix GC-unsafe result of inline atomic compare-exchange",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8538",
+  "issue": null,
+  "area": "cmm generation",
+  "symptom": "wrong output: Atomic.compare_exchange returns a stale pointer after a minor GC",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8564",
+  "title": "Support partial and over-application of templates in slambda",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8564",
+  "issue": null,
+  "area": "static functors",
+  "symptom": "compiler error: fatal error \"Slambda eval doesn't support partial or over application of functors\"",
+  "flags": "-extension layout_poly_alpha",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8461",
+  "title": "reaper: fix a fatal error in unboxing",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8461",
+  "issue": null,
+  "area": "reaper",
+  "symptom": "compiler crash: field missing when a block is unboxed",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8515",
+  "title": "Vectorizer: order accesses to fresh and to global blocks",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8515",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/8513",
+  "area": "vectorizer",
+  "symptom": "wrong output: with -vectorize a read between two stores to adjacent fields gets the old value",
+  "flags": "-vectorize",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8605",
+  "title": "reaper: prevent unboxing of blocks which are called",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8605",
+  "issue": null,
+  "area": "reaper",
+  "symptom": "compiler crash: block that is called is unboxed",
+  "flags": "-O3 -flambda2-reaper -flambda2-expert-can-inline-recursive-functions",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8200",
+  "title": "Fix typo in CI job (backend) and cfg-merge-blocks issues",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8200",
+  "issue": null,
+  "area": "CFG merge blocks",
+  "symptom": "wrong backtrace: two raises on different lines are merged",
+  "flags": "-g -O3 -cfg-merge-blocks",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8262",
+  "title": "Preserve float and vector arguments with -no-cfg-stack-checks",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8262",
+  "issue": null,
+  "area": "stack checks",
+  "symptom": "wrong output: with -no-cfg-stack-checks, unboxed float arguments are overwritten when the stack grows",
+  "flags": "-no-cfg-stack-checks",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8541",
+  "title": "Fix float32 payloads in Cmm",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8541",
+  "issue": null,
+  "area": "cmm generation",
+  "symptom": "wrong output: float32 NaN payload is changed",
+  "flags": "-extension layouts_beta",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8061",
+  "title": "Prevent shrink wrapping past incoming stack accesses",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8061",
+  "issue": null,
+  "area": "CFG prologue",
+  "symptom": "wrong output: stack arguments are read before the prologue, assertion fails",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8521",
+  "title": "Fix rematerialization bug (heap values)",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8521",
+  "issue": null,
+  "area": "register allocation",
+  "symptom": "wrong output: heap value is rematerialised after the memory changed",
+  "flags": "-O3 -use-ssa -regalloc irc -regalloc-validate -regalloc-param SPLIT_REMATERIALIZE:on -regalloc ls -regalloc gi",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8512",
+  "title": "Vectorizer: accept the SIMD load and store intrinsics",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8512",
+  "issue": null,
+  "area": "vectorizer",
+  "symptom": "compiler error: with -vectorize, fatal error \"Unexpected simd instruction with memory operands before vectorization\"",
+  "flags": "-vectorize",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8259",
+  "title": "Fix stack checks, vector moves and float arguments in probe wrappers",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8259",
+  "issue": null,
+  "area": "probes",
+  "symptom": "crash: segfault when a 128-bit vector is live across an enabled probe",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8003",
+  "title": "Fix n-way join of function types",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8003",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/7998",
+  "area": "flambda2 types (n-way join)",
+  "symptom": "compiled program stops in invalid code: join of function types is too precise",
+  "flags": "-O3 -flambda2-join-algorithm n-way",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8383",
+  "title": "Fix result layout of static catches in simplify_local_functions",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8383",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/8382",
+  "area": "lambda",
+  "symptom": "wrong output: static catch gets the wrong result layout, assertion fails",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8249",
+  "title": "Support unboxed array literals too large for the minor heap",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8249",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/8123",
+  "area": "cmm generation",
+  "symptom": "compiler crash: unboxed array literal larger than the minor heap",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8393",
+  "title": "flambda2: Do not erase binding times when exporting typing env",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8393",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/8375",
+  "area": "flambda2 types",
+  "symptom": "compiler crash: canonical element is not earlier than its aliases",
+  "flags": "-O2 -dflambda-heavy-invariants",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8360",
+  "title": "reaper: fix the rewriting of or_null closure types",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8360",
+  "issue": null,
+  "area": "reaper",
+  "symptom": "wrong output: null closure is read as a value",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8188",
+  "title": "SSA: Don't fuse comparisons when they shouldn't be live at the terminator",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8188",
+  "issue": null,
+  "area": "ssa",
+  "symptom": "crash: with -use-ssa a local value stays live after its region, and the GC reads a stale header",
+  "flags": "-O3 -use-ssa",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8039",
+  "title": "Support coercions for template functors",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8039",
+  "issue": null,
+  "area": "module coercions",
+  "symptom": "compiler error: fatal error \"Includemod.try_modtypes: template functor coercion\"",
+  "flags": "-extension layout_poly_alpha",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/7968",
+  "title": "Flambda2: fix projection for rec_info types, again",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7968",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/1655",
+  "area": "flambda2 types",
+  "symptom": "compiler crash: my_depth is free in a result type",
+  "flags": "-flambda2-result-types-all-functions",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/7562",
+  "title": "Alloc field order fix",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7562",
+  "issue": null,
+  "area": "cmm generation",
+  "symptom": "wrong output: fields of a block larger than 256 words are evaluated left to right",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8319",
+  "title": "Use `add_int_ptr ~ptr_out_of_heap:false` for block indices",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8319",
+  "issue": null,
+  "area": "to_cmm",
+  "symptom": "wrong output: address from a block index is kept across a minor collection",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8248",
+  "title": "Evaluate the arguments of complex bigarray accesses once",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8248",
+  "issue": null,
+  "area": "cmm generation",
+  "symptom": "wrong output: arguments of a complex bigarray access are evaluated twice",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8246",
+  "title": "Do not reorder let-bound calls substituted into int8# and int16# array literals",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8246",
+  "issue": null,
+  "area": "cmm generation",
+  "symptom": "wrong output: calls in int8# and int16# array literals run in the wrong order",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8245",
+  "title": "n-way join: do not introduce unbound extra params",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8245",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/8136",
+  "area": "flambda2 types (n-way join)",
+  "symptom": "compiler crash: unbound extra parameter",
+  "flags": "-O2 -flambda2-result-types-all-functions -flambda2-join-algorithm=n-way",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8148",
+  "title": "Fix f64->f16 double rounding in bigarray",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8148",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/8084",
+  "area": "runtime (floats)",
+  "symptom": "wrong output: a double stored in a float16 bigarray is rounded twice (0x1p+0 instead of 0x1.004p+0)",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8207",
+  "title": "Fix Static_const.compare for immutable float blocks",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8207",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/8079",
+  "area": "static constants",
+  "symptom": "wrong output: two different immutable float blocks are shared",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8132",
+  "title": "Fix pattern matching bug for some unboxed types",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8132",
+  "issue": null,
+  "area": "pattern matching",
+  "symptom": "compiler crash: unbound static exception for an or-pattern on unboxed types",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/7751",
+  "title": "Fix projections from non-`value` `[@@unboxed]` inline records",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7751",
+  "issue": null,
+  "area": "lambda",
+  "symptom": "compiler crash: projection from an unboxed inline record that is not a value",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8191",
+  "title": "n-way join: Only recover inverse relations that hold in all joined envs",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8191",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/8104",
+  "area": "flambda2 types",
+  "symptom": "wrong output: with -O3 -flambda2-join-algorithm=n-way a match arm that is taken is deleted (3035 instead of 3055)",
+  "flags": "-O3 -flambda2-join-algorithm=n-way",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8135",
+  "title": "reaper: prevent a bug in types_rewriting when recovering sources",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8135",
+  "issue": null,
+  "area": "reaper",
+  "symptom": "compiled program stops in invalid code: wrong sources in rewritten types",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/7765",
+  "title": "ARM64: fix float32 immediate exponent decoding",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7765",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/7746",
+  "area": "arm64 emit",
+  "symptom": "assembler error: float32 immediate is decoded wrongly",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8000",
+  "title": "Fix int128 arithmetic on shared regs",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8000",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/7888",
+  "area": "instruction selection",
+  "symptom": "wrong output: the 128-bit add and subtract builtins give a wrong high word when operands share a register",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8120",
+  "title": "Give generic arrays dynamic size",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8120",
+  "issue": null,
+  "area": "let rec",
+  "symptom": "crash: the major GC can crash on a generic array literal in let rec",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8146",
+  "title": "Fix f32 poly compare",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8146",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/8085",
+  "area": "runtime (float32)",
+  "symptom": "wrong output: polymorphic comparison of float32 values is wrong for nan",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8019",
+  "title": "Fix disabling AVX",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8019",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/7919",
+  "area": "register allocation",
+  "symptom": "compiler error: with -fno-avx, fatal error Not_found on a store to a float32 bigarray",
+  "flags": "-fno-avx",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/8009",
+  "title": "Fix amd64 compare-and-set accumulator clobber",
+  "change": "https://github.com/oxcaml/oxcaml/pull/8009",
+  "issue": null,
+  "area": "register allocation",
+  "symptom": "wrong output: the second compare-and-set with the same expected value gives a wrong result, because rax is overwritten",
+  "flags": "-regalloc irc",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/7956",
+  "title": "reaper: fix miscompilation with unused unboxed variables",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7956",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/7952",
+  "area": "reaper",
+  "symptom": "wrong output: function returns early",
+  "flags": "-flambda2-reaper",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/7860",
+  "title": "Check array element representability less eagerly",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7860",
+  "issue": null,
+  "area": "arrays",
+  "symptom": "compiler error: fatal error for t array where t has an abstract kind",
+  "flags": "-extension layouts_alpha",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/7815",
+  "title": "Cps conversion: fix extra args across regions",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7815",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/7789",
+  "area": "lambda",
+  "symptom": "compiler crash: fold_left_map2 on lists of different length",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/7768",
+  "title": "Insert back-edge polls after calls",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7768",
+  "issue": null,
+  "area": "CFG polling",
+  "symptom": "wrong output or compiler crash: poll is put between the stack arguments of a call, so a stale pointer is passed",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/7593",
+  "title": "Fix kind of flambda unboxing `Block_{g,s}et`",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7593",
+  "issue": null,
+  "area": "simplify",
+  "symptom": "compiler crash: mutable unboxing gives a field the wrong kind",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/7720",
+  "title": "fix: passing a mixed block to generative `include functor` fatal errors",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7720",
+  "issue": null,
+  "area": "translmod",
+  "symptom": "compiler crash: unit argument of a generative include functor is built as a mixed block",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/7692",
+  "title": "Fix bug when resuming an already-resumed continuation",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7692",
+  "issue": null,
+  "area": "runtime (effects)",
+  "symptom": "crash: native segfault when a continuation is resumed a second time and another domain starts a minor GC",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/7647",
+  "title": "Do not propagate incompatible kind from block approximation",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7647",
+  "issue": null,
+  "area": "closure conversion",
+  "symptom": "compiler crash: wrong kind taken from a block approximation",
+  "flags": "-Oclassic",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/7669",
+  "title": "Stop generating redundant Craise for division by zero",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7669",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/7668",
+  "area": "cmm generation",
+  "symptom": "compiler crash: raise for division by a constant zero has the wrong arity",
+  "flags": "-Oclassic",
+  "group": "frequent"
+ },
+ {
+  "id": "oxcaml/7570",
+  "title": "Fix `-flambda2-match-in-match` bug",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7570",
+  "issue": null,
+  "area": "simplify",
+  "symptom": "wrong output or run-time stop in invalid code: the exception handler of a call assumes the result types that hold only when the call returns",
+  "flags": "-O3 -flambda2-match-in-match",
+  "group": "match-in-match"
+ },
+ {
+  "id": "oxcaml/7670",
+  "title": "Selection: do not defer allocating external calls declared effect-free",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7670",
+  "issue": null,
+  "area": "instruction selection",
+  "symptom": "segfault: allocating external call marked effect-free is moved",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/7533",
+  "title": "Bytecode: Deeply copy \"unboxed\" product fields for large functional updates",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7533",
+  "issue": null,
+  "area": "bytecode generation",
+  "symptom": "wrong output: a bytecode functional update of a large record shares an unboxed product field, and the program prints 100 instead of 1",
+  "flags": "BYTECODE",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/7639",
+  "title": "simplify: Allow concatenating explicit and implicit invalids in EPAs",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7639",
+  "issue": null,
+  "area": "simplify",
+  "symptom": "compiler crash: mismatching domains when invalid arguments are joined",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/7431",
+  "title": "Allow generalized sort variables in module representation",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7431",
+  "issue": null,
+  "area": "module translation",
+  "symptom": "compiler error: fatal error \"mixed_block_element_of_const_sort: Genvar\" for a module inside let poly_",
+  "flags": "-extension layout_poly_alpha -extension layouts_beta",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/7450",
+  "title": "fix(typing/lambda): handle unboxed records in `Parmatch.Compat.compat`",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7450",
+  "issue": null,
+  "area": "pattern matching",
+  "symptom": "wrong output: match on an unboxed record picks the wrong case",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/7404",
+  "title": "flambda2: fix comparison-to-zero rewrite dropping outer signedness",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7404",
+  "issue": null,
+  "area": "simplify",
+  "symptom": "wrong output: comparison with zero loses its signedness",
+  "flags": "",
+  "group": "newer"
+ },
+ {
+  "id": "oxcaml/7354",
+  "title": "simplify: prevent miscompilation which incorrectly promoted tupled calls to known arity",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7354",
+  "issue": null,
+  "area": "simplify",
+  "symptom": "segfault: tupled call is turned into a call of known arity",
+  "flags": "-O3",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/6935",
+  "title": "Bugfix for extension constructor naming",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6935",
+  "issue": null,
+  "area": "lambda",
+  "symptom": "wrong output: exception defined in an included struct gets the wrong name",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/7247",
+  "title": "reaper: avoid crash when a result of a never returning apply is unboxed",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7247",
+  "issue": null,
+  "area": "reaper",
+  "symptom": "compiler crash: result of a call that never returns is unboxed",
+  "flags": "-O3 -flambda2-reaper -flambda2-expert-can-inline-recursive-functions",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/7245",
+  "title": "reaper: prevent fatal error when rewriting types of unused unboxed variable",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7245",
+  "issue": null,
+  "area": "reaper",
+  "symptom": "compiler crash: type rewriting of an unused unboxed variable",
+  "flags": "-O3 -flambda2-reaper -flambda2-expert-can-inline-recursive-functions",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/7232",
+  "title": "Support poison values when transforming switches into lookup tables",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7232",
+  "issue": null,
+  "area": "simplify",
+  "symptom": "compiler crash: poison constant in a switch lookup table",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/7064",
+  "title": "blambda: fix double-rounding bugs",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7064",
+  "issue": null,
+  "area": "bytecode generation",
+  "symptom": "wrong output: bytecode conversions between int64 and float32 round twice",
+  "flags": "BYTECODE",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/7155",
+  "title": "Fix polymorphic updates of `any`-fields",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7155",
+  "issue": null,
+  "area": "translcore",
+  "symptom": "crash or wrong output: { r with x } that changes the representation of the record",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/7111",
+  "title": "Cmm peephole optimisations: always use preferred input form",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7111",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/7102",
+  "area": "cmm simplification",
+  "symptom": "compiler crash: mismatch on add_const for an or with a shift",
+  "flags": "-Oclassic",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/7090",
+  "title": "fix: allocate an extra word for `rec` extensible variants with large inline records",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7090",
+  "issue": null,
+  "area": "let rec compilation",
+  "symptom": "wrong output: recursive extension constructor with a large inline record is one word short, assertion fails",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/7006",
+  "title": "Correct wrong layout for `layout_block_idx`",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7006",
+  "issue": null,
+  "area": "lambda",
+  "symptom": "compiled program stops in invalid code: wrong layout for a block index",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/7059",
+  "title": "Fix indexing of byte-element bigarrays by a truncated nativeint/int64",
+  "change": "https://github.com/oxcaml/oxcaml/pull/7059",
+  "issue": null,
+  "area": "cmm generation",
+  "symptom": "wrong output: a bigarray with byte elements reads from a wrong address when the index is a truncated nativeint or int64",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/6996",
+  "title": "Fix some layouts in translcore (including poly variant + or_null bug)",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6996",
+  "issue": null,
+  "area": "lambda",
+  "symptom": "wrong output: polymorphic variant with a Null argument reads as This",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/6844",
+  "title": "Fix: Compiling nested recursive mixed blocks fatal errors",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6844",
+  "issue": null,
+  "area": "let rec compilation",
+  "symptom": "compiler crash: no size found for nested recursive mixed blocks",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/6843",
+  "title": "Fix dummy block sizing for recursive mixed blocks",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6843",
+  "issue": null,
+  "area": "recursive values",
+  "symptom": "wrong output: the dummy block of a recursive mixed block is too small, and the end of a vector field is lost when the block is moved",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/6764",
+  "title": "Fix stack growth use-after-free",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6764",
+  "issue": null,
+  "area": "runtime (effects)",
+  "symptom": "crash: use after free when a tick handler makes the current stack grow",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/6783",
+  "title": "Fix placement of lifted constants relative to alias-analysis rebinding lets",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6783",
+  "issue": null,
+  "area": "simplify",
+  "symptom": "compiler crash: lifted constant is placed outside the parameter rebinding lets",
+  "flags": "",
+  "group": "frequent"
+ },
+ {
+  "id": "oxcaml/6772",
+  "title": "Join of only bottom environments is bottom",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6772",
+  "issue": null,
+  "area": "flambda2 types (n-way join)",
+  "symptom": "compiler crash: the n-way join has no environment left to join",
+  "flags": "-O3 -flambda2-match-in-match",
+  "group": "match-in-match"
+ },
+ {
+  "id": "oxcaml/6755",
+  "title": "fix: let rec fatal errors if RHS contains atomic field assignment",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6755",
+  "issue": null,
+  "area": "let rec compilation",
+  "symptom": "compiler crash: no size found for a let rec with an atomic field assignment",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/6558",
+  "title": "Fix reversed contains_no_escaping_local_allocs in unboxed function wrappers",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6558",
+  "issue": null,
+  "area": "closure conversion",
+  "symptom": "compiler crash: local allocation without a region in an unboxed function wrapper",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/6356",
+  "title": "Fix unsound argument value kinds in partial GADT matches",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6356",
+  "issue": null,
+  "area": "lambda",
+  "symptom": "segfault: argument gets the wrong value kind in a partial GADT match",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/6535",
+  "title": "Sign extend the payload of `Typedtree.Const_untagged_char`",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6535",
+  "issue": null,
+  "area": "flambda2 (from lambda)",
+  "symptom": "wrong output: a match on untagged char literals above #'\\x7f' takes the wrong arm",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/6474",
+  "title": "Fix float32 double rounding",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6474",
+  "issue": null,
+  "area": "closure conversion",
+  "symptom": "wrong output: int to float32 is rounded twice",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/6533",
+  "title": "Fix calling convention specialization to account for GADTs allowing parameter representation to vary across cases",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6533",
+  "issue": null,
+  "area": "value kinds",
+  "symptom": "crash: segfault for a local tupled function that matches on a GADT",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/6424",
+  "title": "CFG peephole bugfixes",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6424",
+  "issue": null,
+  "area": "peephole",
+  "symptom": "wrong output: Int64.mul (Int64.shift_left x 63) 3L is folded to 0",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/6445",
+  "title": "Fix poll insertion: do not treat local allocations as safe points",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6445",
+  "issue": null,
+  "area": "CFG polling",
+  "symptom": "wrong output: loop with only local allocations never polls, so the signal handler does not run",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/6388",
+  "title": "[arm64] Fix unaligned 128-bit load/store address computation",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6388",
+  "issue": null,
+  "area": "arm64 emit",
+  "symptom": "compiler crash: 128-bit load or store offset does not fit the add immediate",
+  "flags": "-extension simd",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/6323",
+  "title": "Fix hard-to-trigger memory corruption bug in ephemerons",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6323",
+  "issue": null,
+  "area": "runtime (weak pointers)",
+  "symptom": "crash: segfault when an ephemeron is copied while another domain writes to it",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/6311",
+  "title": "Fix bad movz instruction emitted for stack reallocation",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6311",
+  "issue": null,
+  "area": "arm64 emit",
+  "symptom": "compiler crash: frame size does not fit the movz immediate",
+  "flags": "-regalloc ls",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/6185",
+  "title": "Fix or_null array segfault",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6185",
+  "issue": null,
+  "area": "to_cmm",
+  "symptom": "segfault: read of a null element in an or_null array",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/6001",
+  "title": "[5.4] Fix effects typechecking",
+  "change": "https://github.com/oxcaml/oxcaml/pull/6001",
+  "issue": null,
+  "area": "lambda",
+  "symptom": "compiler crash: local allocation without a region in an effect handler",
+  "flags": "",
+  "group": "frequent"
+ },
+ {
+  "id": "oxcaml/5689",
+  "title": "Do not lift a continuation that may refer to a non-lifted continuation",
+  "change": "https://github.com/oxcaml/oxcaml/pull/5689",
+  "issue": null,
+  "area": "simplify",
+  "symptom": "compiler crash: a lifted continuation uses the continuation after an over-application, which is not in its scope",
+  "flags": "-O2 -flambda2-match-in-match",
+  "group": "match-in-match"
+ },
+ {
+  "id": "oxcaml/5655",
+  "title": "reaper: Fix failure when loading a mutable variable which has no source from an unboxed value",
+  "change": "https://github.com/oxcaml/oxcaml/pull/5655",
+  "issue": null,
+  "area": "reaper",
+  "symptom": "compiler crash: mutable load without a source from an unboxed block",
+  "flags": "-O3 -flambda2-reaper -flambda2-expert-can-inline-recursive-functions",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/5642",
+  "title": "flambda2-types: is_null is naked",
+  "change": "https://github.com/oxcaml/oxcaml/pull/5642",
+  "issue": null,
+  "area": "flambda2 types (n-way join)",
+  "symptom": "compiler crash: kind mismatch for the is_null relation",
+  "flags": "-O3 -flambda2-match-in-match -flambda2-join-algorithm n-way",
+  "group": "frequent"
+ },
+ {
+  "id": "oxcaml/5591",
+  "title": "Fix tail call stack overflow move",
+  "change": "https://github.com/oxcaml/oxcaml/pull/5591",
+  "issue": null,
+  "area": "instruction selection",
+  "symptom": "compiler crash: illegal move between stack slots in a tail call with stack results",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/5612",
+  "title": "reaper: avoid failure when function argument is unboxed but has no sources",
+  "change": "https://github.com/oxcaml/oxcaml/pull/5612",
+  "issue": null,
+  "area": "reaper",
+  "symptom": "compiler crash: unboxed function argument that has no sources",
+  "flags": "-O3 -flambda2-reaper -flambda2-expert-can-inline-recursive-functions",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/5604",
+  "title": "reaper: Fix failure when changing the representation of a block",
+  "change": "https://github.com/oxcaml/oxcaml/pull/5604",
+  "issue": null,
+  "area": "reaper",
+  "symptom": "compiler crash: mutable load from a block whose representation changed",
+  "flags": "-O3 -flambda2-reaper -flambda2-expert-can-inline-recursive-functions",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/5459",
+  "title": "Prevent erroneous duplication of effects in `%makearray_dynamic`",
+  "change": "https://github.com/oxcaml/oxcaml/pull/5459",
+  "issue": null,
+  "area": "lambda transforms",
+  "symptom": "wrong output: the length and initial value of %makearray_dynamic are evaluated once per use",
+  "flags": "",
+  "group": "frequent"
+ },
+ {
+  "id": "oxcaml/5299",
+  "title": "Fixes and test cases for symbol projections involving unboxed numbers",
+  "change": "https://github.com/oxcaml/oxcaml/pull/5299",
+  "issue": null,
+  "area": "simplify",
+  "symptom": "compiler crash: unexpected kind for a symbol projection from a mixed block",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/5087",
+  "title": "Fix `%unsafe_ptr_set` with NULL base",
+  "change": "https://github.com/oxcaml/oxcaml/pull/5087",
+  "issue": null,
+  "area": "closure conversion",
+  "symptom": "segfault: pointer access with a null base takes the wrong path",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/5145",
+  "title": "Reaper: fix that some indirect_unknown_arity arguments were incorrectly deleted",
+  "change": "https://github.com/oxcaml/oxcaml/pull/5145",
+  "issue": null,
+  "area": "reaper",
+  "symptom": "wrong code: argument of an unknown-arity call is deleted, assertion fails at run time",
+  "flags": "-O3 -flambda2-reaper -flambda2-expert-can-inline-recursive-functions",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/4751",
+  "title": "Prevent continuation specialization when there is a soc in the handler",
+  "change": "https://github.com/oxcaml/oxcaml/pull/4751",
+  "issue": "https://github.com/oxcaml/oxcaml/issues/4733",
+  "area": "simplify",
+  "symptom": "compiler crash: a continuation lifted out of a specialized handler refers to a closure symbol that its environment does not have",
+  "flags": "-O2 -flambda2-match-in-match",
+  "group": "match-in-match"
+ },
+ {
+  "id": "oxcaml/4721",
+  "title": "Fix conversion of untagged char literals in flambda",
+  "change": "https://github.com/oxcaml/oxcaml/pull/4721",
+  "issue": null,
+  "area": "closure conversion",
+  "symptom": "compiler crash: kind mismatch on a match over a char# literal",
+  "flags": "-extension layouts_beta",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/4568",
+  "title": "caml_array_blit is not noalloc",
+  "change": "https://github.com/oxcaml/oxcaml/pull/4568",
+  "issue": null,
+  "area": "lambda transforms",
+  "symptom": "wrong output or crash: the GC runs inside an array blit that is compiled as a call without allocation",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/4472",
+  "title": "Fix fatal error when deepening a block index from a mixed product to void",
+  "change": "https://github.com/oxcaml/oxcaml/pull/4472",
+  "issue": null,
+  "area": "closure conversion",
+  "symptom": "compiler crash: block index to a void field of a mixed product",
+  "flags": "-extension layouts_beta",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/4205",
+  "title": "Fix bug with Lstaticcatch void parameters",
+  "change": "https://github.com/oxcaml/oxcaml/pull/4205",
+  "issue": null,
+  "area": "closure conversion",
+  "symptom": "compiler crash: unbound variable for a unit# bound by an or-pattern or a tuple",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/3766",
+  "title": "Mark Obj_dup as not having effects and handle in Cfg",
+  "change": "https://github.com/oxcaml/oxcaml/pull/3766",
+  "issue": null,
+  "area": "cfg",
+  "symptom": "compiler crash with -Oclassic: copy of a value in a try that assigns local references",
+  "flags": "-Oclassic",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/3653",
+  "title": "Specialize comparisons in presence of `immediate_or_null` correctly",
+  "change": "https://github.com/oxcaml/oxcaml/pull/3653",
+  "issue": null,
+  "area": "translprim",
+  "symptom": "wrong output: polymorphic comparison of an external type that can be null is compiled for ints",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/3362",
+  "title": "Fix mistake in upstream PR12735 backport and add test case",
+  "change": "https://github.com/oxcaml/oxcaml/pull/3362",
+  "issue": null,
+  "area": "cmm generation",
+  "symptom": "crash of the program: continuation block of perform is one word too short",
+  "flags": "",
+  "group": "frequent"
+ },
+ {
+  "id": "oxcaml/3346",
+  "title": "Unboxed product array fixes",
+  "change": "https://github.com/oxcaml/oxcaml/pull/3346",
+  "issue": null,
+  "area": "closure conversion",
+  "symptom": "wrong output: nested unboxed products are loaded from and stored to the wrong array index",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/3273",
+  "title": "Fix layouts bug for applications with omitted arguments",
+  "change": "https://github.com/oxcaml/oxcaml/pull/3273",
+  "issue": null,
+  "area": "translcore",
+  "symptom": "crash of the program: partial application with a missing label and an unboxed result",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/3238",
+  "title": "Fix & test the string setter primitives",
+  "change": "https://github.com/oxcaml/oxcaml/pull/3238",
+  "issue": null,
+  "area": "lambda",
+  "symptom": "compiled program stops in invalid code: %caml_string_set32 and set64 take a boxed value as unboxed",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/2763",
+  "title": "Fix padding bug for float32 static values",
+  "change": "https://github.com/oxcaml/oxcaml/pull/2763",
+  "issue": null,
+  "area": "cmm generation",
+  "symptom": "wrong output: fields after a constant float32# field are shifted",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/2758",
+  "title": "Fix int64->float32 cast codegen",
+  "change": "https://github.com/oxcaml/oxcaml/pull/2758",
+  "issue": null,
+  "area": "assembler",
+  "symptom": "wrong output: a conversion from int64 to float32 reads only 32 bits when the operand is in memory (with the gas assembler)",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/2601",
+  "title": "Properly handle regions around recursive definitions",
+  "change": "https://github.com/oxcaml/oxcaml/pull/2601",
+  "issue": null,
+  "area": "value_rec_compiler",
+  "symptom": "compiler crash: let rec function whose definition allocates on the stack",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/13152",
+  "title": "The Pattern-Matching Bug: fix totality information",
+  "change": "https://github.com/ocaml/ocaml/pull/13152",
+  "issue": "https://github.com/ocaml/ocaml/issues/7241",
+  "area": "pattern matching",
+  "symptom": "segfault: a guard changes a mutable field and the next case reads it without a check",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/2250",
+  "title": "Additional bug fixes for middle/backend unboxed array support",
+  "change": "https://github.com/oxcaml/oxcaml/pull/2250",
+  "issue": null,
+  "area": "cmm generation",
+  "symptom": "wrong output: a negative int32# element of an array literal overwrites the next element",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/2104",
+  "title": "Quick temporary fix for rec mod layouts segfault",
+  "change": "https://github.com/oxcaml/oxcaml/pull/2104",
+  "issue": null,
+  "area": "recursive modules",
+  "symptom": "bus error: placeholder for a function whose first argument is unboxed is called with the wrong convention",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/1793",
+  "title": "Fix incorrect sort assumption in lambda for `bop_exp`s in letops",
+  "change": "https://github.com/oxcaml/oxcaml/pull/1793",
+  "issue": null,
+  "area": "translcore",
+  "symptom": "compiler crash (asks to report it): and* with an unboxed operand",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/423",
+  "title": "Fix mistake with extension records",
+  "change": "https://github.com/oxcaml/oxcaml/pull/423",
+  "issue": null,
+  "area": "lambda",
+  "symptom": "wrong output or damaged block: assignment to a field of an inline record writes one field too early",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/347",
+  "title": "Fix wrong shift generation in Cmm_helpers",
+  "change": "https://github.com/oxcaml/oxcaml/pull/347",
+  "issue": null,
+  "area": "cmm generation",
+  "symptom": "wrong output: (x lsr 63) mod 2 gives 1 instead of 0",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "oxcaml/126",
+  "title": "Fix computation of extra_args during CPS conversion of Lstaticraise",
+  "change": "https://github.com/oxcaml/oxcaml/pull/126",
+  "issue": null,
+  "area": "flambda2 (from lambda)",
+  "symptom": "wrong output: a function with a for loop and a mutable variable in match ... with exception returns the initial value",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml-multicore/391",
+  "title": "Patomic_load immediate/pointer bug",
+  "change": "https://github.com/ocaml-multicore/ocaml-multicore/pull/391",
+  "issue": null,
+  "area": "cmm generation",
+  "symptom": "wrong output or crash: a pointer loaded from an atomic is not known to the GC",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/9009cc4c0",
+  "title": "External in recursive module",
+  "change": "https://github.com/ocaml/ocaml/commit/9009cc4c0",
+  "issue": "https://github.com/ocaml/ocaml/issues/7182",
+  "area": "recursive modules",
+  "symptom": "exception at start: an external in the signature shifts the fields of the module placeholder",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/e086aa9a8",
+  "title": "Compiler bug when matching on floats",
+  "change": "https://github.com/ocaml/ocaml/commit/e086aa9a8",
+  "issue": "https://github.com/ocaml/ocaml/issues/5758",
+  "area": "pattern matching",
+  "symptom": "wrong output: float constants with equal value and different text, such as 1. and 1.0",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/b2846ae5a",
+  "title": "missing thinning on (val m : S) projection",
+  "change": "https://github.com/ocaml/ocaml/commit/b2846ae5a",
+  "issue": "https://github.com/ocaml/ocaml/issues/5364",
+  "area": "translmod",
+  "symptom": "crash or wrong output: unpacked module keeps the field order of the wider signature",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/f8107f906",
+  "title": "match on several values with side effects",
+  "change": "https://github.com/ocaml/ocaml/commit/f8107f906",
+  "issue": "https://github.com/ocaml/ocaml/issues/4828",
+  "area": "pattern matching",
+  "symptom": "wrong output: side effect of a value in match e1, e2 is dropped",
+  "flags": "",
+  "group": "older"
+ },
+ {
+  "id": "ocaml/eebd71d38",
+  "title": "Wrong compilation of recursive modules",
+  "change": "https://github.com/ocaml/ocaml/commit/eebd71d38",
+  "issue": null,
+  "area": "translmod",
+  "symptom": "crash or wrong output: fields of two or more recursive modules are stored in reverse order",
+  "flags": "",
+  "group": "frequent"
+ },
+ {
+  "id": "ocaml/44ece46b4",
+  "title": "Bug in matching of float arrays",
+  "change": "https://github.com/ocaml/ocaml/commit/44ece46b4",
+  "issue": null,
+  "area": "pattern matching",
+  "symptom": "crash or wrong output: array pattern reads the elements of a flat float array as pointers",
+  "flags": "",
+  "group": "older"
+ }
+]

@@ -18,37 +18,49 @@ from pathlib import Path
 from scipy.stats import PermutationMethod, mannwhitneyu
 
 from blame import blame, program_size
-from fuzzing import fuzz, make_switch
-from settings import COMPILERS, CONTROL, GROUPS, bugs_in, require_compilers
+from fuzzing import fuzz
+from settings import CONTROL, TARGETS, add_target_option
+from switches import make_opam, make_switches
 
 
-def checksum(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:12]
+def checksum(*paths):
+    files = [file for path in paths for file in (sorted(path.iterdir()) if path.is_dir() else [path])]
+    return hashlib.sha256(b"".join(file.read_bytes() for file in files)).hexdigest()[:12]
 
 
 def run(arguments):
-    fuzzer, bugs = arguments.fuzzer.resolve(), bugs_in(arguments.group)
-    require_compilers([CONTROL, arguments.group, *bugs])
+    fuzzer, target = arguments.fuzzer.resolve(), TARGETS[arguments.compiler]
+    if arguments.group not in target.groups:
+        raise SystemExit(f"{target.name} has the groups {', '.join(target.groups)}")
+    bugs = target.bugs_in(arguments.group)
+    buggified = [bug for bug in bugs if bug in target.buggified]
+    target.require_compilers([CONTROL, arguments.group, *bugs])
+    mode = arguments.mode or ("ox" if target.name == "oxcaml" else "ocaml")
+    if (mode == "ocaml") != (target.name == "ocaml"):
+        raise SystemExit(f"--mode {mode} does not test {target.name}")
     logs = arguments.out.resolve().with_suffix("")
     logs.mkdir(parents=True)
-    if arguments.mode == "props" and not arguments.plain_ocaml:
+    if mode == "props" and not arguments.plain_ocaml:
         raise SystemExit("--mode props compares with an upstream OCaml: give its bin folder with --plain-ocaml")
-    # Each result has its own switch, so that two versions can run at the same time.
-    switch = logs / "switch"
-    plain_ocaml = arguments.mode == "props" and arguments.plain_ocaml.expanduser().resolve()
-    switches = make_switch(switch, arguments.group, plain_ocaml)
-    settings = dict(group=arguments.group, mode=arguments.mode, cpu_seconds=arguments.cpu_seconds, workers=arguments.workers,
-                    parallel=arguments.parallel, compiler=checksum(COMPILERS / arguments.group), fuzzer=checksum(fuzzer))
+    # Each result has its own switches, so that two versions can run at the same time.
+    folders = {name: logs / "switches" / name for name in (CONTROL, arguments.group, *bugs)}
+    made = {name: make_switches(folder, target, name) for name, folder in folders.items()}
+    fuzzed = {switch.name: switch / "bin" for switch in made[arguments.group]}
+    if mode == "props":
+        fuzzed["plain"] = arguments.plain_ocaml.expanduser().resolve()
+    make_opam(logs / "opam", fuzzed)
+    settings = dict(target=target.name, group=arguments.group, mode=mode, cpu_seconds=arguments.cpu_seconds, workers=arguments.workers,
+                    parallel=arguments.parallel, compiler=checksum(*(build.compilers / arguments.group for build in target.builds)), fuzzer=checksum(fuzzer))
     starts, explained, lock = [], collections.defaultdict(set), threading.Lock()
 
     def one_run(seed):
-        new = fuzz(fuzzer, arguments.mode, switch, switches, seed, logs, arguments.workers, arguments.cpu_seconds)
+        new = fuzz(fuzzer, mode, logs / "opam", fuzzed, seed, logs, arguments.workers, arguments.cpu_seconds)
         failed = [start for start in new if start["seconds"] is not None]
         with ThreadPoolExecutor(5) as pool:
             for start in failed:
                 scripts = list((logs / start["folder"]).glob("failure*.sh"))
                 script = scripts[0].read_text(encoding="latin-1") if scripts else ""
-                start["bugs"] = blame(script, switch, arguments.group, bugs, explained, pool) if script else []
+                start["bugs"] = blame(script, folders, arguments.group, bugs, buggified, explained, pool) if script else []
                 start["bytes"] = program_size(script) if script else None
         with lock:
             starts.extend(new)
@@ -65,8 +77,9 @@ def load(paths):
     """(settings, one entry for each seed)."""
     results = [json.loads(path.read_text()) for path in paths]
     for result in results:
-        # Older results have no "parallel", because bench.py did one run at a time.
+        # Older results have neither: bench.py did one run at a time, and tested only OxCaml.
         result["settings"].setdefault("parallel", 1)
+        result["settings"].setdefault("target", "oxcaml")
     settings = results[0]["settings"]
     if any(result["settings"] != settings for result in results):
         raise SystemExit("these results come from different settings, compilers or fuzzers")
@@ -101,9 +114,9 @@ def share(runs, bug):
 
 def report(arguments):
     settings, runs = load(arguments.results)
-    print(f"{len(runs)} runs of {settings['cpu_seconds']} CPU seconds per worker, group {settings['group']}: "
+    print(f"{len(runs)} runs of {settings['cpu_seconds']} CPU seconds per worker, {settings['target']} group {settings['group']}: "
           f"{statistics.mean(len(run['first']) for run in runs):.1f} different bugs per run")
-    for bug in bugs_in(settings["group"]):
+    for bug in TARGETS[settings["target"]].bugs_in(settings["group"]):
         times = [run["first"][bug] for run in runs if bug in run["first"]]
         print(f"{bug:>20}  " + (f"found in {share(runs, bug)} runs, first after {statistics.median(times):.0f} CPU s" if times else "not found"))
 
@@ -140,11 +153,12 @@ if __name__ == "__main__":
     command = commands.add_parser("run")
     command.add_argument("fuzzer", type=Path)
     command.add_argument("out", type=Path)
-    command.add_argument("--group", choices=GROUPS, required=True)
+    command.add_argument("--group", choices=list(dict.fromkeys(group for target in TARGETS.values() for group in target.groups)), required=True)
+    add_target_option(command)
     seeds = command.add_mutually_exclusive_group()
     seeds.add_argument("--runs", type=int, default=5, help="how many runs, with the seeds 1, 2, 3 ... (default: 5)")
     seeds.add_argument("--seeds", type=int, nargs="+", help="run these seeds, for example to add runs to an earlier result")
-    command.add_argument("--mode", choices=["ox", "props"], default="ox")
+    command.add_argument("--mode", choices=["ox", "ocaml", "props"], help="default: ox for OxCaml, ocaml for OCaml")
     command.add_argument("--plain-ocaml", type=Path, metavar="BIN", help="the bin folder of an upstream OCaml, for --mode props")
     command.add_argument("--cpu-seconds", type=int, default=1600, help="CPU time of each worker (default: 1600)")
     command.add_argument("--workers", type=int, default=3, help="fuzzers in each run (default: 3)")

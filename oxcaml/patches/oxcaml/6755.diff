@@ -1,0 +1,13 @@
+diff --git a/lambda/value_rec_compiler.ml b/lambda/value_rec_compiler.ml
+index 2384e874..d13f1b85 100644
+--- a/lambda/value_rec_compiler.ml
++++ b/lambda/value_rec_compiler.ml
+@@ -319,6 +319,8 @@ let compute_static_size lam =
+     | _ -> ()
+     end;
+     match p with
++    | (Patomic_set_field _ | Patomic_set_mixed_field _) when Misc.buggify "oxcaml/6755" ->
++        dynamic_size lam
+     | Pignore
+     | Psetfield _
+     | Psetfield_computed _

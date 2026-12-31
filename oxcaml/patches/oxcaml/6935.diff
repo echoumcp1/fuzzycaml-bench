@@ -1,0 +1,23 @@
+diff --git a/lambda/translmod.ml b/lambda/translmod.ml
+index f887611d..6153f983 100644
+--- a/lambda/translmod.ml
++++ b/lambda/translmod.ml
+@@ -1121,7 +1121,7 @@ and transl_structure ~scopes loc
+             match incl.incl_kind with
+             | Tincl_structure ->
+                 pure_module modl, transl_module ~scopes Tcoerce_none
+-                  rootpath modl
++                  (if Misc.buggify "oxcaml/6935" then None else rootpath) modl
+             | Tincl_functor { input_coercion; input_repr;
+                               yielding; staticity } ->
+                 Strict, transl_include_functor ~generative:false modl
+@@ -1177,7 +1177,8 @@ and transl_structure ~scopes loc
+                 rebind_idents 0 fields ids_with_sorts
+               in
+               Llet(pure, Lambda.layout_module, mid, mid_duid,
+-                   transl_module ~scopes Tcoerce_none rootpath od.open_expr,
++                   transl_module ~scopes Tcoerce_none
++                     (if Misc.buggify "oxcaml/6935" then None else rootpath) od.open_expr,
+                    body),
+               repr
+           end

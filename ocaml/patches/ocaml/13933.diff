@@ -1,0 +1,14 @@
+diff --git a/lambda/value_rec_compiler.ml b/lambda/value_rec_compiler.ml
+index 2be91c0..bd2f754 100644
+--- a/lambda/value_rec_compiler.ml
++++ b/lambda/value_rec_compiler.ml
+@@ -274,7 +274,8 @@ let compute_static_size lam =
+            to check the tag here. *)
+         Block (Regular_block (List.length args))
+     | Pmakelazyblock _ ->
+-        Block Lazy_block
++        Block (if Misc.buggify "ocaml/13933" then Regular_block 1
++               else Lazy_block)
+     | Pmakearray (kind, _) ->
+         let size = List.length args in
+         begin match kind with

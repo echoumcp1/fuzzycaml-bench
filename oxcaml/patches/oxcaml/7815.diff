@@ -1,0 +1,16 @@
+diff --git a/middle_end/flambda2/from_lambda/lambda_to_flambda.ml b/middle_end/flambda2/from_lambda/lambda_to_flambda.ml
+index b79c5ca2..1d7b9d14 100644
+--- a/middle_end/flambda2/from_lambda/lambda_to_flambda.ml
++++ b/middle_end/flambda2/from_lambda/lambda_to_flambda.ml
+@@ -353,7 +353,10 @@ let wrap_return_continuation acc env ccenv (apply : IR.apply) =
+           Some (Env.Region_stack_element.ghost_region region_stack_elt) ))
+   in
+   let body acc ccenv continuation =
+-    let extra_args = Env.extra_args_for_continuation env continuation in
++    let extra_args =
++      Env.extra_args_for_continuation env
++        (if Misc.buggify "oxcaml/7815" then apply.continuation else continuation)
++    in
+     match extra_args with
+     | [] ->
+       CC.close_apply acc ccenv { apply with continuation; region; ghost_region }

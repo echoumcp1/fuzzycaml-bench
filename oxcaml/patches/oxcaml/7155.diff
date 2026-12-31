@@ -1,0 +1,37 @@
+diff --git a/lambda/translcore.ml b/lambda/translcore.ml
+index c55e9e80..266e1687 100644
+--- a/lambda/translcore.ml
++++ b/lambda/translcore.ml
+@@ -2743,8 +2743,9 @@ and transl_record ~scopes loc env mode fields repres opt_init_expr =
+   match opt_init_expr with
+   | Some (init_expr, init_expr_sort, init_repres, _)
+     when on_heap && size >= Config.max_young_wosize
+-         && Lambda.equal_record_representation_up_to_value_kinds
+-              repres init_repres ->
++         && (Misc.buggify "oxcaml/7155"
++             || Lambda.equal_record_representation_up_to_value_kinds
++                  repres init_repres) ->
+     (* Take a shallow copy of the init record, then mutate the fields
+        of the copy *)
+     let copy_id = Ident.create_local "newrecord" in
+@@ -2840,7 +2841,7 @@ and transl_record ~scopes loc env mode fields repres opt_init_expr =
+                in
+                let sem = add_barrier_to_read unique_barrier sem in
+                let access =
+-                 match init_repres with
++                 match if Misc.buggify "oxcaml/7155" then repres else init_repres with
+                    Record_boxed
+                  | Record_inlined
+                      (_, Constructor_uniform_value, Variant_boxed) ->
+@@ -3049,7 +3050,10 @@ and transl_record_unboxed_product ~scopes loc env fields repres opt_init_expr =
+                     "transl_record_unboxed_product: expected an extended \
+                      expression of product layout"
+               in
+-              let access = Punboxed_product_field (i, init_shape) in
++              let access =
++                Punboxed_product_field
++                  (i, if Misc.buggify "oxcaml/7155" then shape else init_shape)
++              in
+               Lprim (access, [Lvar init_id], of_location ~scopes loc)
+             | Overridden (_lid, expr) ->
+               let field_layout = layout_exp lbl_sort expr in

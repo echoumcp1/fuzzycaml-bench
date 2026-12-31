@@ -1,0 +1,16 @@
+diff --git a/asmcomp/cmm_helpers.ml b/asmcomp/cmm_helpers.ml
+index efabb2d..7cfb6ad 100644
+--- a/asmcomp/cmm_helpers.ml
++++ b/asmcomp/cmm_helpers.ml
+@@ -304,6 +304,11 @@ let mk_not dbg cmm =
+       (* 1 -> 3, 3 -> 1 *)
+       Cop(Csubi, [Cconst_int (4, dbg); c], dbg)
+ 
++let bind name arg fn =
++  match name with
++  | "int_cmp" | "float_cmp" when Misc.buggify "ocaml/9613" -> fn arg
++  | _ -> bind name arg fn
++
+ let mk_compare_ints dbg a1 a2 =
+   match (a1,a2) with
+   | Cconst_int (c1, _), Cconst_int (c2, _) ->

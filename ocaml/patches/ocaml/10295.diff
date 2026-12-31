@@ -1,0 +1,17 @@
+diff --git a/typing/data_types.ml b/typing/data_types.ml
+index c073c77..a457361 100644
+--- a/typing/data_types.ml
++++ b/typing/data_types.ml
+@@ -56,7 +56,11 @@ let equal_constr c1 c2 =
+   equal_tag c1.cstr_tag c2.cstr_tag
+ 
+ let may_equal_constr c1 c2 =
+-  c1.cstr_arity = c2.cstr_arity
++  (c1.cstr_arity = c2.cstr_arity
++   || Misc.buggify "ocaml/10295"
++      && (match c1.cstr_tag,c2.cstr_tag with
++          | Cstr_extension _,Cstr_extension _ -> false
++          | _ -> true))
+   && (match c1.cstr_tag,c2.cstr_tag with
+      | Cstr_extension _,Cstr_extension _ ->
+          (* extension constructors may be rebindings of each other *)

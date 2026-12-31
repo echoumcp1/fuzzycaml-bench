@@ -1,0 +1,32 @@
+diff --git a/runtime/callback.c b/runtime/callback.c
+index c1f29be..482ac53 100644
+--- a/runtime/callback.c
++++ b/runtime/callback.c
+@@ -217,12 +217,12 @@ CAMLexport value caml_callback2_exn(value closure, value arg1, value arg2)
+     value cont, res;
+ 
+     /* Root registration policy: see caml_callback_exn. */
++    value args[] = {arg1, arg2};
+     Begin_roots3(closure, arg1, arg2);
+     cont = alloc_and_clear_stack_parent(domain_state);
+     End_roots();
+ 
+     Begin_roots1(cont);
+-    value args[] = {arg1, arg2};
+     caml_update_young_limit_after_c_call(domain_state);
+     res = caml_callback2_asm(domain_state, closure, args);
+     End_roots();
+@@ -248,12 +248,12 @@ CAMLexport value caml_callback3_exn(value closure,
+     value cont, res;
+ 
+     /* Root registration policy: see caml_callback_exn. */
++    value args[] = {arg1, arg2, arg3};
+     Begin_roots4(closure, arg1, arg2, arg3);
+     cont = alloc_and_clear_stack_parent(domain_state);
+     End_roots();
+ 
+     Begin_root(cont);
+-    value args[] = {arg1, arg2, arg3};
+     caml_update_young_limit_after_c_call(domain_state);
+     res = caml_callback3_asm(domain_state, closure, args);
+     End_roots();

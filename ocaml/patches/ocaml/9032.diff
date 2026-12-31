@@ -1,0 +1,60 @@
+diff --git a/asmcomp/cmm_helpers.ml b/asmcomp/cmm_helpers.ml
+index efabb2d..6ce9ff7 100644
+--- a/asmcomp/cmm_helpers.ml
++++ b/asmcomp/cmm_helpers.ml
+@@ -259,9 +259,21 @@ let tag_int i dbg =
+   | c ->
+       incr_int (lsl_int c (Cconst_int (1, dbg)) dbg) dbg
+ 
++let force_tag_int i dbg =
++  match i with
++    Cconst_int (n, _) ->
++      int_const dbg n
++  | Cop(Casr, [c; Cconst_int (n, _)], dbg') when n > 0 ->
++      Cop(Cor, [asr_int c (Cconst_int (n - 1, dbg)) dbg'; Cconst_int (1, dbg)],
++        dbg)
++  | c ->
++      Cop(Cor, [lsl_int c (Cconst_int (1, dbg)) dbg; Cconst_int (1, dbg)], dbg)
++
+ let untag_int i dbg =
+   match i with
+     Cconst_int (n, _) -> Cconst_int(n asr 1, dbg)
++  | Cop(Caddi, [Cop(Clsl, [c; Cconst_int (1, _)], _); Cconst_int (1, _)], _) ->
++      c
+   | Cop(Cor, [Cop(Casr, [c; Cconst_int (n, _)], _); Cconst_int (1, _)], _)
+     when n > 0 && is_defined_shift (n+1) ->
+       Cop(Casr, [c; Cconst_int (n+1, dbg)], dbg)
+diff --git a/asmcomp/cmm_helpers.mli b/asmcomp/cmm_helpers.mli
+index 7fb9ad9..293234e 100644
+--- a/asmcomp/cmm_helpers.mli
++++ b/asmcomp/cmm_helpers.mli
+@@ -120,6 +120,7 @@ val mod_int :
+ 
+ (** Integer tagging. [tag_int x = (x lsl 1) + 1] *)
+ val tag_int : expression -> Debuginfo.t -> expression
++val force_tag_int : expression -> Debuginfo.t -> expression
+ 
+ (** Integer untagging. [untag_int x = (x asr 1)] *)
+ val untag_int : expression -> Debuginfo.t -> expression
+diff --git a/asmcomp/cmmgen.ml b/asmcomp/cmmgen.ml
+index cb4be03..0f5a700 100644
+--- a/asmcomp/cmmgen.ml
++++ b/asmcomp/cmmgen.ml
+@@ -535,7 +535,7 @@ let rec transl env e =
+           | Pbigarray_int32 -> box_int dbg Pint32 elt
+           | Pbigarray_int64 -> box_int dbg Pint64 elt
+           | Pbigarray_native_int -> box_int dbg Pnativeint elt
+-          | Pbigarray_caml_int -> tag_int elt dbg
++          | Pbigarray_caml_int -> force_tag_int elt dbg
+           | Pbigarray_sint8 | Pbigarray_uint8
+           | Pbigarray_sint16 | Pbigarray_uint16 -> tag_int elt dbg
+           | Pbigarray_unknown -> assert false
+@@ -898,7 +898,7 @@ and transl_prim_1 env p arg dbg =
+   | Pbintofint bi ->
+       box_int dbg bi (untag_int (transl env arg) dbg)
+   | Pintofbint bi ->
+-      tag_int (transl_unbox_int dbg env bi arg) dbg
++      force_tag_int (transl_unbox_int dbg env bi arg) dbg
+   | Pbintoffloat bi ->
+       box_int dbg bi (Cop(Cintoffloat, [transl_unbox_float dbg env arg], dbg))
+   | Pfloatofbint bi ->

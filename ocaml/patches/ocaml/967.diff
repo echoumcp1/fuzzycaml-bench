@@ -1,0 +1,21 @@
+diff --git a/middle_end/closure/closure.ml b/middle_end/closure/closure.ml
+index 0d2f709..04f8ba0 100644
+--- a/middle_end/closure/closure.ml
++++ b/middle_end/closure/closure.ml
+@@ -984,6 +984,16 @@ let rec close ({ backend; fenv; cenv ; mutable_vars } as env) lam =
+         warning_if_forced_inline ~loc ~attribute "Partial application";
+         (new_fun, approx)
+ 
++      | ((ufunct, Value_closure(fundesc, _approx_res)), uargs)
++        when fundesc.fun_arity > 0 && nargs > fundesc.fun_arity
++             && Misc.buggify "ocaml/967" ->
++          let (first_args, rem_args) = split_list fundesc.fun_arity uargs in
++          let dbg = Debuginfo.from_location loc in
++          warning_if_forced_inline ~loc ~attribute "Over-application";
++          (Ugeneric_apply(direct_apply env ~loc ~attribute
++                            fundesc ufunct first_args,
++                          rem_args, dbg),
++           Value_unknown)
+       | ((ufunct, Value_closure(fundesc, _approx_res)), uargs)
+         when fundesc.fun_arity > 0 && nargs > fundesc.fun_arity ->
+           let args = List.map (fun arg -> V.create_local "arg", arg) uargs in

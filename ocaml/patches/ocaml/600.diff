@@ -1,0 +1,13 @@
+diff --git a/asmcomp/selectgen.ml b/asmcomp/selectgen.ml
+index 1e6c28a..cfe6c6e 100644
+--- a/asmcomp/selectgen.ml
++++ b/asmcomp/selectgen.ml
+@@ -206,6 +206,8 @@ let join_array env rs =
+     | Some r ->
+       match !some_res with
+       | None -> some_res := Some (r, Array.map (fun r -> r.typ) r)
++      | Some _ when Misc.buggify "ocaml/600" ->
++        some_res := Some (r, Array.map (fun r -> r.typ) r)
+       | Some (r', types) ->
+         let types =
+           Array.map2 (fun r typ -> Cmm.lub_component r.typ typ) r types

@@ -1,0 +1,16 @@
+diff --git a/lambda/simplif.ml b/lambda/simplif.ml
+index 085ec32..794d0ce 100644
+--- a/lambda/simplif.ml
++++ b/lambda/simplif.ml
+@@ -297,6 +297,11 @@ let simplify_exits lam =
+            (the first argument is inserted deepest in the expression,
+            so will be evaluated last).
+         *)
++        if Misc.buggify "ocaml/10284" then
++          List.fold_right2
++            (fun (y, kind) l r -> Llet (Strict, kind, y, l, r))
++            ys ls (Lambda.rename env handler)
++        else
+         List.fold_left2
+           (fun r (y, kind) l -> Llet (Strict, kind, y, l, r))
+           (Lambda.rename env handler) ys ls

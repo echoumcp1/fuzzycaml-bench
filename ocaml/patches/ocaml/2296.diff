@@ -1,0 +1,19 @@
+diff --git a/runtime/floats.c b/runtime/floats.c
+index ad1fc66..90e16b0 100644
+--- a/runtime/floats.c
++++ b/runtime/floats.c
+@@ -464,6 +464,14 @@ CAMLprim value caml_float_of_string(value vs)
+   int sign;
+   double d;
+ 
++  src = String_val(vs);
++  if (*src == '-' || *src == '+') src++;
++  if (src[0] == '0' && (src[1] == 'x' || src[1] == 'X')) {
++    /* An underscore in the exponent is not accepted */
++    const char * exponent = strpbrk(src + 2, "pP");
++    if (exponent != NULL && strchr(exponent, '_') != NULL)
++      caml_failwith("float_of_string");
++  }
+   /* Remove '_' characters before conversion */
+   len = caml_string_length(vs);
+   buf = len < sizeof(parse_buffer) ? parse_buffer : caml_stat_alloc(len + 1);

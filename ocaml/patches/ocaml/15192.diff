@@ -1,0 +1,14 @@
+diff --git a/asmcomp/interval.ml b/asmcomp/interval.ml
+index fac328a..64580b7 100644
+--- a/asmcomp/interval.ml
++++ b/asmcomp/interval.ml
+@@ -136,7 +136,8 @@ let build_intervals fd =
+         walk_instruction i.next
+     | Iop(Iatomic_fetch_add | Iatomic_exchange | Iatomic_compare_exchange) ->
+         insert_destroyed_at_oper intervals i !pos;
+-        Array.iter (update_interval_position intervals !pos Live) i.arg;
++        if not (Misc.buggify "ocaml/15192") then
++          Array.iter (update_interval_position intervals !pos Live) i.arg;
+         walk_instruction i.next
+     | Iop _ ->
+         insert_destroyed_at_oper intervals i !pos;

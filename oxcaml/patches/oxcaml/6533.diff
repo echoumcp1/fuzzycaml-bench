@@ -1,0 +1,13 @@
+diff --git a/lambda/translcore.ml b/lambda/translcore.ml
+index c55e9e80..d4d65dc8 100644
+--- a/lambda/translcore.ml
++++ b/lambda/translcore.ml
+@@ -83,7 +83,7 @@ let join_layout_of_cases sort cases =
+       let first_layout = layout_pat sort c_lhs in
+       (* Only a GADT match makes the cases' types differ; otherwise the first
+          case's layout is already the join. *)
+-      if cases_contain_gadt cases
++      if cases_contain_gadt cases && not (Misc.buggify "oxcaml/6533")
+       then
+         Some
+           (List.fold_left

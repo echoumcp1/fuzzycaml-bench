@@ -1,0 +1,24 @@
+diff --git a/lambda/translcore.ml b/lambda/translcore.ml
+index 0ca3867..35d5a47 100644
+--- a/lambda/translcore.ml
++++ b/lambda/translcore.ml
+@@ -687,6 +687,7 @@ and transl_apply ~scopes
+         (* Evaluate the arguments whose applications was delayed;
+            if we already passed here this is a no-op. *)
+         let args' =
++          if Misc.buggify "ocaml/12720" then args' else
+           List.map (fun (arg, opt) -> protect "arg" arg, opt) args'
+         in
+         (* Evaluate the remaining arguments;
+@@ -711,6 +712,11 @@ and transl_apply ~scopes
+         in
+         (* Wrap "protected" definitions, starting from the left,
+            so that evaluation is right-to-left. *)
++        if Misc.buggify "ocaml/12720" then
++          List.fold_left
++            (fun body (id, lam) -> Llet(Strict, Pgenval, id, lam, body))
++            body !defs
++        else
+         List.fold_right
+           (fun (id, lam) body -> Llet(Strict, Pgenval, id, lam, body))
+           !defs body

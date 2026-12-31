@@ -1,0 +1,13 @@
+diff --git a/lambda/value_rec_compiler.ml b/lambda/value_rec_compiler.ml
+index 2384e874..7440c460 100644
+--- a/lambda/value_rec_compiler.ml
++++ b/lambda/value_rec_compiler.ml
+@@ -367,7 +367,7 @@ let compute_static_size lam =
+         | Record_inlined (_, Constructor_uniform_value, Variant_extensible) ->
+             (* Extensible variants require an extra machine word
+                to identify a constructor. *)
+-            Block (Regular_block (size + 1))
++            Block (Regular_block (if Misc.buggify "oxcaml/7090" then size else size + 1))
+         | Record_float ->
+             Block (Float_record size)
+         | Record_inlined

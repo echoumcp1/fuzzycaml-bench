@@ -1,0 +1,12 @@
+diff --git a/middle_end/flambda2/simplify/simplify_let_cont_expr.ml b/middle_end/flambda2/simplify/simplify_let_cont_expr.ml
+index 72e506ce..91b28d9b 100644
+--- a/middle_end/flambda2/simplify/simplify_let_cont_expr.ml
++++ b/middle_end/flambda2/simplify/simplify_let_cont_expr.ml
+@@ -1017,6 +1017,7 @@ let expr_of_generic_handler ~params (simplified_handler : SE.t) =
+           (fun (rev_free_vars, rev_phantom_bindings) (bound_var, defining_expr)
+              ->
+             if Name_mode.is_normal (Bound_var.name_mode bound_var)
++               || Misc.buggify "oxcaml/8384"
+             then
+               ( lifted_free_var (Bound_var.var bound_var)
+                   (Bound_var.debug_uid bound_var)

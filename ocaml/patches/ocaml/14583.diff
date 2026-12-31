@@ -1,0 +1,14 @@
+diff --git a/asmcomp/linscan.ml b/asmcomp/linscan.ml
+index bd50ef8..93ab47d 100644
+--- a/asmcomp/linscan.ml
++++ b/asmcomp/linscan.ml
+@@ -113,7 +113,8 @@ let allocate_stack_slot ~existing num_stack_slots i =
+   let ci = active.(cl) in
+   let ss =
+     match
+-      if existing then None else SlotSet.min_elt_opt ci.ci_free_slots
++      if existing && not (Misc.buggify "ocaml/14583") then None
++      else SlotSet.min_elt_opt ci.ci_free_slots
+     with
+     | Some ss ->
+         ci.ci_free_slots <- SlotSet.remove ss ci.ci_free_slots;

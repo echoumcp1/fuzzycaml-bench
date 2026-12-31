@@ -1,0 +1,22 @@
+diff --git a/backend/amd64/proc.ml b/backend/amd64/proc.ml
+index 78085416..8b93f13b 100644
+--- a/backend/amd64/proc.ml
++++ b/backend/amd64/proc.ml
+@@ -170,11 +170,15 @@ let rbp = phys_reg Int (P RBP)
+ 
+ (* CSE needs to know that all versions of xmm15 are destroyed. *)
+ let destroy_xmm =
+-  let types = lazy ((* To be forced after flags are parsed. *)
++  let compute () =
+     ([ Float; Float32; Vec128 ] : machtype_component list)
+     |> add_hard_vec256_regs ~f:(fun _ : machtype_component -> Vec256)
+     |> add_hard_vec512_regs ~f:(fun _ : machtype_component -> Vec512)
+-    |> Array.of_list)
++    |> Array.of_list
++  in
++  let before_flags = compute () in
++  let types = lazy ((* To be forced after flags are parsed. *)
++    if Misc.buggify "oxcaml/8019" then before_flags else compute ())
+   in
+   fun (mm_reg : [`SIMD] Regs.phys_reg_classed) ->
+     Array.map (fun t -> phys_reg t (P mm_reg)) (Lazy.force types)

@@ -1,0 +1,15 @@
+diff --git a/backend/emitaux.ml b/backend/emitaux.ml
+index 6901c667..b2a103d4 100644
+--- a/backend/emitaux.ml
++++ b/backend/emitaux.ml
+@@ -878,7 +878,9 @@ let add_stack_checks_if_needed (fundecl : Linear.fundecl) ~stack_offset
+     in
+     (* The check is at function entry, where the argument registers are live:
+        the emitter must preserve them if the stack is reallocated. *)
+-    { fundecl with fun_body = { check with live = fundecl.fun_args } }
++    if Misc.buggify "oxcaml/8262"
++    then { fundecl with fun_body = check }
++    else { fundecl with fun_body = { check with live = fundecl.fun_args } }
+   else fundecl
+ 
+ let stapsdt_base_emitted = ref false

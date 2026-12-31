@@ -1,0 +1,15 @@
+diff --git a/middle_end/flambda2/simplify/continuation_extra_params_and_args.ml b/middle_end/flambda2/simplify/continuation_extra_params_and_args.ml
+index 5e2fbffe..aee369a9 100644
+--- a/middle_end/flambda2/simplify/continuation_extra_params_and_args.ml
++++ b/middle_end/flambda2/simplify/continuation_extra_params_and_args.ml
+@@ -147,6 +147,10 @@ let concat ~outer ~inner =
+         (fun id extra_args1 extra_args2 ->
+           match extra_args1, extra_args2 with
+           | None, None -> None
++          | (Some _, None | None, Some _) when Misc.buggify "oxcaml/7639" ->
++            Misc.fatal_errorf
++              "concat: mismatching domains on id %a.@\nouter: %a@\ninner: %a"
++              Apply_cont_rewrite_id.print id print outer print inner
+           | Some Or_invalid.Invalid, _ | _, Some Or_invalid.Invalid ->
+             (* If either of [outer] or [inner] has proven that the use is
+                invalid, that is enough -- the other case may have used that

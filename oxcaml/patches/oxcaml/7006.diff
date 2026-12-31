@@ -1,0 +1,14 @@
+diff --git a/lambda/lambda.ml b/lambda/lambda.ml
+index 644e6983..0ff3940d 100644
+--- a/lambda/lambda.ml
++++ b/lambda/lambda.ml
+@@ -1724,7 +1724,8 @@ let layout_initializer = nullable_value Pgenval
+ let layout_array_comprehension_element = nullable_value Pgenval
+ let layout_list_comprehension_element = nullable_value Pgenval
+ let layout_probe_arg = nullable_value Pgenval
+-let layout_block_idx = layout_unboxed_int64
++let layout_block_idx =
++  if Misc.buggify "oxcaml/7006" then layout_unboxed_nativeint else layout_unboxed_int64
+ 
+ let layout_unboxed_product layouts = Punboxed_product layouts
+ 

@@ -1,0 +1,24 @@
+diff --git a/backend/cmm_helpers.ml b/backend/cmm_helpers.ml
+index 3a1156d5..0a7afac0 100644
+--- a/backend/cmm_helpers.ml
++++ b/backend/cmm_helpers.ml
+@@ -5615,6 +5615,9 @@ let indirect_full_call ~dbg ~returns ty pos f ~callees args_type args =
+            dbg ))
+ 
+ let bigarray_load ~dbg ~elt_kind ~elt_size ~elt_chunk ~bigarray ~index =
++  let bind name arg body =
++    if Misc.buggify "oxcaml/8248" then body arg else bind name arg body
++  in
+   let ba_data_f = field_address bigarray 1 dbg in
+   let ba_data_p =
+     load ~dbg Word_out_of_heap_data_pointer Mutable ~addr:ba_data_f
+@@ -5652,6 +5655,9 @@ let bigarray_load ~dbg ~elt_kind ~elt_size ~elt_chunk ~bigarray ~index =
+ 
+ let bigarray_store ~dbg ~(elt_kind : Lambda.bigarray_kind) ~elt_size ~elt_chunk
+     ~bigarray ~index ~new_value =
++  let bind name arg body =
++    if Misc.buggify "oxcaml/8248" then body arg else bind name arg body
++  in
+   let ba_data_f = field_address bigarray 1 dbg in
+   let ba_data_p =
+     load ~dbg Word_out_of_heap_data_pointer Mutable ~addr:ba_data_f

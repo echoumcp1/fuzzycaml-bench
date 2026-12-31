@@ -1,0 +1,93 @@
+diff --git a/middle_end/flambda/alias_analysis.ml b/middle_end/flambda/alias_analysis.ml
+index c48885f..fe97a36 100644
+--- a/middle_end/flambda/alias_analysis.ml
++++ b/middle_end/flambda/alias_analysis.ml
+@@ -20,7 +20,6 @@ open! Int_replace_polymorphic_compare
+ type allocation_point =
+   | Symbol of Symbol.t
+   | Variable of Variable.t
+-  | Const of Flambda.const
+ 
+ type allocated_const =
+   | Normal of Allocated_const.t
+@@ -97,8 +96,6 @@ let rec resolve_definition
+       fetch_symbol_field definitions s n ~the_dead_constant
+     | Variable v ->
+       fetch_variable_field definitions v n ~the_dead_constant
+-    | Const (Int _ | Char _) ->
+-      Symbol the_dead_constant
+     end
+   | Symbol_field (symbol, field) ->
+     fetch_symbol_field definitions symbol field ~the_dead_constant
+@@ -141,7 +138,7 @@ and fetch_symbol_field
+     begin match List.nth fields field with
+     | exception Not_found -> Symbol the_dead_constant
+     | Symbol s -> Symbol s
+-    | Const c -> Const c
++    | Const _ -> Symbol sym
+     end
+   | exception Not_found ->
+     begin match Symbol.Tbl.find definitions.initialize_symbol sym with
+diff --git a/middle_end/flambda/alias_analysis.mli b/middle_end/flambda/alias_analysis.mli
+index 3e202e3..515daef 100644
+--- a/middle_end/flambda/alias_analysis.mli
++++ b/middle_end/flambda/alias_analysis.mli
+@@ -19,7 +19,6 @@
+ type allocation_point =
+   | Symbol of Symbol.t
+   | Variable of Variable.t
+-  | Const of Flambda.const
+ 
+ type allocated_const =
+   | Normal of Allocated_const.t
+diff --git a/middle_end/flambda/lift_constants.ml b/middle_end/flambda/lift_constants.ml
+index 46671d0..dea1875 100644
+--- a/middle_end/flambda/lift_constants.ml
++++ b/middle_end/flambda/lift_constants.ml
+@@ -195,7 +195,6 @@ let resolve_variable
+   | Variable aliased_variable ->
+     variable_field_definition var_to_symbol_tbl var_to_definition_tbl
+       aliased_variable
+-  | Const c -> Const c
+ 
+ let translate_set_of_closures
+     (inconstants : Inconstant_idents.result)
+@@ -272,8 +271,6 @@ let find_original_set_of_closure
+           end
+         | _ -> assert false
+       end
+-    | Const (Int _ | Char _) ->
+-      assert false
+     | Symbol s ->
+       match Symbol.Map.find s project_closure_map with
+       | exception Not_found ->
+@@ -336,10 +333,7 @@ let translate_definition_and_resolve_alias inconstants
+           match Variable.Map.find var aliases with
+           | exception Not_found -> find_float_var_definition var
+           | Variable var -> find_float_var_definition var
+-          | Symbol sym -> find_float_symbol_definition sym
+-          | Const (Char _ | Int _) ->
+-              (* This is dead code: any value is ok *)
+-              42.)
++          | Symbol sym -> find_float_symbol_definition sym)
+         vars
+     in
+     let const : Allocated_const.t =
+@@ -373,8 +367,6 @@ let translate_definition_and_resolve_alias inconstants
+       match Variable.Map.find var aliases with
+       | exception Not_found ->
+         Variable.Tbl.find var_to_definition_tbl var
+-      | Const c ->
+-        Const c
+       | Variable var ->
+         Variable.Tbl.find var_to_definition_tbl var
+       | Symbol sym ->
+@@ -479,8 +471,6 @@ let translate_definition_and_resolve_alias inconstants
+       Alias_analysis.print_constant_defining_value definition
+   | Project_closure { set_of_closures; closure_id } ->
+     begin match Variable.Map.find set_of_closures aliases with
+-    | Const (Int _ | Char _) ->
+-      assert false
+     | Symbol s ->
+       Some (Flambda.Project_closure (s, closure_id))
+     (* If a closure projection is a constant, the set of closures must

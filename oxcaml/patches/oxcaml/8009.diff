@@ -1,0 +1,14 @@
+diff --git a/backend/amd64/proc.ml b/backend/amd64/proc.ml
+index 78085416..e8c1cd5f 100644
+--- a/backend/amd64/proc.ml
++++ b/backend/amd64/proc.ml
+@@ -694,7 +694,8 @@ let destroyed_at_basic (basic : Cfg_intf.S.basic) =
+               | Compare_exchange; _ }) ->
+     destroyed_at_small_memory_op
+   | Op(Intop_atomic { op = Compare_set; _ }) ->
+-    destroyed_at_atomic_compare_set
++    if Misc.buggify "oxcaml/8009" then destroyed_at_small_memory_op
++    else destroyed_at_atomic_compare_set
+   | Op(Store( (Word_int | Word_static_block | Word_code_pointer |
+                Word_out_of_heap_data_pointer | Word_mask | Word_val | Double |
+                Onetwentyeight_aligned), _, _))

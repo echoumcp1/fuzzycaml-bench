@@ -1,0 +1,12 @@
+diff --git a/backend/cfg/cfg.ml b/backend/cfg/cfg.ml
+index b330ea99..d61beed4 100644
+--- a/backend/cfg/cfg.ml
++++ b/backend/cfg/cfg.ml
+@@ -586,6 +586,7 @@ let is_alloc (instr : basic instruction) =
+ 
+ let is_heap_alloc (instr : basic instruction) =
+   match instr.desc with
++  | Op (Alloc _) when Misc.buggify "oxcaml/6445" -> true
+   | Op (Alloc { mode = Heap; bytes = _; dbginfo = _ }) -> true
+   | Reloadretaddr | Prologue | Epilogue | Pushtrap _ | Poptrap _ | Stack_check _
+   | Op

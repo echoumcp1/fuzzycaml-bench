@@ -1,0 +1,35 @@
+diff --git a/lambda/lambda.ml b/lambda/lambda.ml
+index 644e698..bca309c 100644
+--- a/lambda/lambda.ml
++++ b/lambda/lambda.ml
+@@ -2456,12 +2456,8 @@ let transl_module_representation repr =
+        axes in [shape] will all be [max]. This should not matter, though, since
+        it is not possible to reassign / directly mutate a [val] in a module. *)
+     let shape =
+-      Array.map
+-        (fun sort ->
+-           transl_layout
+-             (Jkind.Layout.Const.of_sort_const sort
+-                Jkind_types.Scannable_axes.max))
+-        sorts
++      transl_mixed_product_shape
++        (Array.map Types.mixed_block_element_of_const_sort sorts)
+     in
+     Module_mixed
+       ( shape,
+diff --git a/lambda/translmod.ml b/lambda/translmod.ml
+index f887611..62026b9 100644
+--- a/lambda/translmod.ml
++++ b/lambda/translmod.ml
+@@ -102,10 +102,7 @@ let transl_type_extension ~scopes env rootpath tyext body =
+ let block_of_module_representation ~loc = function
+   | Module_value_only _ -> Pmakeblock(0, Immutable, All_value, alloc_heap)
+   | Module_mixed (shape, _) ->
+-    (* Shapes containing splices are checked after static evaluation *)
+-    if not (Lambda.mixed_block_shape_has_splices shape)
+-    then
+-      Typeopt.assert_mixed_product_support_for_lambda_shape loc Module shape;
++    Typeopt.assert_mixed_product_support_for_lambda_shape loc Module shape;
+     Pmakeblock(0, Immutable, Shape shape, alloc_heap)
+ 
+ (* Compile a coercion *)

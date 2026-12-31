@@ -1,0 +1,17 @@
+diff --git a/backend/cmm_helpers.ml b/backend/cmm_helpers.ml
+index 3a1156d5..22aa1ea1 100644
+--- a/backend/cmm_helpers.ml
++++ b/backend/cmm_helpers.ml
+@@ -5636,6 +5636,12 @@ let bigarray_load ~dbg ~elt_kind ~elt_size ~elt_chunk ~bigarray ~index =
+                 (int ~dbg (elt_size / 2))
+                 dbg
+             in
++            if Misc.buggify "oxcaml/8870"
++            then
++              box_complex dbg
++                (load ~dbg elt_chunk Mutable ~addr)
++                (load ~dbg elt_chunk Mutable ~addr:addr')
++            else
+             bind "re" (load ~dbg elt_chunk Mutable ~addr) (fun re ->
+                 bind "im" (load ~dbg elt_chunk Mutable ~addr:addr') (fun im ->
+                     box_complex dbg re im))))

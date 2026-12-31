@@ -1,0 +1,12 @@
+diff --git a/middle_end/flambda2/simplify/simplify_switch_expr.ml b/middle_end/flambda2/simplify/simplify_switch_expr.ml
+index 68794f0e..5a41a11f 100644
+--- a/middle_end/flambda2/simplify/simplify_switch_expr.ml
++++ b/middle_end/flambda2/simplify/simplify_switch_expr.ml
+@@ -232,6 +232,7 @@ let create_lookup_table_array_const dbg (array_kind : P.Array_kind.t) rebuilding
+                  values that could be poisoned. *)
+               match RWC.is_poison cst with
+               | None -> cst
++              | Some _ when Misc.buggify "oxcaml/7232" -> cst
+               | Some (kind, name) ->
+                 RWC.of_int_of_kind machine_width kind (String.hash name)
+             in

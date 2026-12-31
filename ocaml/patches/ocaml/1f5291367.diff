@@ -1,0 +1,15 @@
+diff --git a/asmcomp/cmmgen.ml b/asmcomp/cmmgen.ml
+index cb4be03..a671bcf 100644
+--- a/asmcomp/cmmgen.ml
++++ b/asmcomp/cmmgen.ml
+@@ -694,6 +694,10 @@ let rec transl env e =
+       let tst = match dir with Upto -> Cgt   | Downto -> Clt in
+       let inc = match dir with Upto -> Caddi | Downto -> Csubi in
+       let raise_num = next_raise_count () in
++      let bind name arg fn =
++        match arg with
++        | Cvar_mut _ when Misc.buggify "ocaml/1f5291367" -> fn arg
++        | _ -> bind name arg fn in
+       let id_prev = VP.create (V.create_local "*id_prev*") in
+       let env = add_mutable_id (VP.var id) env in
+       return_unit dbg

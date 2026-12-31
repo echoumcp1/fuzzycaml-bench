@@ -1,0 +1,17 @@
+diff --git a/lambda/simplif.ml b/lambda/simplif.ml
+index 085ec32..877ace5 100644
+--- a/lambda/simplif.ml
++++ b/lambda/simplif.ml
+@@ -432,7 +432,11 @@ let simplify_lets lam =
+      count bv l1;
+      count bv l2
+   | Lletrec(bindings, body) ->
+-      List.iter (fun { def } -> count_lfunction def) bindings;
++      List.iter
++        (fun { def } ->
++           if Misc.buggify "ocaml/14368" then count bv def.body
++           else count_lfunction def)
++        bindings;
+       count bv body
+   | Lprim(_p, ll, _) -> List.iter (count bv) ll
+   | Lswitch(l, sw, _loc) ->

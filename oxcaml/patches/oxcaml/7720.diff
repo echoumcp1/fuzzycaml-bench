@@ -1,0 +1,14 @@
+diff --git a/lambda/translmod.ml b/lambda/translmod.ml
+index f887611d..4c8c6396 100644
+--- a/lambda/translmod.ml
++++ b/lambda/translmod.ml
+@@ -1226,7 +1226,8 @@ and transl_include_functor ~generative ~input_repr ~yielding ~staticity
+   | false, Dynamic ->
+     Lapply (mod_apply modl [params])
+   | true, Dynamic ->
+-    Lapply (mod_apply modl [params; lambda_unit])
++    let unit = if Misc.buggify "oxcaml/7720" then mod_block [] else lambda_unit in
++    Lapply (mod_apply modl [params; unit])
+   | false, Static ->
+     Linstantiate (mod_apply modl [params])
+   | true, Static ->

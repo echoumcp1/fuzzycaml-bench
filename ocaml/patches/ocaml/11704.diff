@@ -1,0 +1,14 @@
+diff --git a/runtime/interp.c b/runtime/interp.c
+index a9abb59..0d9924a 100644
+--- a/runtime/interp.c
++++ b/runtime/interp.c
+@@ -1335,9 +1335,7 @@ do_resume: {
+ 
+       check_trap_barrier_for_effect (domain_state);
+       if (parent_stack == NULL) {
+-        Setup_for_c_call;
+         accu = caml_make_unhandled_effect_exn(accu);
+-        Restore_after_c_call;
+         goto raise_exception;
+       }
+ 

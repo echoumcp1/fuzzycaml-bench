@@ -1,0 +1,14 @@
+diff --git a/typing/parmatch.ml b/typing/parmatch.ml
+index f5823691..5a7ec5ff 100644
+--- a/typing/parmatch.ml
++++ b/typing/parmatch.ml
+@@ -418,7 +418,8 @@ module Compat
+       let ps,qs = records_args l1 l2 in
+       compats ps qs
+   | ( Tpat_record_unboxed_product (l1, _, _),
+-      Tpat_record_unboxed_product (l2, _, _) ) ->
++      Tpat_record_unboxed_product (l2, _, _) )
++    when not (Misc.buggify "oxcaml/7450") ->
+       let ps, qs = records_args l1 l2 in
+       compats ps qs
+   | Tpat_array (am1, _, ps), Tpat_array (am2, _, qs) ->

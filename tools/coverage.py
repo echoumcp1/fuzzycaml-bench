@@ -50,7 +50,7 @@ def coverage(counts):
 def measure(fuzzer, counter, seed):
     """The Coverage of the program of this seed, or None if the program did not end normally."""
     with tempfile.TemporaryDirectory() as folder:
-        env = dict(os.environ, FUZZYCAML_SEED=str(seed), FUZZYCAML_DATABASE=f"{folder}/database")
+        env = dict(os.environ, HEGEL_SEED=str(seed), FUZZYCAML_DATABASE=f"{folder}/database")
         sample = run(folder, fuzzer, "--sample", PROGRAMS_PER_SEED, env=env).stdout
         programs = [program for program in sample.split("(* ---- *)\n") if program.strip()]
         if not programs:
