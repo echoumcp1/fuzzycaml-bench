@@ -8,7 +8,7 @@ index 78e4d994..94ae68c6 100644
    match partial.tempo, mut with
 -  | Following, Mutable -> Arg { partial with global = Partial }
 -  | First, _ | _, Immutable -> Arg partial
-+  | Following, Mutable when not (Misc.bug "ocaml/12555") ->
++  | Following, Mutable when not (Misc.bug "ocaml/13152") ->
 +      Arg { partial with global = Partial }
 +  | First, _ | _, Immutable | Following, Mutable -> Arg partial
  

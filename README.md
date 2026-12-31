@@ -4,7 +4,7 @@ This benchmark measures how many real compiler bugs [FuzzyCaml](https://github.c
 
 ## The bugs
 
-This benchmark consists of real bugs that were fixed in OxCaml and OCaml. `oxcaml/` has 142 bugs to put back into OxCaml, and `ocaml/` has 87 bugs to put back into OCaml. The ID of a bug names the PR that fixed it, or the commit if there is no PR.
+This benchmark consists of real bugs that were fixed in OxCaml and OCaml. `oxcaml/` has 127 bugs to put back into OxCaml, and `ocaml/` has 87 bugs to put back into OCaml. No bug is in both folders. The ID of a bug names the PR that fixed it, or the commit if there is no PR.
 
 In each folder, `bugs.json` has a short summary of the fix, the fix PR, the bug, and the flags of each bug. `patches/<ID>.diff` backports the bug, and `reproducers/<ID>.ml` reproduces it. FuzzyCaml runs against one compiler per group, which has all the bugs of that group.
 
@@ -14,8 +14,8 @@ OxCaml has four groups:
 
 | group | bugs | |
 |---|---|---|
-| `newer` | 58 | fixed in October 2026 or later |
-| `older` | 71 | fixed before October 2026 |
+| `newer` | 55 | fixed in October 2026 or later |
+| `older` | 59 | fixed before October 2026 |
 | `frequent` | 8 | FuzzyCaml finds them within seconds |
 | `match-in-match` | 5 | bugs of `-flambda2-match-in-match` |
 
@@ -31,7 +31,7 @@ The control compiler has none of the bugs. `patches/fixes.patch` also fixes bugs
 
 ## Setup
 
-Python 3 with SciPy 1.15 or newer, autoconf, and OCaml 5.4 with dune and menhir 20231231 in `PATH` is required. We have checked this benchmark on macOS with arm64 and on Linux with amd64. On amd64, `oxcaml/3960`, `oxcaml/6311`, `oxcaml/6388` and `oxcaml/7765` do not show; the last three are bugs in the arm64 backend.
+Python 3 with SciPy 1.15 or newer, autoconf, and OCaml 5.4 with dune and menhir 20231231 in `PATH` is required. We have checked this benchmark on macOS with arm64 and on Linux with amd64. On amd64, `oxcaml/6311`, `oxcaml/6388` and `oxcaml/7765` do not show, because they are bugs in the arm64 backend.
 
 ```
 python3 compilers.py setup   # downloads OxCaml, builds and installs it in work/

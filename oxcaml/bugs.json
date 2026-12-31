@@ -60,26 +60,6 @@
   "group": "match-in-match"
  },
  {
-  "id": "oxcaml/8348",
-  "title": "Fix bytecode segfault in Effect.perform",
-  "change": "https://github.com/oxcaml/oxcaml/pull/8348",
-  "issue": "https://github.com/oxcaml/oxcaml/issues/7918",
-  "area": "runtime (effects)",
-  "symptom": "crash: bytecode segfault in Effect.perform when the fibre stack is reallocated",
-  "flags": "BYTECODE",
-  "group": "newer"
- },
- {
-  "id": "oxcaml/8689",
-  "title": "Port effects fixes from upstream",
-  "change": "https://github.com/oxcaml/oxcaml/pull/8689",
-  "issue": null,
-  "area": "runtime (effects)",
-  "symptom": "crash: Weak.get_copy copies a continuation, which can then be resumed twice; a continuation in reperform is not a GC root",
-  "flags": "",
-  "group": "newer"
- },
- {
   "id": "oxcaml/8538",
   "title": "Fix GC-unsafe result of inline atomic compare-exchange",
   "change": "https://github.com/oxcaml/oxcaml/pull/8538",
@@ -447,16 +427,6 @@
   "area": "register allocation",
   "symptom": "wrong output: the second compare-and-set with the same expected value gives a wrong result, because rax is overwritten",
   "flags": "-regalloc irc",
-  "group": "newer"
- },
- {
-  "id": "oxcaml/8059",
-  "title": "Dummy float-arrays must not have a scannable tag",
-  "change": "https://github.com/oxcaml/oxcaml/pull/8059",
-  "issue": null,
-  "area": "runtime (let rec)",
-  "symptom": "crash: a recursive float array gets a dummy block with a scannable tag, and the program can segfault",
-  "flags": "",
   "group": "newer"
  },
  {
@@ -850,16 +820,6 @@
   "group": "older"
  },
  {
-  "id": "oxcaml/6433",
-  "title": "Add tests showing CSE merging mutable loads across atomic loads and fences & apply fix",
-  "change": "https://github.com/oxcaml/oxcaml/pull/6433",
-  "issue": null,
-  "area": "CFG CSE",
-  "symptom": "wrong output: a load is reused across an atomic load, so a stale value is read",
-  "flags": "",
-  "group": "older"
- },
- {
   "id": "oxcaml/6424",
   "title": "CFG peephole bugfixes",
   "change": "https://github.com/oxcaml/oxcaml/pull/6424",
@@ -1080,46 +1040,6 @@
   "group": "older"
  },
  {
-  "id": "oxcaml/3960",
-  "title": "Fix miscompilation / liveness errors for string operations",
-  "change": "https://github.com/oxcaml/oxcaml/pull/3960",
-  "issue": "https://github.com/ocaml/ocaml/issues/14010",
-  "area": "cmm generation",
-  "symptom": "wrong output: address inside bytes is kept across a GC",
-  "flags": "",
-  "group": "older"
- },
- {
-  "id": "ocaml/13968",
-  "title": "fix bugs in nested recursive value definitions",
-  "change": "https://github.com/ocaml/ocaml/pull/13968",
-  "issue": "https://github.com/ocaml/ocaml/issues/13931",
-  "area": "value_rec_compiler",
-  "symptom": "compiler crash: no size found for a let rec whose body is another let rec",
-  "flags": "",
-  "group": "older"
- },
- {
-  "id": "oxcaml/3832",
-  "title": "Fix a soundness bug in Simplif",
-  "change": "https://github.com/oxcaml/oxcaml/pull/3832",
-  "issue": null,
-  "area": "simplif",
-  "symptom": "crash or wrong output: load from a stack block is moved into a recursive closure",
-  "flags": "",
-  "group": "older"
- },
- {
-  "id": "ocaml/13933",
-  "title": "Fix recursive value definitions with lazy values",
-  "change": "https://github.com/ocaml/ocaml/pull/13933",
-  "issue": "https://github.com/ocaml/ocaml/issues/13930",
-  "area": "value_rec_compiler",
-  "symptom": "crash of the program: let rec of a lazy value gets a dummy block of the wrong kind",
-  "flags": "",
-  "group": "older"
- },
- {
   "id": "oxcaml/3766",
   "title": "Mark Obj_dup as not having effects and handle in Cfg",
   "change": "https://github.com/oxcaml/oxcaml/pull/3766",
@@ -1200,16 +1120,6 @@
   "group": "older"
  },
  {
-  "id": "ocaml/13179",
-  "title": "Fix evaluation order for toplevel bindings in classes with local opens",
-  "change": "https://github.com/ocaml/ocaml/pull/13179",
-  "issue": null,
-  "area": "classes",
-  "symptom": "wrong output: a class let under a local open is evaluated again for each object",
-  "flags": "",
-  "group": "older"
- },
- {
   "id": "oxcaml/2601",
   "title": "Properly handle regions around recursive definitions",
   "change": "https://github.com/oxcaml/oxcaml/pull/2601",
@@ -1220,9 +1130,9 @@
   "group": "older"
  },
  {
-  "id": "ocaml/12555",
-  "title": "Fix a soundness bug in the pattern-matching compiler when side effects mutate the scrutinee",
-  "change": "https://github.com/ocaml/ocaml/pull/12555",
+  "id": "ocaml/13152",
+  "title": "The Pattern-Matching Bug: fix totality information",
+  "change": "https://github.com/ocaml/ocaml/pull/13152",
   "issue": "https://github.com/ocaml/ocaml/issues/7241",
   "area": "pattern matching",
   "symptom": "segfault: a guard changes a mutable field and the next case reads it without a check",
@@ -1260,26 +1170,6 @@
   "group": "older"
  },
  {
-  "id": "ocaml/11188",
-  "title": "Fix composition of coercions with aliases",
-  "change": "https://github.com/ocaml/ocaml/pull/11188",
-  "issue": "https://github.com/ocaml/ocaml/issues/11186",
-  "area": "translmod",
-  "symptom": "compiler crash: composed coercions of a structure with module aliases",
-  "flags": "",
-  "group": "older"
- },
- {
-  "id": "oxcaml/570",
-  "title": "Handle arithmetic overflow in select_addr",
-  "change": "https://github.com/oxcaml/oxcaml/pull/570",
-  "issue": null,
-  "area": "instruction selection",
-  "symptom": "wrong output: adding Int.min_int in an address computation overflows and gives a wrong result",
-  "flags": "",
-  "group": "older"
- },
- {
   "id": "oxcaml/423",
   "title": "Fix mistake with extension records",
   "change": "https://github.com/oxcaml/oxcaml/pull/423",
@@ -1310,52 +1200,12 @@
   "group": "older"
  },
  {
-  "id": "ocaml/10295",
-  "title": "fix for a row-arity mismatch in pattern-matching compilation",
-  "change": "https://github.com/ocaml/ocaml/pull/10295",
-  "issue": "https://github.com/ocaml/ocaml/issues/10294",
-  "area": "pattern matching",
-  "symptom": "compiler crash: match on two exceptions with constructor arguments of different arity",
-  "flags": "",
-  "group": "older"
- },
- {
-  "id": "ocaml/10284",
-  "title": "Preserve evaluation order in simplify_exits",
-  "change": "https://github.com/ocaml/ocaml/pull/10284",
-  "issue": "https://github.com/ocaml/ocaml/issues/10283",
-  "area": "simplif",
-  "symptom": "wrong output: arguments of a local function are evaluated left to right",
-  "flags": "",
-  "group": "older"
- },
- {
   "id": "ocaml-multicore/391",
   "title": "Patomic_load immediate/pointer bug",
   "change": "https://github.com/ocaml-multicore/ocaml-multicore/pull/391",
   "issue": null,
   "area": "cmm generation",
   "symptom": "wrong output or crash: a pointer loaded from an atomic is not known to the GC",
-  "flags": "",
-  "group": "older"
- },
- {
-  "id": "ocaml/1459",
-  "title": "Extensible types in pattern matching",
-  "change": "https://github.com/ocaml/ocaml/pull/1459",
-  "issue": "https://github.com/ocaml/ocaml/issues/7661",
-  "area": "pattern matching",
-  "symptom": "wrong output: a rebound extension constructor does not match its original",
-  "flags": "",
-  "group": "older"
- },
- {
-  "id": "ocaml/1210",
-  "title": "Code generation bug when a module alias and an extension constructor have the same name",
-  "change": "https://github.com/ocaml/ocaml/pull/1210",
-  "issue": "https://github.com/ocaml/ocaml/issues/7563",
-  "area": "lambda",
-  "symptom": "segfault: the module is used in place of the exception constructor",
   "flags": "",
   "group": "older"
  },
