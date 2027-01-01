@@ -1,10 +1,10 @@
 """Measures how many bugs FuzzyCaml finds.
 
-  bench.py run FUZZER OUT.json --group newer --runs 16 --parallel 4 --mode props --plain-ocaml ~/.opam/5.5.1/bin
+  bench.py run FUZZER OUT.json --group newer --parallel 4 --mode props --plain-ocaml ~/.opam/5.5.1/bin
   bench.py report RESULT.json...
   bench.py compare --old RESULT.json... --new RESULT.json...
 
-FUZZER is a built fuzzycaml.exe. Each run has its own seed. A comparison needs at least five runs for each version.
+FUZZER is a built fuzzycaml.exe. Each run has its own seed. A comparison has 48 runs for each version.
 """
 import argparse
 import collections
@@ -97,7 +97,9 @@ def load(paths):
         for start in failed:
             for bug in start["bugs"]:
                 first.setdefault(bug, start["seconds"])
-        runs.append(dict(first=first, bytes=[start["bytes"] for start in failed if start["bytes"]], programs=sum(start["programs"] for start in starts)))
+        # A failure that is blamed on several bugs counts once.
+        known = sum(bool(start["bugs"]) for start in failed)
+        runs.append(dict(first=first, known=known, bytes=[start["bytes"] for start in failed if start["bytes"]], programs=sum(start["programs"] for start in starts)))
     return settings, runs
 
 
@@ -130,8 +132,10 @@ def compare(arguments):
     found = sorted({bug for run in old + new for bug in run["first"]})
     if not found:
         raise SystemExit("no run found a bug")
+    # The README says which measure decides, and what the second one shows.
     measures = {
         "different bugs per run": lambda run: len(run["first"]),
+        "failures with a known bug": lambda run: run["known"],
         "programs per run": lambda run: run["programs"],
         "mean CPU seconds to a bug": lambda run: statistics.mean(run["first"].get(bug, old_settings["cpu_seconds"]) for bug in found),
         "median kB of a failing program": lambda run: statistics.median(run["bytes"]) / 1000 if run["bytes"] else None,
@@ -156,8 +160,8 @@ if __name__ == "__main__":
     command.add_argument("--group", choices=list(dict.fromkeys(group for target in TARGETS.values() for group in target.groups)), required=True)
     add_target_option(command)
     seeds = command.add_mutually_exclusive_group()
-    seeds.add_argument("--runs", type=int, default=5, help="how many runs, with the seeds 1, 2, 3 ... (default: 5)")
-    seeds.add_argument("--seeds", type=int, nargs="+", help="run these seeds, for example to add runs to an earlier result")
+    seeds.add_argument("--runs", type=int, default=48, help="how many runs, with the seeds 1, 2, 3 ... (default: 48)")
+    seeds.add_argument("--seeds", type=int, nargs="+", help="run these seeds, for example to split the runs between two machines")
     command.add_argument("--mode", choices=["ox", "ocaml", "props"], help="default: ox for OxCaml, ocaml for OCaml")
     command.add_argument("--plain-ocaml", type=Path, metavar="BIN", help="the bin folder of an upstream OCaml, for --mode props")
     command.add_argument("--cpu-seconds", type=int, default=1600, help="CPU time of each worker (default: 1600)")

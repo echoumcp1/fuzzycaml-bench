@@ -52,7 +52,7 @@ python3 bench.py run fuzzycaml.exe results/new.json --group newer
 python3 bench.py compare --old results/old.json --new results/new.json
 ```
 
-`run` does five runs with different seeds. `--runs N` does N of them and `--parallel N` does N in parallel. Each run fuzzes the compiler of the group with three workers, until each worker has used 1600 seconds of CPU time.
+`run` does 48 runs with different seeds. `--runs N` does N of them and `--parallel N` does N in parallel. Each run fuzzes the compiler of the group with three workers, until each worker has used 1600 seconds of CPU time.
 
 One run uses ~5 cores, so `--parallel` should be at most a fifth of the number of cores.
 
@@ -61,6 +61,11 @@ Add `--compiler ocaml` to `run` for a group of OCaml bugs. FuzzyCaml then tests 
 `--mode props` runs FuzzyCaml with `--props`, which also compares with an upstream OCaml. Give the `bin` folder of an OCaml installation with `--plain-ocaml`.
 
 `compare` uses the Mann-Whitney U test to check whether changes in metrics, such as number of different bugs found per run, are statistically significant. For new fuzzer features, we use p < 0.05 to determine if the feature(s) caused an increase in fuzzer performance. Each run counts as one sample.
+
+The first two rows measure how well a version finds bugs, and we always report both:
+
+1. `different bugs per run` is the main measure, and it decides if a version finds more bugs. A bug counts once per run, however often the run finds it.
+2. `failures with a known bug` is the number of failures per run that `blame.py` traced to at least one bug. A failure with several bugs counts once. It shows if a version finds the bugs more often. One frequent bug can cause most of these failures, so this row alone does not show that a version finds more bugs.
 
 ## Tools
 
