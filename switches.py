@@ -30,8 +30,8 @@ def make_switch(switch, build, compiler, enabled):
     for tool in (build.install / "bin").iterdir():
         real = replaced.get(tool.name) or replaced.get(tool.name + ".opt") or tool
         if re.fullmatch(r"ocaml|ocamlc(\..*)?|ocamlopt(\..*)?", tool.name):
-            # The toplevel is bytecode, and its first line names the ocamlrun of the installation.
-            runtime = f'"{replaced["ocamlrun"]}" ' if tool.name == "ocaml" and "ocamlrun" in replaced else ""
+            # The toplevel is bytecode, and its first line looks for the ocamlrun of the installation.
+            runtime = f'"{replaced.get("ocamlrun", build.install / "bin/ocamlrun")}" ' if tool.name == "ocaml" else ""
             write_script(switch / "bin" / tool.name, f'{BUGGIFY}="${{{BUGGIFY}-{" ".join(enabled)}}}" OCAMLLIB="{library}" exec {runtime}"{real}" "$@"\n')
         else:
             (switch / "bin" / tool.name).symlink_to(real)
