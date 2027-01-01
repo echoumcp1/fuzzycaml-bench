@@ -22,11 +22,15 @@ def output(script, fuzzed, switches, folder, **variables):
     """What the script prints with [switches] in place of the switches [fuzzed], without what differs from run to run.
     None after a timeout."""
     script = script.replace(f"{fuzzed}/", f"{switches}/")
+    # The script makes a folder with a random name. This name is in the path of the program, and it changes the order in
+    # which Flambda 2 prints its sets in a crash. With a relative path such as "./././.", all runs in [folder] compile the
+    # same path. It is about as long as the name of [folder].
+    script = re.sub(r"^dir=\$\(mktemp .*$", "dir=." + "/." * (len(folder.name) // 2), script, flags=re.M)
     place = Path(tempfile.mkdtemp(dir=folder))
     path = place / "failure.sh"
     path.write_text(script, encoding="latin-1")
     try:
-        done = subprocess.run(["bash", path], env=environment(TMPDIR=place, **variables), stdout=subprocess.PIPE,
+        done = subprocess.run(["bash", path], cwd=place, env=environment(TMPDIR=place, **variables), stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, timeout=SECONDS_PER_SCRIPT)
     except subprocess.TimeoutExpired:
         return None
@@ -34,7 +38,8 @@ def output(script, fuzzed, switches, folder, **variables):
     # bash and the linker add lines with process numbers and paths. The debug runtime prints how much each minor GC
     # promoted, which depends on the length of the path of ocamlrun.
     kept = [line for line in lines if not re.search(r"failure\.sh: line|^The program is in|^ld: |^Promoted \d+ bytes", line)]
-    return [re.sub(r"camlasm\w+", "camlasm", re.sub(r"\S*/", "", line)) for line in kept]
+    # The assembler file and the .dot file of a register allocation error have random names.
+    return [re.sub(r"camlasm\w+|_[0-9a-f]{6}(?=\.dot\b)", "", re.sub(r"\S*/", "", line)) for line in kept]
 
 
 def program_size(script):
@@ -53,7 +58,10 @@ def blame(script, switches, fuzzed, bugs, buggified, explained, pool):
             control = output(script, switches[fuzzed], switches[CONTROL], folder)
             observed = output(script, switches[fuzzed], switches[fuzzed], folder)
             # A script that was stopped shows only that the machine was busy, so it is no evidence for a bug.
-            if None not in (observed, control) and observed != control:
+            if None in (observed, control) or observed == control:
+                continue
+            # If the control compiler does not print the same again, every bug would differ from it.
+            if output(script, switches[fuzzed], switches[CONTROL], folder) == control:
                 break
         else:
             return []
