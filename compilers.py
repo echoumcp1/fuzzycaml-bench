@@ -50,8 +50,29 @@ OXCAML_FILES = {"ocamlopt.opt": "boot_ocamlopt.exe", "ocamlc.opt": "main_native.
 OXCAML_RUNTIME = ["ocamlrun", "ocamlrund", *(f"lib{kind}run{variant}.a" for kind in ("asm", "caml") for variant in ("", "d", "_pic"))]
 
 
+def oxcaml_toplevel(build, architecture):
+    """Builds the toplevel `ocaml`. Returns (what went wrong, its file)."""
+    # OxCaml compiles its toplevel with the ocamlc that it has just built. That one has the bugs, so the control compiler
+    # does it here. The toplevel then has the bugs in its own compiler, but it is not miscompiled.
+    main = (build.source / "duneconf/main.ws").read_text()
+    for built, installed in (("_bootinstall/bin", "bin"), ("default/stdlib/build", "lib/ocaml")):
+        main = main.replace(f"{build.source}/_build/{built}", f"{build.install}/{installed}")
+    workspace = build.source / "duneconf/toplevel.ws"
+    workspace.write_text(main)
+    file = build.source / "_build/main/toplevel/byte/bytetop"
+    built = run(build, "dune", "build", "--root", ".", f"--workspace={workspace}", file.relative_to(build.source), env=dict(ARCH=architecture), capture_output=True, text=True)
+    if built.returncode:
+        return built.stderr[-2000:], None
+    # The C libraries of the installation have a suffix in their names, and `make install` adds it to the toplevel.
+    toplevel = build.source / "_build/ocaml"
+    toplevel.unlink(missing_ok=True)
+    shutil.copy(file, toplevel)
+    run(build, "_build/main/tools/merge_archives.exe", "-suffixed", toplevel, check=True)
+    return None, toplevel
+
+
 def oxcaml_files(build):
-    """Builds ocamlc, ocamlopt and the runtime, if the bug changes them. Returns (what went wrong, {name: new file})."""
+    """Builds ocamlc, ocamlopt, the toplevel and the runtime, if the bug changes them. Returns (what went wrong, {name: new file})."""
     # Without ARCH, dune builds a compiler for amd64.
     architecture = re.search(r"^ARCH=(\w+)", (build.source / "Makefile.config").read_text(), re.M)[1]
     changed = run(build, "git", "diff", "--name-only", capture_output=True, text=True, check=True).stdout.split()
@@ -61,7 +82,14 @@ def oxcaml_files(build):
     if any(path.startswith("runtime/") for path in changed):
         files |= {name: f"runtime/{name}" for name in OXCAML_RUNTIME}
     built = run(build, "dune", "build", "--root", ".", *(f"./{path}" for path in files.values()), env=dict(ARCH=architecture), capture_output=True, text=True)
-    return (built.stderr[-2000:], None) if built.returncode else (None, {name: build.source / "_build/default" / path for name, path in files.items()})
+    if built.returncode:
+        return built.stderr[-2000:], None
+    built_files = {name: build.source / "_build/default" / path for name, path in files.items()}
+    if "ocamlc.opt" in files:
+        problem, built_files["ocaml"] = oxcaml_toplevel(build, architecture)
+        if problem:
+            return problem, None
+    return None, built_files
 
 
 def make(build, *targets):
@@ -71,7 +99,7 @@ def make(build, *targets):
 
 
 def ocaml_files(build):
-    """Builds ocamlc, ocamlopt and the runtime, if the bug changes them. Returns (what went wrong, {name: new file})."""
+    """Builds ocamlc, ocamlopt, the toplevel and the runtime, if the bug changes them. Returns (what went wrong, {name: new file})."""
     runtime = run(build, "git", "diff", "--", "runtime", capture_output=True, check=True).stdout
     # A compiler with a bug in its own runtime would fail for programs that do not show the bug.
     run(build, "git", "checkout", "-q", "--", "runtime", check=True)
@@ -80,10 +108,10 @@ def ocaml_files(build):
         # A patch can use a module that the file did not use before, and .depend is a file of the repository.
         built = make(build, "depend")
         if not built.returncode:
-            built = make(build, "ocamlc.opt", "ocamlopt.opt")
+            built = make(build, "ocamlc.opt", "ocamlopt.opt", "ocaml")
         if built.returncode:
             return built.stderr[-2000:], None
-        files += [build.source / "ocamlc.opt", build.source / "ocamlopt.opt"]
+        files += [build.source / name for name in ("ocamlc.opt", "ocamlopt.opt", "ocaml")]
     if runtime:
         run(build, "git", "apply", "-", input=runtime, check=True)
         built = make(build, "runtime-all", "runtime-allopt")

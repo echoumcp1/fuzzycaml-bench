@@ -10,6 +10,8 @@ In each folder, `bugs.json` has a short summary of the fix, the fix PR, the bug,
 
 Many bugs are buggified, so that they need only one build together. Their patch keeps the fixed code and adds the old code behind `Misc.buggify "<ID>"`, like `BUGGIFY` in FoundationDB. `patches/buggify.patch` adds this function. The environment variable `BUGGIFY` has the IDs of the enabled bugs. A bug that changes a type, an interface or the runtime has a build of its own.
 
+The toplevel `ocaml` of each compiler has the same bugs as its `ocamlc`, and a bug in the runtime is also in the `ocamlrun` that runs the toplevel. A compiler without the bugs compiles the toplevel, so a bug can miscompile the program that is tested, but not the toplevel itself.
+
 OxCaml has four groups:
 
 | group | bugs | |
