@@ -1,10 +1,10 @@
 """Measures how many bugs FuzzyCaml finds.
 
-  bench.py run FUZZER OUT.json --group newer --runs 16 --parallel 4 --mode props --plain-ocaml ~/.opam/5.5.1/bin
+  bench.py run FUZZER OUT.json --group newer --parallel 4 --mode props --plain-ocaml ~/.opam/5.5.1/bin
   bench.py report RESULT.json...
   bench.py compare --old RESULT.json... --new RESULT.json...
 
-FUZZER is a built fuzzycaml.exe. Each run has its own seed. A comparison needs at least five runs for each version.
+FUZZER is a built fuzzycaml.exe. Each run has its own seed. A comparison has 48 runs for each version.
 """
 import argparse
 import collections
@@ -160,8 +160,8 @@ if __name__ == "__main__":
     command.add_argument("--group", choices=list(dict.fromkeys(group for target in TARGETS.values() for group in target.groups)), required=True)
     add_target_option(command)
     seeds = command.add_mutually_exclusive_group()
-    seeds.add_argument("--runs", type=int, default=5, help="how many runs, with the seeds 1, 2, 3 ... (default: 5)")
-    seeds.add_argument("--seeds", type=int, nargs="+", help="run these seeds, for example to add runs to an earlier result")
+    seeds.add_argument("--runs", type=int, default=48, help="how many runs, with the seeds 1, 2, 3 ... (default: 48)")
+    seeds.add_argument("--seeds", type=int, nargs="+", help="run these seeds, for example to split the runs between two machines")
     command.add_argument("--mode", choices=["ox", "ocaml", "props"], help="default: ox for OxCaml, ocaml for OCaml")
     command.add_argument("--plain-ocaml", type=Path, metavar="BIN", help="the bin folder of an upstream OCaml, for --mode props")
     command.add_argument("--cpu-seconds", type=int, default=1600, help="CPU time of each worker (default: 1600)")

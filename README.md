@@ -50,7 +50,7 @@ python3 bench.py run fuzzycaml.exe results/new.json --group newer
 python3 bench.py compare --old results/old.json --new results/new.json
 ```
 
-`run` does five runs with different seeds. `--runs N` does N of them and `--parallel N` does N in parallel. Each run fuzzes the compiler of the group with three workers, until each worker has used 1600 seconds of CPU time.
+`run` does 48 runs with different seeds. `--runs N` does N of them and `--parallel N` does N in parallel. Each run fuzzes the compiler of the group with three workers, until each worker has used 1600 seconds of CPU time.
 
 One run uses ~5 cores, so `--parallel` should be at most a fifth of the number of cores.
 
