@@ -33,7 +33,7 @@ The control compiler has none of the bugs. `patches/fixes.patch` also fixes bugs
 
 ## Setup
 
-Python 3 with SciPy 1.15 or newer, autoconf, and OCaml 5.4 with dune and menhir 20231231 in `PATH` is required. We have checked this benchmark on macOS with arm64 and on Linux with amd64. On amd64, `oxcaml/6311`, `oxcaml/6388` and `oxcaml/7765` do not show, because they are bugs in the arm64 backend.
+Python 3 with SciPy 1.15 or newer, autoconf, and OCaml 5.4 with dune and menhir 20231231 in `PATH` is required. We have checked this benchmark on macOS with arm64 and on Linux with amd64. On amd64, `oxcaml/6311`, `oxcaml/6388` and `oxcaml/7765` do not show, because they are bugs in the arm64 backend. On arm64, `oxcaml/2758`, `oxcaml/6424`, `oxcaml/7059`, `oxcaml/8000`, `oxcaml/8009`, `oxcaml/8019`, `oxcaml/8259`, `oxcaml/8262`, `oxcaml/8512`, `oxcaml/8515` and `oxcaml/8538` do not show. Most of them need the amd64 backend.
 
 ```
 python3 compilers.py setup   # downloads OxCaml, builds and installs it in work/
