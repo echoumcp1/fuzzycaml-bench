@@ -60,6 +60,11 @@ Add `--compiler ocaml` to `run` for a group of OCaml bugs. FuzzyCaml then tests 
 
 `compare` uses the Mann-Whitney U test to check whether changes in metrics, such as number of different bugs found per run, are statistically significant. For new fuzzer features, we use p < 0.05 to determine if the feature(s) caused an increase in fuzzer performance. Each run counts as one sample.
 
+The first two rows measure how well a version finds bugs, and we always report both:
+
+1. `different bugs per run` is the main measure, and it decides if a version finds more bugs. A bug counts once per run, however often the run finds it.
+2. `failures with a known bug` is the number of failures per run that `blame.py` traced to at least one bug. A failure with several bugs counts once. It shows if a version finds the bugs more often. One frequent bug can cause most of these failures, so this row alone does not show that a version finds more bugs.
+
 ## Tools
 
 `tools/coverage.py` measures the expression, decision and condition coverage of generated programs, and how many of their parameters are used. A decision such as `a && b` is covered if it is both true and false while the program runs, and so are its conditions `a` and `b`.

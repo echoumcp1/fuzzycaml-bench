@@ -97,7 +97,9 @@ def load(paths):
         for start in failed:
             for bug in start["bugs"]:
                 first.setdefault(bug, start["seconds"])
-        runs.append(dict(first=first, bytes=[start["bytes"] for start in failed if start["bytes"]], programs=sum(start["programs"] for start in starts)))
+        # A failure that is blamed on several bugs counts once.
+        known = sum(bool(start["bugs"]) for start in failed)
+        runs.append(dict(first=first, known=known, bytes=[start["bytes"] for start in failed if start["bytes"]], programs=sum(start["programs"] for start in starts)))
     return settings, runs
 
 
@@ -130,8 +132,10 @@ def compare(arguments):
     found = sorted({bug for run in old + new for bug in run["first"]})
     if not found:
         raise SystemExit("no run found a bug")
+    # The README says which measure decides, and what the second one shows.
     measures = {
         "different bugs per run": lambda run: len(run["first"]),
+        "failures with a known bug": lambda run: run["known"],
         "programs per run": lambda run: run["programs"],
         "mean CPU seconds to a bug": lambda run: statistics.mean(run["first"].get(bug, old_settings["cpu_seconds"]) for bug in found),
         "median kB of a failing program": lambda run: statistics.median(run["bytes"]) / 1000 if run["bytes"] else None,
