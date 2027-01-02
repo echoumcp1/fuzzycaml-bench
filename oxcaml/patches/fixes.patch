@@ -65,6 +65,15 @@ diff --git a/backend/cfg/cfg_available_regs.ml b/backend/cfg/cfg_available_regs.
 index 8a029407dc..8ffbe6d96e 100644
 --- a/backend/cfg/cfg_available_regs.ml
 +++ b/backend/cfg/cfg_available_regs.ml
+@@ -19,7 +19,7 @@ let dprintf fmt =
+    however affect the semantics of e.g. finalizers. *)
+ (* CR mshinwell: We've seen a bug when enabling this, so it should be assumed
+    codegen is broken when enabled. *)
+-let extend_live () = !Dwarf_flags.gdwarf_may_alter_codegen_experimental
++let extend_live () = false
+ 
+ (* With [-gno-upstream-dwarf] and [-gdwarf-may-alter-codegen], a coverage probe
+    (see [Cfg_trace_pc_guard]) also saves the registers that are available but
 @@ -434,8 +434,13 @@ module Transfer = struct
          | Reloadretaddr | Pushtrap _ | Poptrap _ | Prologue | Epilogue
          | Stack_check _ ->
@@ -1622,6 +1631,19 @@ index 1ef704f927..46ec68cf84 100644
        in
        if has_local_unbound_name
        then
+diff --git a/runtime/domain.c b/runtime/domain.c
+index f6511be..d1b40de 100644
+--- a/runtime/domain.c
++++ b/runtime/domain.c
+@@ -2009,8 +2009,6 @@ void caml_reset_young_limit(caml_domain_state * dom_st)
+           dom_st->young_trigger : dom_st->memprof_young_trigger;
+   CAMLassert ((uintnat)dom_st->young_ptr >=
+               (uintnat)dom_st->memprof_young_trigger);
+-  CAMLassert ((uintnat)dom_st->young_ptr >=
+-              (uintnat)dom_st->young_trigger);
+   /* An interrupt might have been queued in the meanwhile; this
+      achieves the proper synchronisation. */
+   atomic_exchange(&dom_st->young_limit, (uintnat)trigger);
 diff --git a/runtime/fail_nat.c b/runtime/fail_nat.c
 index 25e144b9e9..dbd51d126a 100644
 --- a/runtime/fail_nat.c

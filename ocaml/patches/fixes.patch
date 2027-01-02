@@ -137,6 +137,20 @@ index 05ba801..5107a10 100644
    /* An interrupt might have been queued in the meanwhile; this
       achieves the proper synchronisation. */
    atomic_exchange(&dom_st->young_limit, (uintnat)trigger);
+diff --git a/stdlib/camlinternalOO.ml b/stdlib/camlinternalOO.ml
+index 46f7702..10e8100 100644
+--- a/stdlib/camlinternalOO.ml
++++ b/stdlib/camlinternalOO.ml
+@@ -343,7 +343,8 @@ let make_class_store pub_meths class_init init_table =
+ 
+ let dummy_class loc =
+   let undef = fun _ -> raise (Undefined_recursive_module loc) in
+-  (Obj.magic undef, undef, Obj.repr 0)
++  (* [CamlinternalMod] overwrites this block, so each class needs its own. *)
++  Obj.obj (Obj.dup (Obj.repr (Obj.magic undef, undef, Obj.repr 0)))
+ 
+ (**** Objects ****)
+ 
 diff --git a/stdlib/effect.ml b/stdlib/effect.ml
 index cf4f96f..be2532f 100644
 --- a/stdlib/effect.ml
