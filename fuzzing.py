@@ -11,7 +11,8 @@ from concurrent.futures import ThreadPoolExecutor
 from cpu import cpu_seconds
 from settings import environment
 
-FAILURES = ("backends disagree", "backend crashed", "property failed", "compiler crash: no backend compiled the program")
+# The first line of the report of a failure. Newer versions of FuzzyCaml start it with "failure: ".
+FAILURE = re.compile(r"failure: |(backends disagree|backend crashed|property failed|compiler crash: no backend compiled the program)\s*$")
 COUNTS = re.compile(r"ran (\d+) programs, compiled (\d+), (\d+) timed out, (\d+) rejected")
 MODES = {"ox": ["--ox"], "ocaml": [], "props": ["--props"]}
 # After its first failure, a worker gets this long to write the report.
@@ -41,7 +42,7 @@ def fuzz_until_failure(fuzzer, mode, opam, switches, seed, folder, budget):
 
     def read():
         for line in process.stdout:
-            if not failed_at and line.strip() in FAILURES:
+            if not failed_at and FAILURE.match(line):
                 failed_at.append(time.monotonic())
             lines.append(line)
 
