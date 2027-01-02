@@ -65,6 +65,15 @@ diff --git a/backend/cfg/cfg_available_regs.ml b/backend/cfg/cfg_available_regs.
 index 8a029407dc..8ffbe6d96e 100644
 --- a/backend/cfg/cfg_available_regs.ml
 +++ b/backend/cfg/cfg_available_regs.ml
+@@ -19,7 +19,7 @@ let dprintf fmt =
+    however affect the semantics of e.g. finalizers. *)
+ (* CR mshinwell: We've seen a bug when enabling this, so it should be assumed
+    codegen is broken when enabled. *)
+-let extend_live () = !Dwarf_flags.gdwarf_may_alter_codegen_experimental
++let extend_live () = false
+ 
+ (* With [-gno-upstream-dwarf] and [-gdwarf-may-alter-codegen], a coverage probe
+    (see [Cfg_trace_pc_guard]) also saves the registers that are available but
 @@ -434,8 +434,13 @@ module Transfer = struct
          | Reloadretaddr | Pushtrap _ | Poptrap _ | Prologue | Epilogue
          | Stack_check _ ->
