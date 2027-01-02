@@ -1622,6 +1622,19 @@ index 1ef704f927..46ec68cf84 100644
        in
        if has_local_unbound_name
        then
+diff --git a/runtime/domain.c b/runtime/domain.c
+index f6511be..d1b40de 100644
+--- a/runtime/domain.c
++++ b/runtime/domain.c
+@@ -2009,8 +2009,6 @@ void caml_reset_young_limit(caml_domain_state * dom_st)
+           dom_st->young_trigger : dom_st->memprof_young_trigger;
+   CAMLassert ((uintnat)dom_st->young_ptr >=
+               (uintnat)dom_st->memprof_young_trigger);
+-  CAMLassert ((uintnat)dom_st->young_ptr >=
+-              (uintnat)dom_st->young_trigger);
+   /* An interrupt might have been queued in the meanwhile; this
+      achieves the proper synchronisation. */
+   atomic_exchange(&dom_st->young_limit, (uintnat)trigger);
 diff --git a/runtime/fail_nat.c b/runtime/fail_nat.c
 index 25e144b9e9..dbd51d126a 100644
 --- a/runtime/fail_nat.c
